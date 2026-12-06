@@ -34,7 +34,7 @@ button { color: inherit; font: inherit; }
 button, .button, .text-link { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 
-.site-header { height: 80px; padding: 0 clamp(24px, 4vw, 68px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; position: sticky; top: 0; z-index: 20; background: var(--header-bg); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+.site-header { height: 80px; padding: 0 max(clamp(24px, 4vw, 68px), calc((100% - 1440px) / 2)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; position: sticky; top: 0; z-index: 20; background: var(--header-bg); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; letter-spacing: -.04em; width: fit-content; }
 .brand-icon { width: 30px; height: 30px; }
 .main-nav { display: flex; gap: 20px; font-size: 14px; }
