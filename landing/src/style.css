@@ -36,7 +36,7 @@ button, .button, .text-link { cursor: pointer; }
 
 .site-header { height: 80px; padding: 0 clamp(24px, 4vw, 68px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; position: sticky; top: 0; z-index: 20; background: var(--header-bg); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; letter-spacing: -.04em; width: fit-content; }
-.brand-mark { width: 24px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.brand-icon { width: 30px; height: 30px; }
 .main-nav { display: flex; gap: 30px; font-size: 14px; }
 .main-nav a, footer a { transition: opacity .18s; }
 .main-nav a:hover, footer a:hover { opacity: .55; }
