@@ -1,4 +1,4 @@
-import { currentLanguage, setLanguage, storage, t } from './i18n.js?v=20261206a';
+import { currentLanguage, setLanguage, storage, t } from './i18n.js?v=20261206b';
 
 const root = document.documentElement;
 const themeButton = document.querySelector('.theme-toggle');
