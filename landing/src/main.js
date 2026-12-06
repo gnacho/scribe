@@ -1,8 +1,8 @@
-import { currentLanguage, setLanguage, t, translatePage } from './i18n.js?v=20261027a';
+import { currentLanguage, setLanguage, storage, t } from './i18n.js?v=20261206a';
 
 const root = document.documentElement;
 const themeButton = document.querySelector('.theme-toggle');
-const savedTheme = localStorage.getItem('scribe-theme');
+const savedTheme = storage.get('scribe-theme');
 const preferredDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
 function setTheme(theme) {
@@ -10,7 +10,7 @@ function setTheme(theme) {
   const dark = theme === 'dark';
   themeButton.setAttribute('aria-label', t(dark ? 'Activar tema claro' : 'Activar tema oscuro'));
   themeButton.setAttribute('title', t('Cambiar tema'));
-  localStorage.setItem('scribe-theme', theme);
+  storage.set('scribe-theme', theme);
 }
 
 setTheme(savedTheme || (preferredDark ? 'dark' : 'light'));
@@ -102,7 +102,7 @@ const featureTabs = document.querySelectorAll('.feature-tabs button');
 function selectFeature(tab) {
   const baseFeature = featureContent[tab.dataset.feature];
   const feature = currentLanguage === 'en' ? baseFeature.en : baseFeature;
-  featureTabs.forEach(item => item.setAttribute('aria-selected', String(item === tab)));
+  markFeatureTab(tab);
   featureImage.classList.add('changing');
   const preload = new Image();
   preload.src = feature.image;
@@ -117,22 +117,38 @@ function selectFeature(tab) {
   };
   if (preload.complete) update(); else preload.addEventListener('load', update, { once: true });
 }
-featureTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => selectFeature(tab));
-  tab.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
-    const direction = event.key === 'ArrowRight' ? 1 : -1;
-    const next = featureTabs[(index + direction + featureTabs.length) % featureTabs.length];
-    next.focus();
-    selectFeature(next);
+// WAI-ARIA tabs: arrows/Home/End move between tabs, only the selected tab is in the Tab order.
+function setupTabs(tabList, panel, onSelect) {
+  tabList.forEach((tab, index) => {
+    tab.addEventListener('click', () => onSelect(tab));
+    tab.addEventListener('keydown', event => {
+      const keys = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabList.length - 1 };
+      if (!(event.key in keys)) return;
+      event.preventDefault();
+      const next = tabList[(keys[event.key] + tabList.length) % tabList.length];
+      next.focus();
+      onSelect(next);
+    });
   });
-});
+  return tab => {
+    tabList.forEach(item => {
+      const selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+    });
+    panel.setAttribute('aria-labelledby', tab.id);
+  };
+}
+const markFeatureTab = setupTabs(featureTabs, document.querySelector('#feature-panel'), tab => selectFeature(tab));
+
+// Fallback used until (or if) the GitHub API answers; keep in sync with Cargo.toml.
+let latestVersion = '0.3.50';
+const withVersion = text => text.replaceAll('<version>', latestVersion);
 
 const formats = {
   flathub: {
-    description: 'Para cualquier distribución, con actualizaciones automáticas junto al sistema.',
-    descriptionEn: 'For any distribution, updating together with the rest of your system.',
+    description: 'Para cualquier distribución con Flatpak, con actualizaciones automáticas junto al sistema.',
+    descriptionEn: 'For any distribution with Flatpak, updating together with the rest of your system.',
     code: 'flatpak install flathub io.github.gnacho.Scribe\nflatpak run io.github.gnacho.Scribe',
     link: 'https://flathub.org/apps/io.github.gnacho.Scribe',
     linkText: 'Ver en Flathub',
@@ -176,15 +192,36 @@ const description = document.querySelector('#install-description');
 const code = document.querySelector('#install-code');
 const installDownload = document.querySelector('#install-download');
 const tabs = document.querySelectorAll('.install-tabs button');
+let markInstallTab;
 function updateInstall(tab) {
-  tabs.forEach(item => item.setAttribute('aria-selected', String(item === tab)));
+  markInstallTab(tab);
   const format = formats[tab.dataset.format];
   description.textContent = currentLanguage === 'en' ? format.descriptionEn : format.description;
-  code.textContent = format.code;
+  code.textContent = withVersion(format.code);
   installDownload.href = format.link;
   installDownload.innerHTML = `${currentLanguage === 'en' ? format.linkTextEn : format.linkText} <span>↗</span>`;
 }
-tabs.forEach(tab => tab.addEventListener('click', () => updateInstall(tab)));
+markInstallTab = setupTabs(tabs, document.querySelector('#install-panel'), tab => updateInstall(tab));
+
+// Replace the <version> placeholder with the real latest release so copied commands work as-is.
+function showVersion() {
+  document.querySelectorAll('.latest-version').forEach(element => { element.textContent = `v${latestVersion}`; });
+  const structuredData = document.querySelector('script[type="application/ld+json"]');
+  if (structuredData) {
+    structuredData.textContent = structuredData.textContent.replace(/"softwareVersion":"[^"]*"/, `"softwareVersion":"${latestVersion}"`);
+  }
+  updateInstall(document.querySelector('.install-tabs button[aria-selected="true"]'));
+}
+fetch('https://api.github.com/repos/gnacho/scribe/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+  .then(response => response.ok ? response.json() : Promise.reject(response.status))
+  .then(release => {
+    const version = String(release.tag_name || '').replace(/^v/, '');
+    if (/^\d+\.\d+\.\d+$/.test(version)) {
+      latestVersion = version;
+      showVersion();
+    }
+  })
+  .catch(() => { /* keep the bundled fallback version */ });
 
 const toast = document.querySelector('.toast');
 let toastTimer;
@@ -323,7 +360,7 @@ function refreshLocalizedContent() {
 }
 
 document.querySelector('.language-toggle').addEventListener('click', () => {
-  setLanguage(currentLanguage === 'es' ? 'en' : 'es');
+  setLanguage(currentLanguage === 'es' ? 'en' : 'es', { updateUrl: true });
   refreshLocalizedContent();
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) typeDemo();
 });
