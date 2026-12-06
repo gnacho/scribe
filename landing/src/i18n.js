@@ -1,7 +1,14 @@
+// localStorage can throw (storage disabled, some private modes); never let that break the page.
+export const storage = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* ignore */ } }
+};
+
+const SITE_URL = 'https://scribe.cloudless.club/';
 const urlLanguage = new URLSearchParams(location.search).get('lang');
 export let currentLanguage = urlLanguage === 'en' || urlLanguage === 'es'
   ? urlLanguage
-  : localStorage.getItem('scribe-language') === 'en' ? 'en' : 'es';
+  : storage.get('scribe-language') === 'en' ? 'en' : 'es';
 
 export const en = {
   'Scribe — Escribe. Ya está maquetado.': 'Scribe — Write. It’s already typeset.',
@@ -41,6 +48,11 @@ export const en = {
   'Software libre': 'Free software',
   'Sin telemetría, sin cuentas, ni email, ni nube. Totalmente local.': 'No telemetry, no accounts, no email, no cloud. Fully local.',
   'Gratis, ahora y siempre': 'Free, now and forever',
+  'La app no envía datos: sin telemetría, cuentas ni nube. Totalmente local.': 'The app sends no data: no telemetry, accounts or cloud. Fully local.',
+  'Última versión · gratis, ahora y siempre': 'Latest release · free, now and forever',
+  '· camino a 1.0': '· road to 1.0',
+  'Gratis, ahora y siempre.': 'Free, now and forever.',
+  'La app no recoge ningún dato. Esta web usa analítica sin cookies, sin anuncios ni perfiles.': 'The app collects no data. This website uses cookieless analytics, with no ads and no profiles.',
   'Hecho con Rust, GTK4 y libadwaita.': 'Built with Rust, GTK4 and libadwaita.',
   'Como debe sentirse una app de Linux.': 'How a Linux app should feel.',
   'La idea': 'The idea',
@@ -168,14 +180,29 @@ export function translatePage() {
   languageButton.setAttribute('aria-label', currentLanguage === 'es' ? 'Switch to English' : 'Cambiar a español');
   languageButton.setAttribute('title', currentLanguage === 'es' ? 'Switch to English' : 'Cambiar a español');
   const description = document.querySelector('meta[name="description"]');
-  description.content = currentLanguage === 'es'
+  const descriptionText = currentLanguage === 'es'
     ? 'Scribe es un editor Markdown nativo para Linux. Software libre AGPL-3, sin telemetría, cuentas ni nube obligatoria.'
     : 'Scribe is a native Markdown editor for Linux. AGPL-3 free software, with no telemetry, accounts or mandatory cloud.';
+  description.content = descriptionText;
+  document.querySelectorAll('meta[property="og:description"], meta[name="twitter:description"]').forEach(meta => { meta.content = descriptionText; });
+  document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]').forEach(meta => { meta.content = document.title; });
+  const ogLocale = document.querySelector('meta[property="og:locale"]');
+  const ogAlternate = document.querySelector('meta[property="og:locale:alternate"]');
+  if (ogLocale) ogLocale.content = currentLanguage === 'es' ? 'es_ES' : 'en_US';
+  if (ogAlternate) ogAlternate.content = currentLanguage === 'es' ? 'en_US' : 'es_ES';
+  // Each language has its own URL so it can be shared and indexed (matches sitemap.xml hreflang).
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) canonical.href = currentLanguage === 'en' ? `${SITE_URL}?lang=en` : SITE_URL;
 }
 
-export function setLanguage(language) {
+export function setLanguage(language, { updateUrl = false } = {}) {
   currentLanguage = language;
-  localStorage.setItem('scribe-language', language);
+  storage.set('scribe-language', language);
+  const url = new URL(location.href);
+  if (updateUrl && url.searchParams.get('lang') !== language) {
+    url.searchParams.set('lang', language);
+    history.replaceState(null, '', url);
+  }
   translatePage();
 }
 
