@@ -498,6 +498,97 @@ fn set_column_margins(tags: &gtk4::TextTagTable, base: i32) {
     }
 }
 
+/// Largest comparison table `changed_line_ranges` builds, in cells.
+///
+/// The table covers the block from the first to the last changed line. It
+/// has one cell for each pair of lines in that block (old × new), and a cell
+/// takes 4 bytes. 4,000,000 cells is about 16 MB, reached when the block holds
+/// about 2,000 lines, also when only two lines that far apart changed. Past
+/// this size the whole block is replaced as one range. The cost is that marks
+/// inside the block (the cursor, a click in progress, the line at the top of
+/// the view) move to its start, as they did before this change.
+const MAX_LINE_DIFF_CELLS: usize = 4_000_000;
+
+/// Largest amount of text, in bytes, that the change handlers may copy
+/// during one reload in `reload_text`.
+///
+/// Each replaced range runs the buffer's change handlers twice (delete and
+/// insert), and each run copies the whole text. Many ranges in a long file
+/// add up: 950 changed paragraphs in a 130 KB file froze the window for
+/// 1.2 s. Above this budget the ranges are merged into one block, which is
+/// what a whole-text replace did. 10 MB is about 75 ranges in a 130 KB file;
+/// 60 ranges there took 0.14 s.
+const MAX_RELOAD_COPY_BYTES: usize = 10_000_000;
+
+/// Ranges of lines that differ between `a` and `b`, in order: each is
+/// (start, end) in `a` and (start, end) in `b`, end excluded.
+///
+/// `reload_text` replaces only these ranges, so every line outside them stays
+/// in the buffer untouched. The lines both texts keep are found with the
+/// longest common subsequence of lines, the same idea `diff` uses.
+fn changed_line_ranges(a: &[&str], b: &[&str]) -> Vec<(usize, usize, usize, usize)> {
+    // Step 1: cut the lines both texts share at the start and at the end. Most
+    // edits touch a small part of the file, so this leaves a small middle
+    // block for the table below.
+    let pre = a.iter().zip(b).take_while(|(x, y)| x == y).count();
+    let suf = a[pre..]
+        .iter()
+        .rev()
+        .zip(b[pre..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let (a, b) = (&a[pre..a.len() - suf], &b[pre..b.len() - suf]);
+    let (n, m) = (a.len(), b.len());
+    if n * m > MAX_LINE_DIFF_CELLS {
+        return vec![(pre, pre + n, pre, pre + m)];
+    }
+    // Step 2: fill the table. lcs[i * (m + 1) + j] is the number of lines
+    // that a[i..] and b[j..] have in common, in the same order. It is filled
+    // from the end, so each cell can use the cells after it. The table is one
+    // flat vector with a row of m + 1 cells for each line of `a`.
+    let mut lcs = vec![0u32; (n + 1) * (m + 1)];
+    for i in (0..n).rev() {
+        for j in (0..m).rev() {
+            lcs[i * (m + 1) + j] = if a[i] == b[j] {
+                lcs[(i + 1) * (m + 1) + j + 1] + 1
+            } else {
+                lcs[(i + 1) * (m + 1) + j].max(lcs[i * (m + 1) + j + 1])
+            };
+        }
+    }
+    // Step 3: walk both texts from the start, following the table. Equal
+    // lines are kept. Any other line is part of a changed range: `open` holds
+    // where the current range started, and the range is closed at the next
+    // kept line. At a difference the walk skips the line, old or new, whose
+    // skipping keeps the most common lines ahead.
+    let mut ranges = Vec::new();
+    let mut open: Option<(usize, usize)> = None;
+    let (mut i, mut j) = (0, 0);
+    while i < n || j < m {
+        if i < n && j < m && a[i] == b[j] {
+            if let Some((ai, bj)) = open.take() {
+                ranges.push((pre + ai, pre + i, pre + bj, pre + j));
+            }
+            i += 1;
+            j += 1;
+        } else {
+            open.get_or_insert((i, j));
+            // Skip a new line (an insertion) when that keeps at least as many
+            // common lines ahead as skipping an old line (a deletion).
+            if j < m && (i == n || lcs[i * (m + 1) + j + 1] >= lcs[(i + 1) * (m + 1) + j]) {
+                j += 1;
+            } else {
+                i += 1;
+            }
+        }
+    }
+    // A range still open at the end runs to the end of the middle block.
+    if let Some((ai, bj)) = open {
+        ranges.push((pre + ai, pre + n, pre + bj, pre + m));
+    }
+    ranges
+}
+
 /// Límites del párrafo (bloque entre líneas en blanco) que contiene `line`.
 fn paragraph_bounds(buffer: &gtksourceview5::Buffer, line: i32) -> (i32, i32) {
     let is_blank = |n: i32| -> bool {
@@ -2669,9 +2760,19 @@ impl Editor {
     /// Si la posición excede el documento, se clampa al final de la línea o
     /// del buffer. La usa el arranque con `fichero.md:42:7`.
     pub fn place_cursor_at(&self, line: u32, column: u32) {
-        let line_index = line.saturating_sub(1) as i32;
-        let target = column.saturating_sub(1) as i32;
-        let mut iter = match self.buffer.iter_at_line(line_index) {
+        let mut iter = self.iter_clamped(
+            line.saturating_sub(1) as i32,
+            column.saturating_sub(1) as i32,
+        );
+        self.buffer.place_cursor(&iter);
+        self.view.scroll_to_iter(&mut iter, 0.0, true, 0.0, 0.3);
+        self.view.grab_focus();
+    }
+
+    /// Iter at line/column (0-based), clamped to the end of the line or of
+    /// the buffer when the position is past the document.
+    fn iter_clamped(&self, line: i32, column: i32) -> gtk4::TextIter {
+        let mut iter = match self.buffer.iter_at_line(line) {
             Some(it) => it,
             None => self.buffer.end_iter(),
         };
@@ -2681,14 +2782,89 @@ impl Editor {
         }
         // Avanza dentro de la línea sin pasarse del final de la misma.
         let disponibles = line_end.line_offset() - iter.line_offset();
-        if target < disponibles {
-            iter.forward_chars(target);
+        if column < disponibles {
+            iter.forward_chars(column);
         } else {
             iter = line_end;
         }
-        self.buffer.place_cursor(&iter);
-        self.view.scroll_to_iter(&mut iter, 0.0, true, 0.0, 0.3);
-        self.view.grab_focus();
+        iter
+    }
+
+    /// Replaces the text with the text read again from disk, keeping the
+    /// scroll position and the cursor on its text.
+    ///
+    /// Only the lines that changed are replaced. `set_text` deleted the whole
+    /// buffer, which moved every mark to the start: the mark GTK anchors the
+    /// view to (the view jumped to the top) and the marks of a selection drag
+    /// in progress (the click that gives the window focus and starts the
+    /// reload ended up selecting from the start of the document). On lines
+    /// that do not change, marks and line heights stay the same, so GTK keeps
+    /// the view where it is.
+    pub fn reload_text(&self, text: &str) {
+        let (line, column) = self.cursor_position();
+        let old = self.text();
+        // Lines keep their '\n', so joining a slice of them gives the exact
+        // text to insert.
+        let old_lines: Vec<&str> = old.split_inclusive('\n').collect();
+        let new_lines: Vec<&str> = text.split_inclusive('\n').collect();
+        // Character offset where each old line starts, plus the end of the
+        // text. The buffer holds the same text, so these are buffer offsets.
+        // Buffer line numbers cannot be used: GTK also ends a line at a lone
+        // '\r' and at U+2029, so they can differ from the index in these lists.
+        let mut starts = Vec::with_capacity(old_lines.len() + 1);
+        starts.push(0);
+        for old_line in &old_lines {
+            starts.push(starts[starts.len() - 1] + old_line.chars().count() as i32);
+        }
+        // Like `set_text`: Ctrl+Z does not undo the reload.
+        self.buffer.begin_irreversible_action();
+        let mut ranges = changed_line_ranges(&old_lines, &new_lines);
+        if ranges.len() * old.len() > MAX_RELOAD_COPY_BYTES {
+            let (first, last) = (ranges[0], ranges[ranges.len() - 1]);
+            ranges = vec![(first.0, last.1, first.2, last.3)];
+        }
+        // Index of the old line that holds the cursor. When that line is
+        // replaced, the cursor mark moves to the start of the range, so it is
+        // put back at its old line and column afterwards.
+        let cursor_offset = self.buffer.cursor_position();
+        // A text that ends in '\n' has an empty last line after the list; a
+        // cursor there is on no line of the list, so no range replaces it.
+        let last_line = if old.ends_with('\n') {
+            old_lines.len()
+        } else {
+            old_lines.len().saturating_sub(1)
+        };
+        let cursor_line = starts
+            .partition_point(|&start| start <= cursor_offset)
+            .saturating_sub(1)
+            .min(last_line);
+        // An empty old text has no line to keep: the cursor goes to the start.
+        let cursor_replaced = old_lines.is_empty()
+            || ranges
+                .iter()
+                .any(|&(start, end, _, _)| start <= cursor_line && cursor_line < end);
+        // Bottom to top, so the offsets of the remaining ranges stay valid.
+        for (start, end, new_start, new_end) in ranges.into_iter().rev() {
+            let mut from = self.buffer.iter_at_offset(starts[start]);
+            let mut to = self.buffer.iter_at_offset(starts[end]);
+            self.buffer.delete(&mut from, &mut to);
+            self.buffer
+                .insert(&mut from, &new_lines[new_start..new_end].concat());
+        }
+        self.buffer.end_irreversible_action();
+        // The buffer now matches the file on disk.
+        self.buffer.set_modified(false);
+        // Decorate now instead of after the usual delay, so the changed lines
+        // are not shown as raw Markdown for a moment.
+        self.decorar_ahora();
+
+        // A cursor on a line that did not change has moved with its text
+        // and stays there. Leaving it alone also keeps a selection and a click
+        // in progress, which placing the cursor would change.
+        if cursor_replaced {
+            self.buffer
+                .place_cursor(&self.iter_clamped(line - 1, column - 1));
+        }
     }
 
     /// Envuelve la selección con un marcador (`**`, `*`, `` ` ``…).
