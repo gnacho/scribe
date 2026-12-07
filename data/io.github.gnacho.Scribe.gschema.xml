@@ -76,6 +76,10 @@
       <default>'auto'</default>
       <summary>Semantic theme of the text view (auto, light, dark, sepia)</summary>
     </key>
+    <key name="source-scheme" type="s">
+      <default>''</default>
+      <summary>GtkSourceView style scheme for the document text (empty means automatic)</summary>
+    </key>
     <key name="color-scheme" enum="io.github.gnacho.Scribe.ColorScheme">
       <default>'system'</default>
       <summary>Color scheme</summary>

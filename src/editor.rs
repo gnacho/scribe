@@ -362,9 +362,22 @@ fn build_tags() -> gtk4::TextTagTable {
     table
 }
 
-/// GtkSourceView pinta el fondo desde su *style scheme*, no desde el tema GTK.
+/// GtkSourceView pinta el fondo y el texto base desde su *style scheme*, no
+/// desde el tema GTK. La preferencia `source-scheme` deja elegir un scheme
+/// instalado; si está vacía (o no resuelve) se cae en Adwaita/classic según
+/// el esquema de color.
 fn apply_scheme(buffer: &gtksourceview5::Buffer, dark: bool) {
     let manager = gtksourceview5::StyleSchemeManager::default();
+
+    let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
+    let elegido = ajustes.string("source-scheme").to_string();
+    if !elegido.is_empty() {
+        if let Some(scheme) = manager.scheme(&elegido) {
+            buffer.set_style_scheme(Some(&scheme));
+            return;
+        }
+    }
+
     let candidates: [&str; 2] = if dark {
         ["Adwaita-dark", "classic-dark"]
     } else {
