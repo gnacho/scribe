@@ -5,6 +5,84 @@ All notable changes to Scribe will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.52] - 2026-12-07
+
+Thank you [@pivica](https://github.com/pivica) for fixing the reload from
+disk and sending the test that proves it,
+[@DWW256](https://github.com/DWW256) for the list indentation with Tab and
+for measuring the document portal failures,
+[@mk-pmb](https://github.com/mk-pmb) for asking about the BOM and
+[@IrisHormoviti](https://github.com/IrisHormoviti) for calling out the
+Markdown marks setting that no one could read.
+
+### Added
+
+- **Image size and alignment in the alt text** (#194): `![photo|480](x)`,
+  `![photo|480x320](x)` and `![photo|center](x)` (also `left` and `right`)
+  set the width, the height and the alignment, with presets for 240, 480 and
+  720 px and a minimum of 48. The options live in the alt, so GitHub and any
+  other Markdown reader keep showing the picture as usual, and the menu only
+  rewrites the alt. An image is never painted wider than the column.
+
+- **Table of contents page in the PDF export** (#195): a page with the h1 to
+  h3 headings and their real page numbers, inserted before the body, which is
+  paginated exactly as before. It grows to a second page when it needs one and
+  the page counters account for it. Switch in Preferences > Export.
+
+- **Tab indents list items** (#210): Tab adds four spaces at the start of the
+  line and Shift+Tab removes four spaces or a tab. Lines that are not list
+  items are left to the text view, so the key keeps its usual meaning.
+
+- **New application icon** (#218): a white sheet with a blue hash, a bullet
+  list and a pen, with a symbolic variant for the app grid and the header
+  bars. It ships in the app, the packages and the landing.
+
+### Changed
+
+- **Markdown marks is a switch** (#216): with the current GTK, hiding and
+  revealing the marks are the same thing, so a three-entry combo promised
+  behaviour it could not deliver and the text did not fit in the menu. On
+  hides the asterisks and hashes, off keeps them dimmed.
+
+- **Design decisions live in DESIGN.md** (#197): the root file states how the
+  editor works and why, and the landing design notes moved to
+  `landing/DESIGN.md`.
+
+- **Landing** (#220): the install commands resolve the latest release from the
+  GitHub API instead of showing a literal placeholder, the tabs work from the
+  keyboard, the language is kept in `?lang=`, and on wide screens the header
+  content stops at 1440 px instead of stretching to the edge.
+
+### Fixed
+
+- **A lone dash under a paragraph no longer turns it into a heading** (#200):
+  CommonMark reads the two lines as a setext heading, so the paragraph was
+  painted as a title and the dash disappeared until the next key press. The
+  dash is now plain text in the editor, the preview and the PDF.
+
+- **An image with an empty alt no longer paints a gap below its line** (#202):
+  the paragraph under it was painted at the height of the reserved gap, so the
+  gap and the line overlapped.
+
+- **A file that starts with a BOM keeps the style of its first block** (#206,
+  #208): the parser did not skip the marker, so the first block lost its
+  heading or list style.
+
+- **Opening a read-only file through the document portal no longer fails on
+  save** (#211, #212): Scribe checks write access before saving and offers
+  Save as with a warning, and the subtitle no longer shows the portal path in
+  place of the file name.
+
+- **Reload from disk keeps the view and the cursor** (#222): the whole buffer
+  was replaced, which moved every mark to the start, so the view jumped to the
+  top and the click that brought the window back selected from the beginning
+  of the document. Only the lines that changed are replaced now.
+
+- **A change on disk is reloaded without waiting for the window focus**
+  (#223): the file monitor runs the same decision 250 ms after the last event
+  of a write, so a window left next to a terminal shows the new text at once.
+  A document with unsaved edits is still never reloaded on its own.
+
 ## [0.3.50] - 2026-11-13
 
 Thank you [@HelloKolla2004](https://github.com/HelloKolla2004) for the list

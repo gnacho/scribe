@@ -120,6 +120,9 @@ actually use to draft notes and docs.
 - **List continuation**: pressing Enter starts the next item and re-numbers
   ordered lists. Leaving an item empty closes the list. Tab indents an item one
   level and Shift+Tab takes it back out.
+- **Reload from disk**: a file changed by another program is loaded again
+  without waiting for the window to regain focus, and the view and the cursor
+  stay where they were. Unsaved edits are never replaced: F5 asks first.
 - **Zoom** (Ctrl +/&minus;/0).
 - **Header bar** follows GNOME Text Editor: open button with recent files
   dropdown, new tab button, centered title, split preview toggle and main menu.

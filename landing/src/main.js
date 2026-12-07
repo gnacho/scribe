@@ -1,4 +1,4 @@
-import { currentLanguage, setLanguage, storage, t } from './i18n.js?v=20261206c';
+import { currentLanguage, setLanguage, storage, t } from './i18n.js?v=20261207a';
 
 const root = document.documentElement;
 const themeButton = document.querySelector('.theme-toggle');
@@ -142,7 +142,7 @@ function setupTabs(tabList, panel, onSelect) {
 const markFeatureTab = setupTabs(featureTabs, document.querySelector('#feature-panel'), tab => selectFeature(tab));
 
 // Fallback used until (or if) the GitHub API answers; keep in sync with Cargo.toml.
-let latestVersion = '0.3.50';
+let latestVersion = '0.3.52';
 const withVersion = text => text.replaceAll('<version>', latestVersion);
 
 const formats = {

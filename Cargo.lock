@@ -704,7 +704,7 @@ dependencies = [
 
 [[package]]
 name = "scribe"
-version = "0.3.50"
+version = "0.3.52"
 dependencies = [
  "enchant",
  "gdk-pixbuf",
