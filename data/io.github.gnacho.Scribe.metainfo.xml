@@ -53,6 +53,12 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.3.52" date="2026-12-07">
+      <description>
+        <p>Images take their size and alignment from the alt text, the PDF export gains a table of contents with real page numbers, Tab indents list items and the app has a new icon. Reloading from disk keeps the view and the cursor and no longer waits for the window focus, and a file that starts with a BOM keeps the style of its first block.</p>
+        <p xml:lang="es">Las imagenes toman su tamano y alineacion del texto alternativo, la exportacion a PDF gana un indice con numeros de pagina reales, Tab sangra los elementos de lista y la aplicacion estrena icono. Recargar desde disco conserva la vista y el cursor y ya no espera a que la ventana recupere el foco, y un fichero que empieza por BOM conserva el estilo de su primer bloque.</p>
+      </description>
+    </release>
     <release version="0.3.50" date="2026-11-13">
       <description>
         <p>Pressing Enter in the middle of a list item continues the list, and the source of a block image or a video is visible on the cursor line instead of an empty gap. The orphaned Markdown language file is gone.</p>

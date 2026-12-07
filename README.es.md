@@ -131,6 +131,10 @@ con GTK4 y ha terminado siendo algo que uso de verdad para borradores y notas.
 - **Continuación de listas**: al pulsar Intro se crea el siguiente elemento y
   se renumeran las listas ordenadas. Dejar un elemento vacío cierra la lista.
   Tab añade un nivel de sangría al elemento y Mayús+Tab se lo quita.
+- **Recarga desde disco**: un fichero cambiado por otro programa se vuelve a
+  cargar sin esperar a que la ventana recupere el foco, y la vista y el cursor
+  se quedan donde estaban. Los cambios sin guardar nunca se reemplazan: F5
+  pregunta antes.
 - **Zoom** (Ctrl +/&minus;/0).
 - **Cabecera** al estilo de GNOME Text Editor: botón de abrir con desplegable
   de recientes, botón de nueva pestaña, título centrado, botón de vista
