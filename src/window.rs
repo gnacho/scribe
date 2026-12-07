@@ -211,15 +211,14 @@ fn atar_monitor(doc: &Rc<Document>) {
 /// contenido en disco coincide con el buffer (p. ej. una escritura propia del
 /// guardado/autoguardado) no toca el buffer, para no resetear el cursor ni el
 /// historial de deshacer.
+/// Keeps the scroll position too (see `Editor::reload_text`).
 fn recargar_desde_disco(doc: &Document, path: &Path) -> Result<(), String> {
     let contenido = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     if contenido == doc.editor.text() {
         doc.external_change.set(false);
         return Ok(());
     }
-    let (linea, columna) = doc.editor.cursor_position();
-    doc.editor.set_text(&contenido);
-    doc.editor.place_cursor_at(linea as u32, columna as u32);
+    doc.editor.reload_text(&contenido);
     doc.is_modified.set(false);
     doc.borrar_snapshot();
     doc.external_change.set(false);
