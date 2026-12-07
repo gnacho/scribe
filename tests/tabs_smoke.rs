@@ -394,3 +394,43 @@ fn menu_recientes_nunca_vacio() {
     win.window.close();
     pump(&ctx, 100);
 }
+
+/// A change on disk to a document without unsaved edits is reloaded at
+/// once, without the window losing and getting back the focus.
+#[test]
+#[ignore = "needs a display: xvfb-run -a cargo test --test tabs_smoke recarga -- --ignored --nocapture"]
+fn recarga_sin_cambio_de_foco() {
+    gtk4::init().expect("GTK needs a display; run under xvfb-run");
+    libadwaita::init().expect("libadwaita init");
+    let app = libadwaita::Application::builder()
+        .application_id("io.github.gnacho.Scribe.ReloadSmoke")
+        .build();
+    app.register(gtk4::gio::Cancellable::NONE)
+        .expect("register the test app");
+    let settings = Rc::new(AppSettings::new());
+    let win = ScribeWindow::new(&app, &settings);
+    win.present();
+    let ctx = gtk4::glib::MainContext::default();
+    pump(&ctx, 300);
+
+    let dir = std::env::temp_dir().join("scribe-reload-smoke");
+    std::fs::create_dir_all(&dir).expect("create temporary dir");
+    let path = dir.join("plan.md");
+    std::fs::write(&path, "# Plan\n\nbefore\n").expect("write doc");
+    win.open_path(&path);
+    pump(&ctx, 300);
+
+    std::fs::write(&path, "# Plan\n\nafter\n").expect("change doc on disk");
+    pump(&ctx, 1000);
+
+    let buffer = win.active_buffer().expect("active document");
+    let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), true);
+    assert_eq!(
+        text.as_str(),
+        "# Plan\n\nafter\n",
+        "the change on disk was not reloaded"
+    );
+
+    win.window.close();
+    pump(&ctx, 100);
+}

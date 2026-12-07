@@ -43,11 +43,15 @@ struct Document {
     /// evita dialogos duplicados si se pide cerrarla dos veces.
     closing: Cell<bool>,
     page: adw::TabPage,
-    /// true si el fichero cambió en disco desde la última carga/guardado.
-    /// Lo marca el `FileMonitor`; la recarga en vivo lo consulta al enfocar.
+    /// true when the file changed on disk since the last load or save. The
+    /// `FileMonitor` sets it. The reload after a change, the reload on focus
+    /// and F5 read it.
     external_change: Cell<bool>,
     /// Monitor del fichero en disco; vive mientras viva la pestaña.
     monitor: RefCell<Option<gio::FileMonitor>>,
+    /// Decides on and runs the reload after a change on disk (the window's
+    /// `maybe_reload`). The `FileMonitor` calls it, also without focus.
+    reload_external: Rc<dyn Fn(&Document)>,
     /// Id estable del documento para el nombre de su snapshot de recuperación
     /// (issue #23). No cambia con «guardar como» ni con el pid.
     recovery_id: Cell<u64>,
@@ -167,10 +171,11 @@ impl Document {
     }
 }
 
-/// Ata un `gio::FileMonitor` al fichero del documento para detectar cambios
-/// en disco, sustituyendo al anterior si lo había. El handler solo marca el
-/// flag `external_change` (nunca toca el buffer): la recarga real se decide al
-/// recuperar el foco o al pulsar F5.
+/// Attaches a `gio::FileMonitor` to the document's file to detect changes on
+/// disk, replacing the previous monitor if there was one. The handler sets the
+/// `external_change` flag and, once the events stop, calls `reload_external`,
+/// whether the window has focus or not: a clean buffer is reloaded at once, a
+/// buffer with unsaved edits waits for F5 (or for the save).
 fn atar_monitor(doc: &Rc<Document>) {
     if let Some(previo) = doc.monitor.borrow_mut().take() {
         previo.cancel();
@@ -179,6 +184,12 @@ fn atar_monitor(doc: &Rc<Document>) {
         return;
     };
     let doc_weak = Rc::downgrade(doc);
+    // One write arrives as several events (or as delete and create, when the
+    // other program saves through a temporary file). The reload runs once,
+    // 250 ms after the last event. That is long enough for the events of one
+    // save, which come within a few milliseconds, and short enough to look
+    // immediate. `pending` holds the timer, so a new event restarts it.
+    let pending: Rc<Cell<Option<glib::SourceId>>> = Rc::new(Cell::new(None));
     // Sistema de ficheros sin monitorización: la recarga en vivo simplemente
     // no estará disponible (degradación graciosa).
     if let Ok(monitor) =
@@ -201,6 +212,28 @@ fn atar_monitor(doc: &Rc<Document>) {
                 return;
             };
             doc.external_change.set(true);
+            if let Some(previous) = pending.take() {
+                previous.remove();
+            }
+            let doc_weak = doc_weak.clone();
+            let pending_cb = pending.clone();
+            pending.set(Some(glib::timeout_add_local_once(
+                Duration::from_millis(250),
+                move || {
+                    pending_cb.set(None);
+                    // `maybe_reload` reloads only a buffer without unsaved
+                    // edits. A buffer with unsaved edits keeps the flag and
+                    // waits for F5, which asks before discarding the edits.
+                    // So a reload never replaces text the user is typing.
+                    // The flag is checked again because a save or a focus
+                    // reload may have handled the change already.
+                    if let Some(doc) = doc_weak.upgrade() {
+                        if doc.external_change.get() {
+                            (doc.reload_external)(&doc);
+                        }
+                    }
+                },
+            )));
         });
         *doc.monitor.borrow_mut() = Some(monitor);
     }
@@ -1219,6 +1252,7 @@ impl ScribeWindow {
             let refresh_tabs = refresh_tabs.clone();
             let toast = toast.clone();
             let update_find_count = update_find_count.clone();
+            let maybe_reload = maybe_reload.clone();
             Rc::new(move |body: String, file: Option<PathBuf>| {
                 // Solo puede fallar con la ventana destruyendose, cuando
                 // nadie deberia crear documentos.
@@ -1267,6 +1301,7 @@ impl ScribeWindow {
                     page,
                     external_change: Cell::new(false),
                     monitor: RefCell::new(None),
+                    reload_external: maybe_reload.clone(),
                     recovery_id: Cell::new(recovery::nuevo_id_doc()),
                 });
 
