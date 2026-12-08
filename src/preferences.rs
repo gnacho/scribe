@@ -103,6 +103,41 @@ fn appearance_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Pre
         });
     }
     theme_group.add(&texto_tema);
+
+    // Esquema de GtkSourceView del texto base y el fondo (issue #227). El id
+    // vacío significa "automático" (Adwaita claro/oscuro según el esquema).
+    let manager = gtksourceview5::StyleSchemeManager::default();
+    let mut esquemas: Vec<(String, String)> = vec![(String::new(), gettext("Automatic"))];
+    for id in manager.scheme_ids() {
+        if let Some(scheme) = manager.scheme(&id) {
+            esquemas.push((id.to_string(), scheme.name().to_string()));
+        }
+    }
+    let esquema_actual = settings.source_scheme();
+    let seleccion_esquema = esquemas
+        .iter()
+        .position(|(id, _)| *id == esquema_actual)
+        .unwrap_or(0) as u32;
+    let nombres_esquema: Vec<String> = esquemas.iter().map(|(_, n)| n.clone()).collect();
+    let texto_esquema = combo_i18n(
+        &gettext("Style scheme"),
+        &gettext("Document text and background colour"),
+        &nombres_esquema,
+        seleccion_esquema,
+    );
+    {
+        let settings = settings.clone();
+        let apply = apply.clone();
+        let esquemas = esquemas.clone();
+        texto_esquema.connect_selected_notify(move |fila| {
+            let indice = fila.selected() as usize;
+            if let Some((id, _)) = esquemas.get(indice) {
+                settings.set_source_scheme(id);
+                apply();
+            }
+        });
+    }
+    theme_group.add(&texto_esquema);
     page.add(&theme_group);
 
     let text_group = adw::PreferencesGroup::builder()

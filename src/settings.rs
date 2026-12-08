@@ -531,6 +531,19 @@ impl AppSettings {
         });
     }
 
+    /// Id del style scheme de GtkSourceView elegido para el texto del documento.
+    /// Vacío = automático (Adwaita claro/oscuro según el esquema de color).
+    pub fn source_scheme(&self) -> String {
+        self.get(String::new(), |s| s.string("source-scheme").to_string())
+    }
+    pub fn set_source_scheme(&self, v: &str) {
+        self.set(|s| {
+            if let Err(e) = s.set_string("source-scheme", v) {
+                log_set_error("source-scheme", e);
+            }
+        });
+    }
+
     pub fn markup_visibility(&self) -> MarkupVisibility {
         MarkupVisibility::from_nick(&self.get("focus".to_string(), |s| {
             s.string("markup-visibility").to_string()
