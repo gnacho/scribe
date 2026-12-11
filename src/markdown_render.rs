@@ -1942,8 +1942,18 @@ pub fn analyze(text: &str) -> Analysis {
             }
 
             Event::Start(Tag::CodeBlock(kind)) => {
+                // En un bloque indentado pulldown empieza el rango en el
+                // primer carácter que no es espacio, así que la sangría de esa
+                // línea se quedaba fuera del estilo y las siguientes no: las
+                // líneas aparecían a distinta columna (#229). Se extiende el
+                // rango al principio de la línea, como en los elementos de
+                // lista.
+                let start = match kind {
+                    CodeBlockKind::Indented => lines.starts[lines.line_of(range.start)],
+                    CodeBlockKind::Fenced(_) => range.start,
+                };
                 let end = trim_nl(text, range.end);
-                spans.push(style(range.start, end, "codeblock"));
+                spans.push(style(start, end, "codeblock"));
                 let first = lines.line_of(range.start);
                 let last = lines.line_of(end.saturating_sub(1).max(range.start));
                 ornaments.push(Ornament::CodeBlock { first, last });
@@ -2790,6 +2800,25 @@ mod tests {
             vec![(0, 3, SpanKind::Replaced), (21, 24, SpanKind::Replaced)]
         );
         assert_eq!(find(&a.spans, "fence").len(), 1);
+    }
+
+    #[test]
+    fn el_bloque_indentado_incluye_la_sangria_de_la_primera_linea() {
+        // pulldown recorta la sangría de la primera línea del rango del
+        // bloque, pero las siguientes conservan la suya: sin extenderlo, las
+        // líneas se pintan a distinta columna (#229).
+        let text = "    * esta debería alinearse\n    * con esta\n";
+        let a = analyze(text);
+        let bloque = a
+            .spans
+            .iter()
+            .find(|s| s.tag == "codeblock")
+            .expect("falta el span del bloque");
+        assert_eq!(bloque.start, 0);
+        assert_eq!(bloque.end, text.trim_end_matches('\n').len());
+        assert!(a
+            .ornaments
+            .contains(&Ornament::CodeBlock { first: 0, last: 1 }));
     }
 
     #[test]
