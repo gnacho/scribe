@@ -5,6 +5,27 @@ All notable changes to Scribe will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.54] - 2026-12-11
+
+Thank you [@MLX-JAY](https://github.com/MLX-JAY) for the report about the body
+text staying grey in dark themes and
+[@DWW256](https://github.com/DWW256) for the indented code block screenshot.
+
+### Added
+
+- **Style scheme for the document text** (#227): GtkSourceView paints the body
+  text and the background, so a dark theme could leave the text grey while the
+  headings looked right. Preferences > Appearance gains a Style scheme row that
+  lists the schemes installed on the system, with Automatic as the first entry,
+  which keeps the current behaviour.
+
+### Fixed
+
+- **The lines of an indented code block stay aligned** (#229): the style of the
+  block started at the first non-space character, so the first line was painted
+  with the proportional font and the lines below with the monospace one, four
+  columns apart. The range now starts at the beginning of the line.
+
 ## [0.3.52] - 2026-12-07
 
 Thank you [@pivica](https://github.com/pivica) for fixing the reload from

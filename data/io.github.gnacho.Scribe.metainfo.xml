@@ -53,6 +53,12 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.3.54" date="2026-12-11">
+      <description>
+        <p>The document text and background can use any style scheme installed on the system, chosen in Preferences > Appearance, and an indented code block keeps its lines aligned while you type.</p>
+        <p xml:lang="es">El texto y el fondo del documento pueden usar cualquier esquema de estilo instalado en el sistema, elegido en Preferencias > Apariencia, y un bloque de codigo indentado mantiene sus lineas alineadas mientras escribes.</p>
+      </description>
+    </release>
     <release version="0.3.52" date="2026-12-07">
       <description>
         <p>Images take their size and alignment from the alt text, the PDF export gains a table of contents with real page numbers, Tab indents list items and the app has a new icon. Reloading from disk keeps the view and the cursor and no longer waits for the window focus, and a file that starts with a BOM keeps the style of its first block.</p>

@@ -116,6 +116,9 @@ con GTK4 y ha terminado siendo algo que uso de verdad para borradores y notas.
   ([gtk#8346](https://gitlab.gnome.org/GNOME/gtk/-/issues/8346)), "ocultar"
   actualmente *encoge* las marcas (escala ~0) en vez de quitarlas; cuando GTK
   publique el fix, el ocultado real vuelve solo.
+- **Cualquier esquema de estilo de GtkSourceView**: Preferencias > Apariencia
+  lista los esquemas instalados en el sistema y pinta con el elegido el cuerpo
+  del texto y el fondo. Automático mantiene el comportamiento actual.
 - **Modo foco** (Ctrl+Shift+F) atenúa todo salvo el párrafo actual.
 - **Máquina de escribir** (Ctrl+Shift+T) mantiene el cursor centrado
   verticalmente.
