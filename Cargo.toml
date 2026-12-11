@@ -1,6 +1,6 @@
 [package]
 name = "scribe"
-version = "0.3.52"
+version = "0.3.54"
 edition = "2021"
 authors = ["gnacho"]
 description = "A native GNOME Markdown editor"

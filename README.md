@@ -107,6 +107,9 @@ actually use to draft notes and docs.
   of a GTK bug ([gtk#8346](https://gitlab.gnome.org/GNOME/gtk/-/issues/8346)),
   "hide" currently *shrinks* the marks (scale ~0) instead of removing them;
   when GTK ships the fix, real hiding returns on its own.
+- **Any GtkSourceView style scheme**: Preferences > Appearance lists the
+  schemes installed on the system and paints the body text and the background
+  with the chosen one. Automatic keeps the current behaviour.
 - **Focus mode** (Ctrl+Shift+F) dims everything except the current paragraph.
 - **Typewriter mode** (Ctrl+Shift+T) keeps the cursor vertically centered.
 - **Split preview on the right** (Ctrl+Shift+P, or the header icon) renders the
