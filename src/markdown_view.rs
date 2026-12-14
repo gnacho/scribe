@@ -312,16 +312,27 @@ mod imp {
         }
 
         pub(super) fn bullet_center(&self, line: i32) -> Option<(f32, f32)> {
-            let (x, y, height) = self.line_origin(line)?;
+            let (x, cy) = self.visible_center(line)?;
+            Some((x - BULLET_OFFSET, cy))
+        }
+
+        /// Centro de la casilla de tarea: mismo anclaje vertical que la viñeta.
+        pub(super) fn checkbox_center(&self, line: i32) -> Option<(f32, f32)> {
+            let (x, cy) = self.visible_center(line)?;
+            Some((x - CHECKBOX_OFFSET, cy))
+        }
+
+        /// Centro vertical del primer glifo visible de la primera línea visual
+        /// (o del alto real de la línea si no hay ninguno). El marcador
+        /// sustituido no tiene una caja de texto útil: centrar sobre él la
+        /// viñeta o la casilla las descuadra respecto al texto (#169, #232).
+        fn visible_center(&self, line: i32) -> Option<(f32, f32)> {
+            let (x, _, _) = self.line_origin(line)?;
             let view = self.obj();
             let buffer = view.buffer();
             let hidden = buffer.tag_table().lookup("syn_shrink");
             let mut iter = buffer.iter_at_line(line)?;
             let range = view.line_yrange(&iter);
-
-            // El marcador sustituido no tiene una caja de texto útil. La viñeta
-            // se centra en el primer glifo visible de la primera línea visual,
-            // no en esa marca ni en el conjunto de líneas envueltas.
             loop {
                 let visible = match hidden.as_ref() {
                     Some(tag) => !iter.has_tag(tag),
@@ -329,16 +340,13 @@ mod imp {
                 };
                 let rect = view.iter_location(&iter);
                 if visible && rect.height() > 0 {
-                    return Some((
-                        x - BULLET_OFFSET,
-                        rect.y() as f32 + rect.height() as f32 / 2.0,
-                    ));
+                    return Some((x, rect.y() as f32 + rect.height() as f32 / 2.0));
                 }
                 if !iter.forward_char() || view.line_yrange(&iter) != range {
                     break;
                 }
             }
-            Some((x - BULLET_OFFSET, y + height / 2.0))
+            Some((x, range.0 as f32 + range.1 as f32 / 2.0))
         }
 
         /// Extremos horizontales de la columna de texto.
@@ -759,7 +767,7 @@ mod imp {
                 if line < first_visible || line > last_visible || line == cursor_line {
                     continue;
                 }
-                let Some((x, y, height)) = self.line_origin(line) else {
+                let Some((_, y, height)) = self.line_origin(line) else {
                     continue;
                 };
                 let middle = y + height / 2.0;
@@ -771,13 +779,18 @@ mod imp {
                         };
                         draw_bullet(snapshot, bullet_x, bullet_y, *depth, &palette)
                     }
-                    Ornament::Checkbox { checked, .. } => draw_checkbox(
-                        snapshot,
-                        x - CHECKBOX_OFFSET,
-                        middle - CHECKBOX_SIZE / 2.0,
-                        *checked,
-                        &palette,
-                    ),
+                    Ornament::Checkbox { checked, .. } => {
+                        let Some((checkbox_x, checkbox_y)) = self.checkbox_center(line) else {
+                            continue;
+                        };
+                        draw_checkbox(
+                            snapshot,
+                            checkbox_x,
+                            checkbox_y - CHECKBOX_SIZE / 2.0,
+                            *checked,
+                            &palette,
+                        )
+                    }
                     Ornament::Rule { .. } => {
                         let rect = graphene::Rect::new(
                             left,
@@ -1606,6 +1619,11 @@ impl MarkdownView {
         self.imp().bullet_center(line)
     }
 
+    #[cfg(test)]
+    pub fn checkbox_center_for_test(&self, line: i32) -> Option<(f32, f32)> {
+        self.imp().checkbox_center(line)
+    }
+
     /// Sustituye la lista de adornos y repinta. Barata: no calcula geometría,
     /// eso ocurre al dibujar y solo para lo que se ve.
     ///
@@ -1657,11 +1675,10 @@ impl MarkdownView {
                 continue;
             };
             let line = *line as i32;
-            let Some((origin_x, origin_y, height)) = imp.line_origin(line) else {
+            let Some((casilla_x, centro_y)) = imp.checkbox_center(line) else {
                 continue;
             };
-            let casilla_x = origin_x - CHECKBOX_OFFSET;
-            let casilla_y = origin_y + height / 2.0 - CHECKBOX_SIZE / 2.0;
+            let casilla_y = centro_y - CHECKBOX_SIZE / 2.0;
             if bx >= casilla_x - margen
                 && bx <= casilla_x + CHECKBOX_SIZE + margen
                 && by >= casilla_y - margen
