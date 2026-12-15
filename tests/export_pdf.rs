@@ -511,7 +511,11 @@ fn una_celda_no_vuelca_el_markdown_de_imagen_ni_el_br() {
     export_pdf::exportar_a_fichero(&config, DOC_CELDA_INLINE, "Celda", &ruta, false)
         .expect("exportar a PDF");
 
-    let Ok(salida) = std::process::Command::new("pdftotext").arg(&ruta).arg("-").output() else {
+    let Ok(salida) = std::process::Command::new("pdftotext")
+        .arg(&ruta)
+        .arg("-")
+        .output()
+    else {
         eprintln!("pdftotext no disponible: se omite la comprobación");
         return;
     };
@@ -524,10 +528,16 @@ fn una_celda_no_vuelca_el_markdown_de_imagen_ni_el_br() {
         "la imagen inline dejó su markdown: {texto}"
     );
     // El alt sí debe quedar visible.
-    assert!(texto.contains("diagram"), "falta el alt de la imagen: {texto}");
+    assert!(
+        texto.contains("diagram"),
+        "falta el alt de la imagen: {texto}"
+    );
     // El <br> no puede aparecer como texto plano.
     assert!(!texto.contains("<br>"), "el <br> quedó literal: {texto}");
     // Las dos mitades separadas por el <br> deben estar presentes.
-    assert!(texto.contains("First step"), "falta el texto antes del <br>");
+    assert!(
+        texto.contains("First step"),
+        "falta el texto antes del <br>"
+    );
     assert!(texto.contains("Second step"), "falta el texto tras el <br>");
 }
