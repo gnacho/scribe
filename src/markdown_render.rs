@@ -2269,7 +2269,7 @@ fn desplazar_offsets(analysis: &mut Analysis, desplazamiento: usize) {
 /// ¿Es este fragmento un `<br>` de HTML? Acepta `<br>`, `<br/>`, `<br />` y
 /// cualquier combinación de mayúsculas/minúsculas. No acepta atributos
 /// (`<br class="x">`) porque no aparecen en markdown a mano.
-fn is_br(content: &str) -> bool {
+pub fn is_br(content: &str) -> bool {
     let lower = content.to_ascii_lowercase();
     let Some(inner) = lower.strip_prefix('<').and_then(|s| s.strip_suffix('>')) else {
         return false;
