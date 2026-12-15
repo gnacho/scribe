@@ -60,7 +60,7 @@ use gtk4::cairo;
 use gtk4::prelude::*;
 
 use crate::export_css::Ajustes;
-use crate::markdown_render::{analyze, Analysis, Ornament, SpanKind};
+use crate::markdown_render::{analyze, is_br, Analysis, Ornament, SpanKind};
 use crate::settings::{
     AppSettings, ExportColorScheme, ExportMonoFont, ExportOrientation, ExportPageSize,
     ExportTemplate, ExportTheme, FontFamily,
@@ -533,10 +533,13 @@ pub struct Estilo {
 }
 
 /// Frase estilada de una línea (texto + estilo inline).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Frase {
     pub texto: String,
     pub estilo: Estilo,
+    /// Salto de línea duro (`<br>` dentro de una celda): separa en dos líneas
+    /// visuales sin aportar texto.
+    pub salto: bool,
 }
 
 /// Tipo de bloque, para las reglas de paginación.
@@ -690,24 +693,75 @@ fn parsear_enlace(s: &str) -> Option<(String, usize)> {
     Some((etiqueta.to_string(), cierre + 1 + cierre_paren + 1))
 }
 
+/// Imagen inline `![alt](url)` (o `![alt][ref]`). Devuelve el texto alternativo
+/// y el avance hasta el final de la construcción. El editor pinta la imagen en
+/// bloque aparte; aquí, dentro de una celda o un párrafo, se queda el alt (como
+/// hace `parse_cell_segments` en el editor). Un alt vacío no aporta texto.
+fn parsear_imagen(s: &str) -> Option<(String, usize)> {
+    let cierre = s[2..].find(']')? + 2;
+    let alt = &s[2..cierre];
+    let mut avance = cierre + 1;
+    let resto = &s[cierre + 1..];
+    if resto.starts_with('(') {
+        let fin = resto.find(')')?;
+        avance += fin + 1;
+    } else if resto.starts_with('[') {
+        let fin = resto.find(']')?;
+        avance += fin + 1;
+    }
+    Some((alt.to_string(), avance))
+}
+
 fn flush(frases: &mut Vec<Frase>, actual: &mut String, estilo: Estilo) {
     if !actual.is_empty() {
         frases.push(Frase {
             texto: std::mem::take(actual),
             estilo,
+            salto: false,
         });
     }
 }
 
 /// Escanea una línea en busca de estilos inline (`**negrita**`, `*cursiva*`,
-/// `` `código` ``, `~~tachado~~`, `[texto](url)`) y devuelve frases estiladas.
-/// Escáner simple, no anidado: la primera construcción que cierra gana.
-fn segmentar_inline(texto: &str) -> Vec<Frase> {
+/// `` `código` ``, `~~tachado~~`, `[texto](url)`, `![alt](url)`) y devuelve
+/// frases estiladas. `en_celda` activa el `<br>` como salto duro (igual que el
+/// editor, que solo lo sustituye dentro de una tabla). Escáner simple, no
+/// anidado: la primera construcción que cierra gana.
+fn segmentar_inline(texto: &str, en_celda: bool) -> Vec<Frase> {
     let mut frases = Vec::new();
     let mut actual = String::new();
     let b = texto.as_bytes();
     let mut i = 0;
     while i < b.len() {
+        if b[i] == b'!' && texto[i..].starts_with("![") {
+            if let Some((alt, avance)) = parsear_imagen(&texto[i..]) {
+                flush(&mut frases, &mut actual, Estilo::default());
+                if !alt.is_empty() {
+                    frases.push(Frase {
+                        texto: alt,
+                        estilo: Estilo::default(),
+                        salto: false,
+                    });
+                }
+                i += avance;
+                continue;
+            }
+        }
+        if b[i] == b'<' && en_celda {
+            if let Some(fin) = texto[i..].find('>') {
+                let candidato = &texto[i..i + fin + 1];
+                if is_br(candidato) {
+                    flush(&mut frases, &mut actual, Estilo::default());
+                    frases.push(Frase {
+                        texto: String::new(),
+                        estilo: Estilo::default(),
+                        salto: true,
+                    });
+                    i += fin + 1;
+                    continue;
+                }
+            }
+        }
         if b[i] == b'[' {
             if let Some((etiqueta, avance)) = parsear_enlace(&texto[i..]) {
                 flush(&mut frases, &mut actual, Estilo::default());
@@ -717,6 +771,7 @@ fn segmentar_inline(texto: &str) -> Vec<Frase> {
                         enlace: true,
                         ..Default::default()
                     },
+                    salto: false,
                 });
                 i += avance;
                 continue;
@@ -731,6 +786,7 @@ fn segmentar_inline(texto: &str) -> Vec<Frase> {
                         codigo: true,
                         ..Default::default()
                     },
+                    salto: false,
                 });
                 i += avance;
                 continue;
@@ -745,6 +801,7 @@ fn segmentar_inline(texto: &str) -> Vec<Frase> {
                         negrita: true,
                         ..Default::default()
                     },
+                    salto: false,
                 });
                 i += avance;
                 continue;
@@ -759,6 +816,7 @@ fn segmentar_inline(texto: &str) -> Vec<Frase> {
                         tachado: true,
                         ..Default::default()
                     },
+                    salto: false,
                 });
                 i += avance;
                 continue;
@@ -775,6 +833,7 @@ fn segmentar_inline(texto: &str) -> Vec<Frase> {
                         cursiva: true,
                         ..Default::default()
                     },
+                    salto: false,
                 });
                 i += avance;
                 continue;
@@ -1002,7 +1061,7 @@ fn construir_bloques(texto: &str, analisis: &Analysis) -> Vec<Bloque> {
         // Cabecera.
         if let Some(&nivel) = cabeceras.get(&i) {
             let texto_cabecera = limpiar_cabecera(linea).to_string();
-            let frases = segmentar_inline(&texto_cabecera);
+            let frases = segmentar_inline(&texto_cabecera, false);
             let setext = !linea.trim_start().starts_with('#');
             bloques.push(Bloque {
                 tipo: TipoBloque::Cabecera { nivel },
@@ -1028,14 +1087,15 @@ fn construir_bloques(texto: &str, analisis: &Analysis) -> Vec<Bloque> {
                     let mut frases = vec![Frase {
                         texto: marcador.to_string(),
                         estilo: Estilo::default(),
+                        salto: false,
                     }];
-                    frases.extend(segmentar_inline(resto));
+                    frases.extend(segmentar_inline(resto, false));
                     frases
                 }
-                None => segmentar_inline(linea),
+                None => segmentar_inline(linea, false),
             }
         } else {
-            segmentar_inline(linea)
+            segmentar_inline(linea, false)
         };
         bloques.push(Bloque {
             tipo: TipoBloque::Parrafo,
@@ -1376,6 +1436,7 @@ fn bloque_indice(titulo: &str) -> Bloque {
         frases: vec![Frase {
             texto: titulo.to_string(),
             estilo: Estilo::default(),
+            salto: false,
         }],
         ..Default::default()
     }
@@ -1481,7 +1542,8 @@ fn medir_ancho(
 }
 
 /// Envuelve una lista de frases en líneas visuales de palabras, cada una de
-/// ancho <= `ancho_max`.
+/// ancho <= `ancho_max`. Una frase con `salto` fuerza un salto de línea duro
+/// (el `<br>` de una celda).
 fn envolver_frases(
     frases: &[Frase],
     tamano_base: f64,
@@ -1489,31 +1551,33 @@ fn envolver_frases(
     cr: &cairo::Context,
     ancho_max: f64,
 ) -> Vec<Vec<Palabra>> {
-    let mut palabras: Vec<Palabra> = Vec::new();
-    for f in frases {
-        for word in f.texto.split_whitespace() {
-            let ancho = medir_ancho(cr, config, f.estilo, tamano_base, word);
-            palabras.push(Palabra {
-                texto: word.to_string(),
-                estilo: f.estilo,
-                ancho,
-            });
-        }
-    }
     let espacio = medir_ancho(cr, config, Estilo::default(), tamano_base, " ");
     let mut lineas: Vec<Vec<Palabra>> = Vec::new();
     let mut actual: Vec<Palabra> = Vec::new();
     let mut ancho_actual = 0.0;
-    for p in palabras {
-        let extra = if actual.is_empty() { 0.0 } else { espacio };
-        let ancho = p.ancho;
-        if ancho_actual + extra + ancho <= ancho_max || actual.is_empty() {
-            actual.push(p);
-            ancho_actual += extra + ancho;
-        } else {
+
+    for f in frases {
+        if f.salto {
             lineas.push(std::mem::take(&mut actual));
-            actual.push(p);
-            ancho_actual = ancho;
+            ancho_actual = 0.0;
+            continue;
+        }
+        for word in f.texto.split_whitespace() {
+            let ancho = medir_ancho(cr, config, f.estilo, tamano_base, word);
+            let palabra = Palabra {
+                texto: word.to_string(),
+                estilo: f.estilo,
+                ancho,
+            };
+            let extra = if actual.is_empty() { 0.0 } else { espacio };
+            if ancho_actual + extra + ancho <= ancho_max || actual.is_empty() {
+                actual.push(palabra);
+                ancho_actual += extra + ancho;
+            } else {
+                lineas.push(std::mem::take(&mut actual));
+                actual.push(palabra);
+                ancho_actual = ancho;
+            }
         }
     }
     if !actual.is_empty() {
@@ -1579,6 +1643,7 @@ fn medir_bloque(
                 let frases = vec![Frase {
                     texto: line.clone(),
                     estilo: estilo_base,
+                    salto: false,
                 }];
                 envuelto.extend(envolver_frases(&frases, tamano, config, cr, ancho_texto));
             }
@@ -1617,7 +1682,7 @@ fn medir_tabla(b: &mut Bloque, config: &ExportConfig, cr: &cairo::Context, ancho
     for fila in &b.celdas {
         let mut fila_frases: Vec<Vec<Frase>> = Vec::new();
         for (j, celda) in fila.iter().enumerate().take(columnas) {
-            let frases = segmentar_inline(celda);
+            let frases = segmentar_inline(celda, true);
             for f in &frases {
                 for word in f.texto.split_whitespace() {
                     let ancho = medir_ancho(cr, config, f.estilo, tamano, word);
@@ -1987,6 +2052,7 @@ fn bloque_titulo(titulo: &str) -> Bloque {
         frases: vec![Frase {
             texto: titulo.to_string(),
             estilo: Estilo::default(),
+            salto: false,
         }],
         ..Default::default()
     }
@@ -2505,7 +2571,10 @@ mod tests {
 
     #[test]
     fn pdf_segmenta_negrita_cursiva_codigo_y_enlace() {
-        let frases = segmentar_inline("un **texto** con *cursiva* y `código` y [enlace](http://x)");
+        let frases = segmentar_inline(
+            "un **texto** con *cursiva* y `código` y [enlace](http://x)",
+            false,
+        );
         let estilos: Vec<Estilo> = frases
             .iter()
             .filter(|f| f.estilo != Estilo::default())
@@ -2517,6 +2586,65 @@ mod tests {
         assert!(estilos.iter().any(|e| e.enlace));
         // El texto del enlace no lleva la URL.
         assert!(frases.iter().all(|f| !f.texto.contains("http")));
+    }
+
+    #[test]
+    fn pdf_la_imagen_inline_deja_solo_el_alt() {
+        // #234: `![alt](url)` dentro de una celda no debe volcar el markdown
+        // crudo; se queda el texto alternativo.
+        let frases = segmentar_inline("antes ![foto](img.png) después", true);
+        let plano: String = frases
+            .iter()
+            .filter(|f| !f.salto)
+            .map(|f| f.texto.as_str())
+            .collect();
+        assert_eq!(plano, "antes foto después");
+        // Con referencia (`![alt][ref]`) también se resuelve el alt.
+        let frases = segmentar_inline("![foto][ref]", true);
+        let plano: String = frases
+            .iter()
+            .filter(|f| !f.salto)
+            .map(|f| f.texto.as_str())
+            .collect();
+        assert_eq!(plano, "foto");
+        // Alt vacío no aporta texto.
+        let frases = segmentar_inline("a ![](x) b", true);
+        let plano: String = frases
+            .iter()
+            .filter(|f| !f.salto)
+            .map(|f| f.texto.as_str())
+            .collect();
+        assert_eq!(plano, "a  b");
+    }
+
+    #[test]
+    fn pdf_el_br_en_una_celda_es_un_salto_duro() {
+        // #234: `<br>` dentro de una celda se traduce en una frase con `salto`.
+        let frases = segmentar_inline("línea uno<br>línea dos", true);
+        assert!(frases.iter().any(|f| f.salto), "falta el salto del <br>");
+        let planas: Vec<&str> = frases
+            .iter()
+            .filter(|f| !f.salto)
+            .map(|f| f.texto.as_str())
+            .collect();
+        assert_eq!(planas, vec!["línea uno", "línea dos"]);
+        // Variantes de <br> y mayúsculas.
+        for br in ["<br>", "<br/>", "<br />", "<BR>"] {
+            let frases = segmentar_inline(&format!("a{br}b"), true);
+            assert!(frases.iter().any(|f| f.salto), "{br:?} no hizo salto");
+        }
+        // Fuera de una celda el <br> queda como texto plano (como el editor).
+        let frases = segmentar_inline("a<br>b", false);
+        assert!(!frases.iter().any(|f| f.salto));
+        assert!(frases.iter().any(|f| f.texto.contains("<br>")));
+    }
+
+    #[test]
+    fn pdf_el_salto_de_celda_parte_la_linea_visual() {
+        // El salto fuerza dos líneas visuales, incluso sin llegar al ancho.
+        let frases = segmentar_inline("a<br>b", true);
+        assert_eq!(frases.len(), 3); // "a", salto, "b"
+        assert!(frases[1].salto);
     }
 
     #[test]
@@ -2923,6 +3051,7 @@ mod tests {
             frases: vec![Frase {
                 texto: texto.to_string(),
                 estilo: Estilo::default(),
+                salto: false,
             }],
             ..Default::default()
         }
@@ -2958,6 +3087,7 @@ mod tests {
                 Frase {
                     texto: "un ".to_string(),
                     estilo: Estilo::default(),
+                    salto: false,
                 },
                 Frase {
                     texto: "texto ".to_string(),
@@ -2965,10 +3095,12 @@ mod tests {
                         negrita: true,
                         ..Default::default()
                     },
+                    salto: false,
                 },
                 Frase {
                     texto: "largo".to_string(),
                     estilo: Estilo::default(),
+                    salto: false,
                 },
             ],
             ..Default::default()

@@ -476,3 +476,58 @@ fn el_indice_numera_la_pagina_real_de_cada_titulo() {
         dir.display()
     );
 }
+
+// ---------------------------------------------------------------------------
+// Imagen inline y <br> dentro de una celda (issue #234)
+// ---------------------------------------------------------------------------
+
+/// Documento con una tabla cuyas celdas llevan una imagen inline y un `<br>`.
+const DOC_CELDA_INLINE: &str = "\
+| Item | Detail |
+| ---- | ------ |
+| Logo | See ![diagram](images/diagram.png) here |
+| Steps | First step<br>Second step |
+";
+
+#[test]
+#[ignore = "requiere display y pdftotext: xvfb-run -a cargo test --test export_pdf -- --ignored --nocapture --test-threads=1"]
+fn una_celda_no_vuelca_el_markdown_de_imagen_ni_el_br() {
+    gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
+    libadwaita::init().expect("libadwaita init");
+
+    let ruta = std::env::temp_dir().join("scribe-celda-inline.pdf");
+    let config = export_pdf::ExportConfig {
+        esquema: settings::ExportColorScheme::Light,
+        familia_cuerpo: settings::FontFamily::Sans,
+        tamano_cuerpo: 11.0,
+        fuente_mono: settings::ExportMonoFont::AdwaitaMono,
+        papel: settings::ExportPageSize::A4,
+        orientacion: settings::ExportOrientation::Portrait,
+        template: settings::ExportTemplate::Custom,
+        theme: settings::ExportTheme::None,
+        css_path: None,
+        indice: false,
+    };
+    export_pdf::exportar_a_fichero(&config, DOC_CELDA_INLINE, "Celda", &ruta, false)
+        .expect("exportar a PDF");
+
+    let Ok(salida) = std::process::Command::new("pdftotext").arg(&ruta).arg("-").output() else {
+        eprintln!("pdftotext no disponible: se omite la comprobación");
+        return;
+    };
+    assert!(salida.status.success(), "pdftotext falló");
+    let texto = String::from_utf8_lossy(&salida.stdout);
+
+    // El markdown de la imagen no puede aparecer crudo.
+    assert!(
+        !texto.contains("![") && !texto.contains("](images/"),
+        "la imagen inline dejó su markdown: {texto}"
+    );
+    // El alt sí debe quedar visible.
+    assert!(texto.contains("diagram"), "falta el alt de la imagen: {texto}");
+    // El <br> no puede aparecer como texto plano.
+    assert!(!texto.contains("<br>"), "el <br> quedó literal: {texto}");
+    // Las dos mitades separadas por el <br> deben estar presentes.
+    assert!(texto.contains("First step"), "falta el texto antes del <br>");
+    assert!(texto.contains("Second step"), "falta el texto tras el <br>");
+}
