@@ -179,6 +179,63 @@ fn lienzo_colapsa_filas_y_revela_la_del_cursor() {
     );
 }
 
+/// A table wider than the text column keeps its table view at every width:
+/// a formatted table whose grid does not fit shows its canvas, which scrolls
+/// sideways inside the column; in a wide window it keeps its grid.
+#[test]
+#[ignore = "requiere display"]
+fn tabla_mas_ancha_que_la_ventana_se_desplaza_de_lado() {
+    gtk4::init().expect("GTK necesita un display");
+    libadwaita::init().expect("libadwaita init");
+    let ctx = gtk4::glib::MainContext::default();
+    let doc = "\
+| Host                          | Description                                    |
+| ----------------------------- | ---------------------------------------------- |
+| a-longer-hostname.example.com | The nightly job stopped at the install step    |
+| static.example.com            | Temporary projects checked and reported        |
+";
+    let editor = Editor::new();
+    let win = gtk4::Window::builder()
+        .default_width(360)
+        .default_height(400)
+        .build();
+    win.set_child(Some(&editor.widget));
+    win.present();
+    editor.set_text(doc);
+    editor.place_cursor_at(4, 1);
+    pump(&ctx, 1200);
+
+    let buffer = editor.view.buffer();
+    let colapsado = buffer
+        .tag_table()
+        .lookup("tcanvas_src")
+        .expect("tag de colapso creado");
+    let fila = buffer.iter_at_line(2).expect("línea 2");
+    assert!(
+        fila.has_tag(&colapsado),
+        "a grid wider than the column shows the canvas"
+    );
+    // A sideways scroll over the table moves the table, not the page.
+    let rect = editor.view.iter_location(&fila);
+    let (x, y) = editor.view.buffer_to_window_coords(
+        gtk4::TextWindowType::Widget,
+        rect.x() + 20,
+        rect.y() + 4,
+    );
+    assert!(
+        editor.view.scroll_table_at(x as f64, y as f64, 40.0),
+        "the canvas scrolls sideways"
+    );
+
+    win.set_default_size(1400, 400);
+    pump(&ctx, 1200);
+    let fila = buffer.iter_at_line(2).expect("línea 2");
+    assert!(
+        !fila.has_tag(&colapsado),
+        "a grid that fits keeps its grid view"
+    );
+}
+
 /// Corrector ortográfico (issue #51): encendido marca la palabra mal escrita
 /// con el tag propio; apagado deja de subrayar.
 #[test]

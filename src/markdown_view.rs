@@ -98,6 +98,8 @@ const QUOTE_BAR_OFFSET: f32 = 20.0;
 const RULE_THICKNESS: f32 = 1.0;
 /// Grosor de la rejilla vertical de una tabla, en píxeles.
 const TABLE_GRID_THICKNESS: f32 = 1.0;
+/// Thickness of the scroll bar under a table canvas wider than the column.
+const TABLE_SCROLLBAR_THICKNESS: f32 = 3.0;
 /// Alto del hueco que el tag `imagegap` reserva bajo la línea de una imagen.
 const IMAGE_GAP_HEIGHT: f32 = crate::markdown_render::IMAGE_GAP_HEIGHT as f32;
 /// Alto del hueco que el tag `youtubegap` reserva bajo la línea de una tarjeta.
@@ -241,6 +243,14 @@ mod imp {
         /// URLs remotas cuya descarga está en marcha, para no pedir dos veces la
         /// misma imagen (varias líneas pueden usar la misma URL).
         pub remote_pending: RefCell<std::collections::HashSet<String>>,
+        /// Width of the text column for table canvases, in character cells,
+        /// as the editor measured it for its last pass (0 before the first
+        /// pass with an allocated width). The canvas is painted with it so it
+        /// matches the row gaps the editor reserved.
+        pub canvas_cells: Cell<f32>,
+        /// Sideways scroll of each canvas wider than the text column, in
+        /// pixels, by the line of its delimiter row.
+        pub table_scroll: RefCell<HashMap<usize, f32>>,
     }
 
     #[glib::object_subclass]
@@ -1115,29 +1125,53 @@ mod imp {
             let palette = self.palette.get();
             let (first_visible, last_visible) = self.visible_lines();
             let (left, right) = self.column();
-            let max_w = (right - left - BLOCK_PADDING * 2.0).max(0.0);
             let advance = self.cell_advance();
-            if advance <= 0.0 || max_w <= 0.0 {
+            let column_cells = self.canvas_cells.get();
+            if advance <= 0.0 || column_cells <= 0.0 {
                 return;
             }
-            let column_cells = max_w / advance;
+            let max_w = column_cells * advance;
             let line_height = self.cell_height();
             let view = self.obj();
             let cursor_line = view
                 .buffer()
                 .iter_at_mark(&view.buffer().get_insert())
                 .line();
+            // A canvas wider than the text column scrolls sideways inside it,
+            // so it is clipped to the column.
+            let visible = view.visible_rect();
+            snapshot.push_clip(&graphene::Rect::new(
+                left,
+                visible.y() as f32,
+                (right - left).max(0.0),
+                visible.height() as f32,
+            ));
 
             for ornament in ornaments.iter() {
-                let Ornament::TableCanvas { columns, rows, .. } = ornament else {
+                let Ornament::TableCanvas {
+                    columns,
+                    rows,
+                    anchor,
+                    ..
+                } = ornament
+                else {
                     continue;
                 };
                 let Some(layout) = canvas_layout(columns, rows, column_cells) else {
                     continue;
                 };
+                let table_w = layout.col_widths.iter().sum::<f32>() * advance;
+                let overflow = (table_w - max_w).max(0.0);
+                let offset = self
+                    .table_scroll
+                    .borrow()
+                    .get(anchor)
+                    .copied()
+                    .unwrap_or(0.0)
+                    .clamp(0.0, overflow);
                 // X de cada frontera de columna, en píxeles.
                 let mut xs = Vec::with_capacity(layout.col_widths.len() + 1);
-                let mut x = left + BLOCK_PADDING;
+                let mut x = left + BLOCK_PADDING - offset;
                 for w in &layout.col_widths {
                     xs.push(x);
                     x += w * advance;
@@ -1253,8 +1287,64 @@ mod imp {
                         linea.line_to(*fx, top + alto + 1.0);
                         snapshot.append_stroke(&linea.to_path(), &stroke, &palette.muted);
                     }
+                    // Scroll bar of a canvas wider than the column, in the
+                    // bottom padding of its last row: the thumb shows which
+                    // part of the table is in view.
+                    if overflow > 0.0 && ri + 1 == rows.len() {
+                        let track_x = left + BLOCK_PADDING;
+                        let thumb_w = max_w * max_w / table_w;
+                        let thumb_x = track_x + (max_w - thumb_w) * offset / overflow;
+                        let thumb = graphene::Rect::new(
+                            thumb_x,
+                            top + alto - CANVAS_ROW_PAD + 1.0,
+                            thumb_w,
+                            TABLE_SCROLLBAR_THICKNESS,
+                        );
+                        snapshot.append_color(&palette.muted, &thumb);
+                    }
                 }
             }
+            snapshot.pop();
+        }
+
+        /// Scrolls the canvas under a point (buffer coordinates) sideways by
+        /// `dx` pixels. Returns false when no canvas there is wider than the
+        /// text column, so the event can go on to the page.
+        pub(super) fn scroll_table(&self, bx: f32, by: f32, dx: f32) -> bool {
+            let view = self.obj();
+            let (iter, _) = view.line_at_y(by as i32);
+            let line = iter.line() as usize;
+            let (left, right) = self.column();
+            if bx < left || bx > right {
+                return false;
+            }
+            let column_cells = self.canvas_cells.get();
+            let found = self.ornaments.borrow().iter().find_map(|o| match o {
+                Ornament::TableCanvas {
+                    first,
+                    last,
+                    anchor,
+                    columns,
+                    rows,
+                } if *first <= line && line <= *last => {
+                    let layout = canvas_layout(columns, rows, column_cells)?;
+                    let extra = layout.col_widths.iter().sum::<f32>() - column_cells;
+                    Some((*anchor, extra * self.cell_advance()))
+                }
+                _ => None,
+            });
+            let Some((anchor, overflow)) = found else {
+                return false;
+            };
+            if column_cells <= 0.0 || overflow <= 0.0 {
+                return false;
+            }
+            let mut scroll = self.table_scroll.borrow_mut();
+            let offset = scroll.entry(anchor).or_insert(0.0);
+            *offset = (*offset + dx).clamp(0.0, overflow);
+            drop(scroll);
+            view.queue_draw();
+            true
         }
 
         /// Tarjetas de vídeo: se pintan en el hueco que reserva `youtubegap`,
@@ -1783,6 +1873,22 @@ impl MarkdownView {
     /// Altura de línea de la monoespaciada, en píxeles.
     pub fn cell_height(&self) -> f32 {
         self.imp().cell_height()
+    }
+
+    /// Width of the text column the editor laid the table canvases out for,
+    /// in character cells (0 while the view has no real width yet).
+    pub fn set_canvas_cells(&self, cells: f32) {
+        if self.imp().canvas_cells.replace(cells) != cells {
+            self.queue_draw();
+        }
+    }
+
+    /// Scrolls the table canvas under a point of the widget sideways by `dx`
+    /// pixels. False when there is no canvas wider than the column there.
+    pub fn scroll_table_at(&self, x: f64, y: f64, dx: f64) -> bool {
+        let (bx, by) =
+            self.window_to_buffer_coords(gtk4::TextWindowType::Widget, x as i32, y as i32);
+        self.imp().scroll_table(bx as f32, by as f32, dx as f32)
     }
 
     /// Nombre del tag de hueco (`pixels_below_lines`) para `px` píxeles,
