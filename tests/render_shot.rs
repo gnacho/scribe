@@ -236,6 +236,77 @@ fn tabla_mas_ancha_que_la_ventana_se_desplaza_de_lado() {
     );
 }
 
+/// The sticky header of a table covers the raw row under the cursor: with
+/// the cursor row scrolled under the header, the header band of the view
+/// shows the same pixels as with the cursor out of the table.
+#[test]
+#[ignore = "requiere display"]
+fn cabecera_fija_tapa_la_fila_cruda_del_cursor() {
+    gtk4::init().expect("GTK necesita un display");
+    libadwaita::init().expect("libadwaita init");
+    let ctx = gtk4::glib::MainContext::default();
+    let mut doc = String::from(
+        "Work log\n\n\
+         | # | Start-end | Hours | Project | Task | Agent | Repo |\n\
+         | - | --------- | ----- | ------- | ---- | ----- | ---- |\n",
+    );
+    for i in 1..=14 {
+        doc.push_str(&format!(
+            "| {i} | 08:27-08:29 | 0.03 | DOCS | | yes | static.example.com |\n"
+        ));
+    }
+    let editor = Editor::new();
+    let win = gtk4::Window::builder()
+        .default_width(420)
+        .default_height(300)
+        .build();
+    win.set_child(Some(&editor.widget));
+    win.present();
+    editor.set_text(&doc);
+    pump(&ctx, 1200);
+
+    // Pixels of the top band of the view, where the sticky header sits.
+    let band = |rows: usize| {
+        let view = &editor.view;
+        let (w, h) = (view.width(), view.height());
+        let paintable = gtk4::WidgetPaintable::new(Some(view));
+        let snapshot = gtk4::Snapshot::new();
+        paintable.snapshot(&snapshot, w as f64, h as f64);
+        let node = snapshot.to_node().expect("snapshot sin nodo raíz");
+        let renderer = win.native().unwrap().renderer().unwrap();
+        let texture = renderer.render_texture(&node, None);
+        let stride = texture.width() as usize * 4;
+        let mut data = vec![0u8; stride * texture.height() as usize];
+        texture.download(&mut data, stride);
+        data.truncate(stride * rows);
+        data
+    };
+
+    // Cursor in row 5 (line 9), which shows as raw text, then that row
+    // scrolled to the top of the view, under the sticky header.
+    editor.place_cursor_at(9, 3);
+    pump(&ctx, 800);
+    let buffer = editor.view.buffer();
+    let mut fila = buffer.iter_at_line(8).expect("línea 8");
+    editor.view.scroll_to_iter(&mut fila, 0.0, true, 0.0, 0.0);
+    pump(&ctx, 600);
+    let con_cursor = band(16);
+
+    // Cursor out of the table: the same band shows only the header.
+    buffer.place_cursor(&buffer.start_iter());
+    pump(&ctx, 800);
+    let sin_cursor = band(16);
+    let fondo = &sin_cursor[..4];
+    assert!(
+        sin_cursor.chunks(4).any(|px| px != fondo),
+        "the sticky header is painted at the top of the view"
+    );
+    assert!(
+        con_cursor == sin_cursor,
+        "the raw row under the cursor does not show through the sticky header"
+    );
+}
+
 /// Corrector ortográfico (issue #51): encendido marca la palabra mal escrita
 /// con el tag propio; apagado deja de subrayar.
 #[test]

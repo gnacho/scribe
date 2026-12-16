@@ -452,6 +452,16 @@ fn apply_theme(tags: &gtk4::TextTagTable, view: &MarkdownView, dark: bool) {
         muted: crate::tema::Tema::rgba(&tema.borde, 1.0),
         block: crate::tema::Tema::rgba(&tema.bloque, tema.bloque_alfa),
         table: crate::tema::Tema::rgba(&tema.bloque, tema.bloque_alfa * 0.7),
+        // GtkSourceView paints the text background from its style scheme.
+        background: view
+            .buffer()
+            .downcast::<gtksourceview5::Buffer>()
+            .ok()
+            .and_then(|b| b.style_scheme())
+            .and_then(|s| s.style("text"))
+            .and_then(|st| st.background())
+            .and_then(|c| gtk4::gdk::RGBA::parse(c.as_str()).ok())
+            .unwrap_or_else(|| crate::tema::Tema::rgba(&tema.fondo, 1.0)),
         quote: crate::tema::Tema::rgba(&tema.barra_cita, 1.0),
         on_accent: crate::tema::Tema::rgba(&tema.sobre_acento, 1.0),
     });
