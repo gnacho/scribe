@@ -327,6 +327,10 @@ pub enum Ornament {
     /// el texto de cada celda envuelto dentro de su columna. La primera fila
     /// es la cabecera (negrita y filete). La geometría en celdas la calcula
     /// `canvas_layout` en el editor y en la vista con las mismas entradas.
+    ///
+    /// A table with a `TableGrid` gets one too, with the same `anchor`: the
+    /// editor keeps the grid while it fits the text column and the canvas when
+    /// it does not.
     TableCanvas {
         /// Primera y última línea lógica de la tabla.
         first: usize,
@@ -980,8 +984,13 @@ pub fn wrap_segments(tramos: &[Run], ancho: usize) -> Vec<Vec<Run>> {
     lineas
 }
 
-/// Calcula el layout de un lienzo. Devuelve `None` si no cabe ni una columna
-/// mínima o no hay filas.
+/// Calcula el layout de un lienzo. Devuelve `None` si no hay filas.
+///
+/// No column is narrower than its floor (its longest word plus the cell
+/// padding). When the floors alone are wider than `column_cells`, the canvas is
+/// wider than the text column and the view scrolls it sideways; the layout does
+/// not depend on the width in any other way, so a table never falls back to
+/// the source text because the window is narrow.
 pub fn canvas_layout(
     columns: &[(Align, usize)],
     rows: &[CanvasRow],
@@ -1003,20 +1012,9 @@ pub fn canvas_layout(
         }
     }
     let total: f32 = pesos.iter().sum();
-    let base = column_cells / columns.len() as f32;
-    let mut col_widths: Vec<f32> = if base < 6.0 {
-        // No hay para el mínimo por columna: reparto equitativo degradado.
-        vec![base; columns.len()]
-    } else {
-        pesos
-            .iter()
-            .map(|w| (w / total * column_cells).max(6.0))
-            .collect()
-    };
     // Suelo por columna: su palabra más larga más el padding de celda (2 ×
     // CANVAS_CELL_PAD ≈ 4 celdas), para que ninguna palabra se parta por
-    // estrecha que quede la columna tras normalizar. Si los suelos desbordan
-    // el ancho disponible, reparto proporcional a los suelos.
+    // estrecha que quede la columna tras normalizar.
     let mut suelos = vec![6.0f32; columns.len()];
     for row in rows {
         for (i, celda) in row.cells.iter().enumerate() {
@@ -1031,19 +1029,27 @@ pub fn canvas_layout(
             }
         }
     }
-    for (i, suelo) in suelos.iter().enumerate() {
-        if let Some(w) = col_widths.get_mut(i) {
-            *w = (*w).max(*suelo);
-        }
-    }
+    let mut col_widths: Vec<f32> = pesos
+        .iter()
+        .zip(&suelos)
+        .map(|(w, suelo)| (w / total * column_cells).max(*suelo))
+        .collect();
+    // Raising columns to their floor can make the sum wider than the text
+    // column. The excess is taken from the width each column has above its
+    // floor, in proportion. When the floors alone do not fit, every column
+    // keeps its floor and the canvas is wider than the text column.
     let suma: f32 = col_widths.iter().sum();
-    if suma > column_cells && suma > 0.0 {
-        for w in col_widths.iter_mut() {
-            *w = *w / suma * column_cells;
+    if suma > column_cells {
+        let suma_suelos: f32 = suelos.iter().sum();
+        let holgura = suma - suma_suelos;
+        let k = if holgura > 0.0 {
+            ((column_cells - suma_suelos) / holgura).max(0.0)
+        } else {
+            0.0
+        };
+        for (w, suelo) in col_widths.iter_mut().zip(&suelos) {
+            *w = suelo + (*w - suelo) * k;
         }
-    }
-    if (col_widths[0] as usize) < 4 {
-        return None;
     }
     let mut cells = Vec::with_capacity(rows.len());
     let mut row_lines = Vec::with_capacity(rows.len());
@@ -2137,9 +2143,17 @@ pub fn analyze(text: &str) -> Analysis {
             if let Some(canvas) = pending.plan.canvas(text, &lines) {
                 ornaments.push(canvas);
             }
-        } else if let Some(Ornament::TableGrid { pads: slot, .. }) = ornaments.get_mut(pending.grid)
-        {
-            *slot = pads;
+        } else {
+            if let Some(Ornament::TableGrid { pads: slot, .. }) = ornaments.get_mut(pending.grid) {
+                *slot = pads;
+            }
+            // A grid table also gets its canvas: when the grid is wider than
+            // the text column, its rows would wrap across the grid lines, so
+            // the editor shows the canvas instead (see `decorate`). The two
+            // share the `anchor` line.
+            if let Some(canvas) = pending.plan.canvas(text, &lines) {
+                ornaments.push(canvas);
+            }
         }
     }
     for &i in rejillas_inviables.iter().rev() {
@@ -3284,26 +3298,30 @@ mod tests {
                 ],
             },
         ];
-        let layout = canvas_layout(&columns, &rows, 20.0).expect("layout");
         // Pesos por contenido: col0 = 5 (delimitador 3, celdas 3 y 5); col1 =
-        // 28 (su celda más larga). Normalizados sobre 20: 3.03 y 16.97; los
-        // suelos (palabra más larga + padding: 9 y 12) elevan col0 a 9 y con
-        // la suma (25.97) desbordando, se reparten proporcionalmente:
-        // 20 × 9/25.97 = 6.93 y 20 × 16.97/25.97 = 13.07.
+        // 28 (su celda más larga). Los suelos (palabra más larga + padding)
+        // son 9 y 12.
+        //
+        // Over 30 cells the weights give 4.55 and 25.45; col0 rises to its
+        // floor (9) and the excess (4.45) comes out of col1's room above its
+        // floor: 9 and 21, exactly 30.
+        let layout = canvas_layout(&columns, &rows, 30.0).expect("layout");
         assert!(
-            (layout.col_widths[0] - 6.93).abs() < 0.1,
+            (layout.col_widths[0] - 9.0).abs() < 0.01 && (layout.col_widths[1] - 21.0).abs() < 0.01,
             "{:?}",
             layout.col_widths
         );
-        assert!(
-            (layout.col_widths[1] - 13.07).abs() < 0.1,
-            "{:?}",
-            layout.col_widths
-        );
+        // Over 20 cells the floors alone (21) do not fit: both columns keep
+        // their floor and the canvas is one cell wider than the text column,
+        // which the view scrolls sideways.
+        let layout = canvas_layout(&columns, &rows, 20.0).expect("layout");
+        assert_eq!(layout.col_widths, vec![9.0, 12.0]);
         // La celda larga (26 letras + espacios) envuelve en tres líneas con
-        // 13 celdas de columna.
+        // 12 celdas de columna.
         assert_eq!(layout.row_lines, vec![1, 3]);
         assert_eq!(layout.cells[1][1].len(), 3);
+        // A very narrow column still gives a layout, never `None`.
+        assert!(canvas_layout(&columns, &rows, 4.0).is_some());
         // Envoltura simple: no parte palabras.
         let lineas = wrap_segments(&[Run::plain("aa bb cc")], 5);
         let texto = |l: &[Run]| {

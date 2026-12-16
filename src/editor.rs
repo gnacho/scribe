@@ -1125,16 +1125,55 @@ fn decorate(
         buffer.apply_tag_by_name(name, &start_iter, &end_iter);
     }
 
+    // Width of the text column for table canvases, in character cells. The
+    // view paints the canvases with this same value (`set_canvas_cells`), not
+    // with its width at paint time: while the window is resized, the rows it
+    // paints keep matching the gaps reserved here until the next pass.
+    let advance = view.cell_advance();
+    let column_cells = if advance > 0.0 {
+        ((view.width() - view.left_margin() - view.right_margin()) as f32 - 2.0 * BLOCK_PADDING)
+            .max(0.0)
+            / advance
+    } else {
+        0.0
+    };
+    // Con la vista aún sin asignar (decorado inicial) el ancho es irreal y el
+    // envoltorio daría unas alturas absurdas: se espera al notify de ancho,
+    // que pide una re-decoración.
+    let column_ready = column_cells >= 16.0;
+    // A grid wider than the text column would have its rows wrap across the
+    // grid lines. Such a table shows its canvas instead, which scrolls
+    // sideways. Same test as `grid_fitting` in the view: the right edge of the
+    // grid against the right edge of the text column.
+    let table_left = buffer
+        .tag_table()
+        .lookup("table")
+        .map_or(0, |tag| tag.left_margin()) as f32;
+    let column_right = (view.width() - view.right_margin()) as f32;
+    let mut grid_anchors = Vec::new();
+    let mut wide_grids = Vec::new();
+    for ornament in &analysis.ornaments {
+        if let Ornament::TableGrid { anchor, bounds, .. } = ornament {
+            grid_anchors.push(*anchor);
+            let right_bound = bounds.last().copied().unwrap_or(0) as f32;
+            if column_ready && table_left + right_bound * advance > column_right {
+                wide_grids.push(*anchor);
+            }
+        }
+    }
+
     // Relleno de las celdas de tabla: `letter-spacing` sobre el `|` que
     // precede a cada celda, para que su contenido caiga en la columna que marca
     // la fila de guiones y no en la X que le deja el relleno del fuente. El
     // avance de celda se mide del widget (Pango); GTK no expone el del tag.
-    let advance = view.cell_advance();
     if advance > 0.0 {
         for ornament in &analysis.ornaments {
-            let Ornament::TableGrid { pads, .. } = ornament else {
+            let Ornament::TableGrid { pads, anchor, .. } = ornament else {
                 continue;
             };
+            if wide_grids.contains(anchor) {
+                continue;
+            }
             for pad in pads {
                 // El ancla que abre su línea (el `|` inicial de la celda 0)
                 // recibe la mitad del desplazamiento: `pad_units` lo compensa.
@@ -1168,24 +1207,25 @@ fn decorate(
     // `ornaments_for`): en «Atenuar» solo ambientales y aditivos; en los
     // modos WYSIWYG todos, con las marcas sustituidas encogidas u ocultas.
     let mut ornaments = ornaments_for(&analysis.ornaments, config.markup);
+    // Each table keeps one of its two views: the grid while it fits, the
+    // canvas otherwise (and for tables that have no grid).
+    ornaments.retain(|o| match o {
+        Ornament::TableGrid { anchor, .. } => !wide_grids.contains(anchor),
+        Ornament::TableCanvas { anchor, .. } => {
+            !grid_anchors.contains(anchor) || wide_grids.contains(anchor)
+        }
+        _ => true,
+    });
+    view.set_canvas_cells(if column_ready { column_cells } else { 0.0 });
     // Lienzos de tabla (tablas de prosa que no caben en la rejilla): cada
     // fila fuente colapsa y bajo ella se reserva, con `pixels_below_lines`, el
     // alto de la fila que pinta la vista. La fila del cursor se queda cruda,
     // como el revelado de la rejilla. En el modo «Atenuar» el adorno se filtra
-    // antes de llegar aquí y el fuente se ve entero. El ancho de columna usa
-    // la MISMA fórmula que la vista para que el hueco y la pintura casen.
+    // antes de llegar aquí y el fuente se ve entero.
     {
-        let advance = view.cell_advance();
         if advance > 0.0 {
             let line_height = view.cell_height();
-            let column_cells = ((view.width() - view.left_margin() - view.right_margin()) as f32
-                - 2.0 * BLOCK_PADDING)
-                .max(0.0)
-                / advance;
-            if column_cells >= 16.0 {
-                // Con la vista aún sin asignar (decorado inicial) el ancho es
-                // irreal y el envoltorio daría unas alturas absurdas: se
-                // espera al notify de ancho, que pide una re-decoración.
+            if column_ready {
                 let mut line_starts = vec![0usize];
                 for (i, b) in text.bytes().enumerate() {
                     if b == b'\n' {
@@ -2487,6 +2527,38 @@ impl Editor {
             }
         });
         self.view.add_controller(teclas_ctrl);
+
+        // Sideways scroll of a table canvas wider than the text column: a
+        // horizontal wheel or touchpad, or Shift with the vertical wheel. Any
+        // other scroll goes on to the page.
+        let scroll = gtk4::EventControllerScroll::new(gtk4::EventControllerScrollFlags::BOTH_AXES);
+        let scroll_view = self.view.clone();
+        let posicion_scroll = posicion.clone();
+        scroll.connect_scroll(move |controller, dx, dy| {
+            let Some((x, y)) = posicion_scroll.get() else {
+                return glib::Propagation::Proceed;
+            };
+            let shift = controller
+                .current_event_state()
+                .contains(gtk4::gdk::ModifierType::SHIFT_MASK);
+            let sideways = if dx != 0.0 && dx.abs() >= dy.abs() {
+                dx
+            } else if shift {
+                dy
+            } else {
+                return glib::Propagation::Proceed;
+            };
+            let px = match controller.unit() {
+                gtk4::gdk::ScrollUnit::Wheel => sideways * 6.0 * scroll_view.cell_advance() as f64,
+                _ => sideways,
+            };
+            if scroll_view.scroll_table_at(x, y, px) {
+                glib::Propagation::Stop
+            } else {
+                glib::Propagation::Proceed
+            }
+        });
+        self.view.add_controller(scroll);
 
         let motion = gtk4::EventControllerMotion::new();
         let motion_view = self.view.clone();
