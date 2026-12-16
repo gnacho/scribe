@@ -1357,15 +1357,24 @@ impl TablePlan {
             .rows
             .iter()
             .enumerate()
-            .map(|(i, (row_start, _, cells))| CanvasRow {
-                line: lines.line_of(*row_start),
-                header: i == 0,
-                cells: cells
-                    .iter()
-                    .map(|cell| {
-                        parse_cell_segments(&text[row_start + cell.start..row_start + cell.end])
-                    })
-                    .collect(),
+            .map(|(i, (row_start, _, cells))| {
+                // `row_cells` skips empty cells, so each cell goes to its own
+                // column: an empty cell stays an empty column and the cells
+                // after it do not move one column left. Cells past the last
+                // column are dropped (#176).
+                let mut row = vec![Vec::new(); self.columns.len()];
+                for cell in cells {
+                    if let Some(slot) = row.get_mut(cell.column) {
+                        *slot = parse_cell_segments(
+                            &text[row_start + cell.start..row_start + cell.end],
+                        );
+                    }
+                }
+                CanvasRow {
+                    line: lines.line_of(*row_start),
+                    header: i == 0,
+                    cells: row,
+                }
             })
             .collect();
         let (first, last) = (rows.first()?.line, rows.last()?.line);
@@ -3209,6 +3218,24 @@ mod tests {
                 "ninguna fila puede tener más celdas que columnas: {fila:?}"
             );
         }
+    }
+
+    #[test]
+    fn lienzo_deja_la_celda_vacia_en_su_columna() {
+        // The second row has an empty third cell. The cells after it stay in
+        // their own columns instead of moving one column left.
+        let text = "| a | b | c | d |\n|---|---|---|---|\n\
+                    | 1 | a long cell of prose | | 4 |\n";
+        let ornaments = analyze(text).ornaments;
+        let Some(Ornament::TableCanvas { rows, .. }) = ornaments
+            .iter()
+            .find(|o| matches!(o, Ornament::TableCanvas { .. }))
+        else {
+            panic!("the table should have a canvas: {ornaments:?}");
+        };
+        let texto = |celda: &[Run]| celda.iter().map(|t| t.text.as_str()).collect::<String>();
+        let fila: Vec<String> = rows[1].cells.iter().map(|c| texto(c)).collect();
+        assert_eq!(fila, ["1", "a long cell of prose", "", "4"]);
     }
 
     #[test]
