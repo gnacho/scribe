@@ -1910,10 +1910,16 @@ fn dibujar_tabla(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top:
     let _ = cr.fill();
 
     // Zebra: las filas de datos impares llevan un velo gris, como las tablas
-    // del editor. La cabecera (fila 0) conserva su propia franja.
+    // del editor. La cabecera (fila 0) conserva su propia franja. La última
+    // fila se prolonga hasta el marco inferior para que el padding de la caja
+    // no se lea como una fila extra.
     let mut y_zebra = y_top + PADDING_CAJA;
+    let total_filas = b.tabla_envuelta.len();
     for (i, fila) in b.tabla_envuelta.iter().enumerate() {
-        let alto_fila = alto_fila_tabla(fila, alto_linea);
+        let mut alto_fila = alto_fila_tabla(fila, alto_linea);
+        if i + 1 == total_filas {
+            alto_fila += PADDING_CAJA;
+        }
         if i > 0 && i % 2 == 1 {
             cr.set_source_rgba(0.5, 0.5, 0.5, 0.07);
             cr.rectangle(x, y_zebra, ancho_util, alto_fila);
@@ -1984,19 +1990,22 @@ fn dibujar_tabla(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top:
         y_fila += alto_fila_tabla(fila, alto_linea);
 
         // Filete fuerte bajo la cabecera; línea clara entre el resto de filas.
-        if i == 0 {
-            cr.set_source_rgb(paleta.regla.0, paleta.regla.1, paleta.regla.2);
-            cr.set_line_width(1.2);
-        } else {
-            cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
-            cr.set_line_width(0.7);
+        // La última fila no lleva filete: la cierra el marco exterior.
+        if i + 1 < total_filas {
+            if i == 0 {
+                cr.set_source_rgb(paleta.regla.0, paleta.regla.1, paleta.regla.2);
+                cr.set_line_width(1.2);
+            } else {
+                cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
+                cr.set_line_width(0.7);
+            }
+            cr.move_to(x, y_fila);
+            cr.line_to(x + ancho_util, y_fila);
+            let _ = cr.stroke();
         }
-        cr.move_to(x, y_fila);
-        cr.line_to(x + ancho_util, y_fila);
-        let _ = cr.stroke();
     }
 
-    // Separadores verticales entre columnas, dentro del área de contenido.
+    // Separadores verticales entre columnas, de lado a lado de la caja.
     if b.anchos_columna.len() >= 2 {
         cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
         cr.set_line_width(0.7);
@@ -2005,8 +2014,8 @@ fn dibujar_tabla(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top:
             acumulado += ancho_col + 2.0 * CELDA_PAD;
             if j + 1 < b.anchos_columna.len() {
                 let x_v = x + acumulado - CELDA_PAD;
-                cr.move_to(x_v, y_top + PADDING_CAJA);
-                cr.line_to(x_v, y_top + contenido - PADDING_CAJA);
+                cr.move_to(x_v, y_top);
+                cr.line_to(x_v, y_top + contenido);
             }
         }
         let _ = cr.stroke();
@@ -3093,6 +3102,20 @@ mod tests {
         assert!(
             minimo(&[(x_mid, y_inf - 1), (x_mid, y_inf)]) < 220,
             "falta el borde exterior inferior"
+        );
+        // La última fila (zebra) llega hasta el marco: el padding inferior no
+        // se ve como una fila extra ni hay filete justo encima del marco.
+        let x_pad = x_der - 3;
+        let tira: Vec<u8> = (y_inf - 8..y_inf - 2)
+            .map(|py| pixel(x_pad, py).0)
+            .collect();
+        assert!(
+            tira.iter().all(|&v| v >= 230),
+            "hay una línea o banda extra dentro del marco inferior: {tira:?}"
+        );
+        assert!(
+            tira.iter().any(|&v| v.abs_diff(fondo(3)) <= 1),
+            "el padding inferior debe seguir el tono de la última fila"
         );
     }
 
