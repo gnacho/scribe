@@ -1885,8 +1885,9 @@ fn dibujar_bloque(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top
     y_top + b.alto
 }
 
-/// Dibuja una tabla con columnas reales: caja de fondo, franja de cabecera en
-/// negrita con filete fuerte, rejilla ligera entre filas y columnas, y texto
+/// Dibuja una tabla con columnas reales: caja de fondo, filas de datos
+/// alternas sombreadas (zebra), franja de cabecera en negrita con filete
+/// fuerte, rejilla ligera entre filas y columnas con marco exterior, y texto
 /// de celda alineado y envuelto dentro de su columna.
 fn dibujar_tabla(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top: f64) {
     let Lienzo {
@@ -1907,6 +1908,25 @@ fn dibujar_tabla(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top:
     );
     cr.rectangle(x, y_top, ancho_util, contenido);
     let _ = cr.fill();
+
+    // Zebra: las filas de datos impares llevan un velo gris, como las tablas
+    // del editor. La cabecera (fila 0) conserva su propia franja. La última
+    // fila se prolonga hasta el marco inferior para que el padding de la caja
+    // no se lea como una fila extra.
+    let mut y_zebra = y_top + PADDING_CAJA;
+    let total_filas = b.tabla_envuelta.len();
+    for (i, fila) in b.tabla_envuelta.iter().enumerate() {
+        let mut alto_fila = alto_fila_tabla(fila, alto_linea);
+        if i + 1 == total_filas {
+            alto_fila += PADDING_CAJA;
+        }
+        if i > 0 && i % 2 == 1 {
+            cr.set_source_rgba(0.5, 0.5, 0.5, 0.07);
+            cr.rectangle(x, y_zebra, ancho_util, alto_fila);
+            let _ = cr.fill();
+        }
+        y_zebra += alto_fila;
+    }
 
     let ascent = ascent_para(cr, config, Estilo::default(), tamano);
     let espacio = medir_ancho(cr, config, Estilo::default(), tamano, " ");
@@ -1970,33 +1990,42 @@ fn dibujar_tabla(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top:
         y_fila += alto_fila_tabla(fila, alto_linea);
 
         // Filete fuerte bajo la cabecera; línea clara entre el resto de filas.
-        if i == 0 {
-            cr.set_source_rgb(paleta.regla.0, paleta.regla.1, paleta.regla.2);
-            cr.set_line_width(1.2);
-        } else {
-            cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
-            cr.set_line_width(0.7);
+        // La última fila no lleva filete: la cierra el marco exterior.
+        if i + 1 < total_filas {
+            if i == 0 {
+                cr.set_source_rgb(paleta.regla.0, paleta.regla.1, paleta.regla.2);
+                cr.set_line_width(1.2);
+            } else {
+                cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
+                cr.set_line_width(0.7);
+            }
+            cr.move_to(x, y_fila);
+            cr.line_to(x + ancho_util, y_fila);
+            let _ = cr.stroke();
         }
-        cr.move_to(x, y_fila);
-        cr.line_to(x + ancho_util, y_fila);
+    }
+
+    // Separadores verticales entre columnas, de lado a lado de la caja.
+    if b.anchos_columna.len() >= 2 {
+        cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
+        cr.set_line_width(0.7);
+        let mut acumulado = 0.0;
+        for (j, &ancho_col) in b.anchos_columna.iter().enumerate() {
+            acumulado += ancho_col + 2.0 * CELDA_PAD;
+            if j + 1 < b.anchos_columna.len() {
+                let x_v = x + acumulado - CELDA_PAD;
+                cr.move_to(x_v, y_top);
+                cr.line_to(x_v, y_top + contenido);
+            }
+        }
         let _ = cr.stroke();
     }
 
-    // Separadores verticales entre columnas, dentro del área de contenido.
-    if b.anchos_columna.len() < 2 {
-        return;
-    }
+    // Marco exterior: cierra la tabla por los cuatro lados con el mismo trazo
+    // de la rejilla interior.
     cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
     cr.set_line_width(0.7);
-    let mut acumulado = 0.0;
-    for (j, &ancho_col) in b.anchos_columna.iter().enumerate() {
-        acumulado += ancho_col + 2.0 * CELDA_PAD;
-        if j + 1 < b.anchos_columna.len() {
-            let x_v = x + acumulado - CELDA_PAD;
-            cr.move_to(x_v, y_top + PADDING_CAJA);
-            cr.line_to(x_v, y_top + contenido - PADDING_CAJA);
-        }
-    }
+    cr.rectangle(x, y_top, ancho_util, contenido);
     let _ = cr.stroke();
 }
 
@@ -2969,6 +2998,125 @@ mod tests {
         config.theme = ExportTheme::Technical;
         let (plantilla, _, _) = resolver_capas(&config);
         assert!(plantilla.margenes.is_none());
+    }
+
+    #[test]
+    fn pdf_tabla_lleva_marco_exterior_y_cebra_en_filas_de_datos() {
+        use gtk4::cairo::{Context, Format, ImageSurface};
+        let (ancho_px, alto_px) = (320, 240);
+        let mut superficie =
+            ImageSurface::create(Format::ARgb32, ancho_px, alto_px).expect("superficie cairo");
+        let cr = Context::new(&superficie).expect("contexto cairo");
+        cr.set_source_rgb(1.0, 1.0, 1.0);
+        let _ = cr.paint();
+
+        let config = config_de(ExportTemplate::Custom);
+        let plantilla = Plantilla::desde(&config);
+        let paleta = resolver_paleta(ExportColorScheme::Light, false);
+        let mut b = Bloque {
+            tipo: TipoBloque::Tabla,
+            celdas: vec![
+                vec!["A".to_string(), "B".to_string()],
+                vec!["1".to_string(), "2".to_string()],
+                vec!["3".to_string(), "4".to_string()],
+                vec!["5".to_string(), "6".to_string()],
+            ],
+            alineacion: vec![AlineacionCelda::Izquierda; 2],
+            ..Default::default()
+        };
+        let x = 20.0;
+        let y_top = 20.0;
+        let ancho_util = 120.0;
+        medir_tabla(&mut b, &config, &cr, ancho_util);
+        let contenido = alto_contenido(&b, &config, &plantilla);
+        b.alto = contenido;
+        dibujar_tabla(
+            &cr,
+            &b,
+            Lienzo {
+                config: &config,
+                plantilla: &plantilla,
+                paleta: &paleta,
+                ancho: ancho_util,
+            },
+            x,
+            y_top,
+        );
+        drop(cr);
+        superficie.flush();
+        let stride = superficie.stride() as usize;
+        let datos = superficie.data().expect("datos de la superficie");
+        let pixel = |px: i32, py: i32| -> (u8, u8, u8) {
+            let i = py as usize * stride + px as usize * 4;
+            (datos[i + 2], datos[i + 1], datos[i])
+        };
+
+        let tamano = config.tamano_cuerpo * 0.9;
+        let alto_linea = tamano * plantilla.interlinea;
+        let mut y = y_top + PADDING_CAJA;
+        let mut centros = Vec::new();
+        for fila in &b.tabla_envuelta {
+            let alto_fila = alto_fila_tabla(fila, alto_linea);
+            centros.push((y + alto_fila / 2.0) as i32);
+            y += alto_fila;
+        }
+        // En el padding izquierdo (x + 2) no hay texto ni rejilla interior.
+        let fondo = |fila: usize| pixel((x + 2.0) as i32, centros[fila]).0;
+        assert!(
+            fondo(0) < fondo(2),
+            "la franja de cabecera destaca del fondo"
+        );
+        assert!(fondo(1) < fondo(2), "la primera fila de datos lleva zebra");
+        assert!(fondo(3) < fondo(2), "la tercera fila de datos lleva zebra");
+        assert!(
+            fondo(1).abs_diff(fondo(3)) <= 1,
+            "las filas pares de datos comparten el mismo tono"
+        );
+
+        let minimo = |puntos: &[(i32, i32)]| -> u8 {
+            puntos
+                .iter()
+                .map(|&(px, py)| {
+                    let (r, g, b) = pixel(px, py);
+                    r.min(g).min(b)
+                })
+                .min()
+                .unwrap_or(255)
+        };
+        let y_mid = centros[2];
+        let x_mid = (x + ancho_util / 2.0) as i32;
+        let x_der = (x + ancho_util) as i32;
+        let y_inf = (y_top + contenido) as i32;
+        assert!(
+            minimo(&[(x as i32 - 1, y_mid), (x as i32, y_mid)]) < 220,
+            "falta el borde exterior izquierdo"
+        );
+        assert!(
+            minimo(&[(x_der - 1, y_mid), (x_der, y_mid)]) < 220,
+            "falta el borde exterior derecho"
+        );
+        assert!(
+            minimo(&[(x_mid, y_top as i32 - 1), (x_mid, y_top as i32)]) < 220,
+            "falta el borde exterior superior"
+        );
+        assert!(
+            minimo(&[(x_mid, y_inf - 1), (x_mid, y_inf)]) < 220,
+            "falta el borde exterior inferior"
+        );
+        // La última fila (zebra) llega hasta el marco: el padding inferior no
+        // se ve como una fila extra ni hay filete justo encima del marco.
+        let x_pad = x_der - 3;
+        let tira: Vec<u8> = (y_inf - 8..y_inf - 2)
+            .map(|py| pixel(x_pad, py).0)
+            .collect();
+        assert!(
+            tira.iter().all(|&v| v >= 230),
+            "hay una línea o banda extra dentro del marco inferior: {tira:?}"
+        );
+        assert!(
+            tira.iter().any(|&v| v.abs_diff(fondo(3)) <= 1),
+            "el padding inferior debe seguir el tono de la última fila"
+        );
     }
 
     #[test]
