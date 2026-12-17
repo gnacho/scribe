@@ -541,3 +541,75 @@ fn una_celda_no_vuelca_el_markdown_de_imagen_ni_el_br() {
     );
     assert!(texto.contains("Second step"), "falta el texto tras el <br>");
 }
+
+// ---------------------------------------------------------------------------
+// Texto CJK en el PDF (issue #236)
+// ---------------------------------------------------------------------------
+
+/// Documento con chino, japonés y coreano, mezclado con texto latino y en una
+/// tabla. El glifo no puede caer a tofu: Pango debe hacer fallback de fuente.
+const DOC_CJK: &str = "\
+# 中文测试
+
+这是一个测试文档，包含中文、日文和韩文。
+
+日本語のテキストと 한국어 텍스트도 있습니다。
+
+Mixed Latin and 中文 in one line.
+
+| 列 | 값 |
+| -- | -- |
+| 你好 | 世界 |
+";
+
+#[test]
+#[ignore = "requiere display y pdffonts: xvfb-run -a cargo test --test export_pdf -- --ignored --nocapture --test-threads=1"]
+fn el_texto_cjk_no_cae_a_tofu() {
+    gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
+    libadwaita::init().expect("libadwaita init");
+
+    let ruta = std::env::temp_dir().join("scribe-cjk.pdf");
+    let config = export_pdf::ExportConfig {
+        esquema: settings::ExportColorScheme::Light,
+        familia_cuerpo: settings::FontFamily::Sans,
+        tamano_cuerpo: 11.0,
+        fuente_mono: settings::ExportMonoFont::AdwaitaMono,
+        papel: settings::ExportPageSize::A4,
+        orientacion: settings::ExportOrientation::Portrait,
+        template: settings::ExportTemplate::Custom,
+        theme: settings::ExportTheme::None,
+        css_path: None,
+        indice: false,
+    };
+    export_pdf::exportar_a_fichero(&config, DOC_CJK, "CJK", &ruta, false).expect("exportar a PDF");
+
+    // El texto debe seguir extraíble (ToUnicode): los caracteres CJK salen.
+    let Ok(salida) = std::process::Command::new("pdftotext")
+        .arg(&ruta)
+        .arg("-")
+        .output()
+    else {
+        eprintln!("pdftotext no disponible: se omite la comprobación");
+        return;
+    };
+    assert!(salida.status.success(), "pdftotext falló");
+    let texto = String::from_utf8_lossy(&salida.stdout);
+    assert!(texto.contains("中文"), "falta el chino: {texto}");
+    assert!(texto.contains("日本語"), "falta el japonés: {texto}");
+    assert!(texto.contains("한국어"), "falta el coreano: {texto}");
+
+    // La prueba clave del fallback: el PDF debe incrustar una fuente CJK. Si
+    // solo está Cantarell, el glifo salió como tofu (`.notdef`).
+    if let Ok(pdffonts) = std::process::Command::new("pdffonts").arg(&ruta).output() {
+        if pdffonts.status.success() {
+            let fuentes = String::from_utf8_lossy(&pdffonts.stdout);
+            let cjk = fuentes.to_ascii_lowercase().contains("cjk")
+                || fuentes.to_ascii_lowercase().contains("noto")
+                || fuentes.to_ascii_lowercase().contains("source han");
+            assert!(
+                cjk,
+                "no hay fuente CJK incrustada, el texto cayó a tofu:\n{fuentes}"
+            );
+        }
+    }
+}

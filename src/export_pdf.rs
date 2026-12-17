@@ -39,11 +39,10 @@
 //!   marcadores PDF, así que el índice es una página de texto y no un outline
 //!   navegable. Tampoco hay enlaces internos clicables: las dos cosas exigen
 //!   post-procesar el PDF escrito.
-//! - **Render con la API de texto de cairo**, no con `PangoLayout`: dibujar un
-//!   `PangoLayout` sobre cairo exige el crate `pangocairo` (no incluido y no
-//!   añadido por la restricción «sin dependencias nuevas»). El ajuste de
-//!   línea es un word-wrap simple y no hay ligaduras ni shaping de scripts
-//!   complejos; para texto latino es suficiente.
+//! - **Render con `PangoLayout`** (crate `pangocairo`): Pango aporta el
+//!   fallback de fuente por glifo (CJK y scripts complejos), shaping y
+//!   ligaduras que la toy API de cairo no da. El ajuste de línea sigue siendo
+//!   un word-wrap simple por palabras.
 //! - Un bloque de código más alto que una página entera se dibuja recortado:
 //!   su continuación a la siguiente página se pierde (caso patológico).
 //! - Las listas conservan el marcador del fuente (`-`, `1.`, `- [ ]`). Las
@@ -57,7 +56,9 @@ use std::rc::Rc;
 
 use gettextrs::gettext;
 use gtk4::cairo;
+use gtk4::pango;
 use gtk4::prelude::*;
+use pangocairo::functions as pangocairo;
 
 use crate::export_css::Ajustes;
 use crate::markdown_render::{analyze, is_br, Analysis, Ornament, SpanKind};
@@ -1509,25 +1510,44 @@ fn tamano_y_estilo(
     }
 }
 
-fn seleccionar_fuente(
+/// Crea un `PangoLayout` con la fuente del estilo y el texto, listo para medir
+/// o dibujar. La resolución se fija a 72 DPI para que las medidas (`size()` y
+/// `baseline()`), divididas por `pango::SCALE`, salgan en puntos: la misma
+/// unidad que usa el resto de la maqueta. Pango aporta lo que la toy API de
+/// cairo no hace: fallback de fuente por glifo (CJK y scripts complejos),
+/// shaping y ligaduras.
+fn layout_para(
     cr: &cairo::Context,
     config: &ExportConfig,
     estilo: Estilo,
-    tamano_base: f64,
-) {
-    let (familia, tamano) = fuente_para(config, estilo, tamano_base);
-    let inclinacion = if estilo.cursiva {
-        cairo::FontSlant::Italic
-    } else {
-        cairo::FontSlant::Normal
-    };
-    let peso = if estilo.negrita {
-        cairo::FontWeight::Bold
-    } else {
-        cairo::FontWeight::Normal
-    };
-    cr.select_font_face(familia, inclinacion, peso);
-    cr.set_font_size(tamano);
+    tamano_bloque: f64,
+    texto: &str,
+) -> pango::Layout {
+    let (familia, tamano) = fuente_para(config, estilo, tamano_bloque);
+    let layout = pangocairo::create_layout(cr);
+    pangocairo::context_set_resolution(&layout.context(), 72.0);
+    let mut desc = pango::FontDescription::from_string(familia);
+    desc.set_size((tamano * pango::SCALE as f64).round() as i32);
+    if estilo.negrita {
+        desc.set_weight(pango::Weight::Bold);
+    }
+    if estilo.cursiva {
+        desc.set_style(pango::Style::Italic);
+    }
+    layout.set_font_description(Some(&desc));
+    layout.set_text(texto);
+    layout
+}
+
+/// Ascent de la fuente del estilo, en puntos: distancia de la línea base al
+/// borde superior de la línea. Se mide con un texto representativo (`Mg`).
+fn ascent_para(
+    cr: &cairo::Context,
+    config: &ExportConfig,
+    estilo: Estilo,
+    tamano_bloque: f64,
+) -> f64 {
+    layout_para(cr, config, estilo, tamano_bloque, "Mg").baseline() as f64 / pango::SCALE as f64
 }
 
 fn medir_ancho(
@@ -1537,8 +1557,8 @@ fn medir_ancho(
     tamano_base: f64,
     texto: &str,
 ) -> f64 {
-    seleccionar_fuente(cr, config, estilo, tamano_base);
-    cr.text_extents(texto).map(|e| e.x_advance()).unwrap_or(0.0)
+    let layout = layout_para(cr, config, estilo, tamano_base, texto);
+    layout.size().0 as f64 / pango::SCALE as f64
 }
 
 /// Envuelve una lista de frases en líneas visuales de palabras, cada una de
@@ -1765,13 +1785,17 @@ fn dibujar_bloque(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top
             cr.rectangle(x + 4.0, y_top + 4.0, ancho_util - 8.0, IMAGEN_ALTO - 8.0);
             let _ = cr.stroke();
             cr.set_source_rgb(paleta.texto.0, paleta.texto.1, paleta.texto.2);
-            cr.set_font_size(config.tamano_cuerpo * 0.85);
-            let ext = cr.text_extents(&etiqueta).unwrap();
-            cr.move_to(
-                x + 12.0,
-                y_top + 4.0 + (IMAGEN_ALTO - 8.0) / 2.0 + ext.height() / 2.0,
+            let layout = layout_para(
+                cr,
+                config,
+                Estilo::default(),
+                config.tamano_cuerpo * 0.85,
+                &etiqueta,
             );
-            let _ = cr.show_text(&etiqueta);
+            let (_, h) = layout.size();
+            let alto = h as f64 / pango::SCALE as f64;
+            cr.move_to(x + 12.0, y_top + 4.0 + ((IMAGEN_ALTO - 8.0) - alto) / 2.0);
+            pangocairo::show_layout(cr, &layout);
         }
         TipoBloque::Salto => {}
         TipoBloque::Tabla => {
@@ -1818,11 +1842,7 @@ fn dibujar_bloque(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top
                 cursor_y += plantilla.espaciado_cabecera(nivel, config.tamano_cuerpo) / 2.0;
             }
 
-            let font_ext = {
-                seleccionar_fuente(cr, config, Estilo::default(), tamano);
-                cr.font_extents().unwrap()
-            };
-            let ascent = font_ext.ascent();
+            let ascent = ascent_para(cr, config, Estilo::default(), tamano);
 
             for linea_visual in b.envuelto.iter() {
                 let mut x_actual = x + sangrado_x(b, ancho_util);
@@ -1842,7 +1862,7 @@ fn dibujar_bloque(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top
                         cursor_y + ascent,
                     );
                     x_actual += palabra.ancho;
-                    let espacio = cr.text_extents(" ").unwrap().x_advance();
+                    let espacio = medir_ancho(cr, config, Estilo::default(), tamano, " ");
                     x_actual += espacio;
                 }
                 cursor_y += alto_linea;
@@ -1888,15 +1908,8 @@ fn dibujar_tabla(cr: &cairo::Context, b: &Bloque, lienzo: Lienzo, x: f64, y_top:
     cr.rectangle(x, y_top, ancho_util, contenido);
     let _ = cr.fill();
 
-    let font_ext = {
-        seleccionar_fuente(cr, config, Estilo::default(), tamano);
-        cr.font_extents().unwrap()
-    };
-    let ascent = font_ext.ascent();
-    let espacio = {
-        seleccionar_fuente(cr, config, Estilo::default(), tamano);
-        cr.text_extents(" ").unwrap().x_advance()
-    };
+    let ascent = ascent_para(cr, config, Estilo::default(), tamano);
+    let espacio = medir_ancho(cr, config, Estilo::default(), tamano, " ");
 
     // Franja de cabecera (fila 0).
     let alto_cabecera = b
@@ -2000,8 +2013,6 @@ fn dibujar_palabra(
     x: f64,
     baseline: f64,
 ) {
-    seleccionar_fuente(cr, config, estilo, tamano);
-
     let color = if estilo.enlace {
         paleta.enlace
     } else if estilo.codigo {
@@ -2011,17 +2022,20 @@ fn dibujar_palabra(
     };
     cr.set_source_rgb(color.0, color.1, color.2);
 
-    cr.move_to(x, baseline);
-    let _ = cr.show_text(&palabra.texto);
+    let layout = layout_para(cr, config, estilo, tamano, &palabra.texto);
+    let ascent = layout.baseline() as f64 / pango::SCALE as f64;
+    cr.move_to(x, baseline - ascent);
+    pangocairo::show_layout(cr, &layout);
 
-    let ancho = cr.text_extents(&palabra.texto).unwrap().x_advance();
-    let ext = cr.font_extents().unwrap();
+    let (w, h) = layout.size();
+    let ancho = w as f64 / pango::SCALE as f64;
+    let descent = h as f64 / pango::SCALE as f64 - ascent;
 
     // Tachado: raya a media altura de x-height.
     if estilo.tachado {
         cr.set_source_rgb(color.0, color.1, color.2);
         cr.set_line_width(1.0);
-        let y = baseline - ext.ascent() * 0.33;
+        let y = baseline - ascent * 0.33;
         cr.move_to(x, y);
         cr.line_to(x + ancho, y);
         let _ = cr.stroke();
@@ -2030,7 +2044,7 @@ fn dibujar_palabra(
     if estilo.enlace {
         cr.set_source_rgb(color.0, color.1, color.2);
         cr.set_line_width(1.0);
-        let y = baseline + ext.descent() * 0.3;
+        let y = baseline + descent * 0.3;
         cr.move_to(x, y);
         cr.line_to(x + ancho, y);
         let _ = cr.stroke();
@@ -2076,27 +2090,26 @@ fn dibujar_adorno(
     ancho: f64,
     baseline: f64,
 ) {
-    cr.select_font_face(
-        familia_cuerpo(config.familia_cuerpo),
-        cairo::FontSlant::Normal,
-        cairo::FontWeight::Normal,
-    );
-    cr.set_font_size(TAMANO_ADORNO);
     cr.set_source_rgb(paleta.atenuado.0, paleta.atenuado.1, paleta.atenuado.2);
-    let recortado = recortar_a_ancho(cr, texto, ancho);
-    if let Ok(ext) = cr.text_extents(&recortado) {
-        cr.move_to(((ancho - ext.x_advance()) / 2.0).max(0.0), baseline);
-        let _ = cr.show_text(&recortado);
-    }
+    let recortado = recortar_a_ancho(cr, config, TAMANO_ADORNO, texto, ancho);
+    let layout = layout_para(cr, config, Estilo::default(), TAMANO_ADORNO, &recortado);
+    let (w, _) = layout.size();
+    let ancho_texto = w as f64 / pango::SCALE as f64;
+    let ascent = layout.baseline() as f64 / pango::SCALE as f64;
+    cr.move_to(((ancho - ancho_texto) / 2.0).max(0.0), baseline - ascent);
+    pangocairo::show_layout(cr, &layout);
 }
 
-/// Recorta el texto con puntos suspensivos hasta que quepa en `ancho`.
-fn recortar_a_ancho(cr: &cairo::Context, texto: &str, ancho: f64) -> String {
-    let cabe = |t: &str| {
-        cr.text_extents(t)
-            .map(|e| e.x_advance() <= ancho)
-            .unwrap_or(true)
-    };
+/// Recorta el texto con puntos suspensivos hasta que quepa en `ancho`, medido
+/// con la fuente del estilo y tamaño dados.
+fn recortar_a_ancho(
+    cr: &cairo::Context,
+    config: &ExportConfig,
+    tamano: f64,
+    texto: &str,
+    ancho: f64,
+) -> String {
+    let cabe = |t: &str| medir_ancho(cr, config, Estilo::default(), tamano, t) <= ancho;
     if cabe(texto) {
         return texto.to_string();
     }
@@ -2164,33 +2177,28 @@ fn dibujar_pagina_indice(
     };
     let tamano = config.tamano_cuerpo;
     let alto_linea = alto_fila_indice(config, plantilla);
-    seleccionar_fuente(cr, config, Estilo::default(), tamano);
-    let ascent = cr.font_extents().map(|e| e.ascent()).unwrap_or(tamano);
+    let ascent = ascent_para(cr, config, Estilo::default(), tamano);
 
     for entrada in filas {
         let sangria = INDENT_INDICE * entrada.nivel.saturating_sub(1) as f64;
         let numero = entrada.pagina.to_string();
-        let ancho_numero = cr
-            .text_extents(&numero)
-            .map(|e| e.x_advance())
-            .unwrap_or(0.0);
+        let ancho_numero = medir_ancho(cr, config, Estilo::default(), tamano, &numero);
         let x_numero = ancho - ancho_numero;
         // El título se recorta con puntos suspensivos: una fila es siempre una
         // línea, así que el alto del índice no depende de lo largos que sean
         // los títulos.
         let disponible = (x_numero - 2.0 * HUECO_INDICE - sangria).max(1.0);
-        let texto = recortar_a_ancho(cr, &entrada.titulo, disponible);
-        let ancho_texto = cr
-            .text_extents(&texto)
-            .map(|e| e.x_advance())
-            .unwrap_or(0.0);
+        let texto = recortar_a_ancho(cr, config, tamano, &entrada.titulo, disponible);
+        let ancho_texto = medir_ancho(cr, config, Estilo::default(), tamano, &texto);
         let baseline = y + ascent;
 
         cr.set_source_rgb(paleta.texto.0, paleta.texto.1, paleta.texto.2);
-        cr.move_to(sangria, baseline);
-        let _ = cr.show_text(&texto);
-        cr.move_to(x_numero, baseline);
-        let _ = cr.show_text(&numero);
+        let layout_titulo = layout_para(cr, config, Estilo::default(), tamano, &texto);
+        cr.move_to(sangria, baseline - ascent);
+        pangocairo::show_layout(cr, &layout_titulo);
+        let layout_numero = layout_para(cr, config, Estilo::default(), tamano, &numero);
+        cr.move_to(x_numero, baseline - ascent);
+        pangocairo::show_layout(cr, &layout_numero);
 
         // Puntos guía: línea discontinua de puntos, no glifos, para no meter
         // ruido en el texto extraíble del PDF.
