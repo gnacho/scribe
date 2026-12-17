@@ -52,6 +52,9 @@ pub struct OrnamentPalette {
     pub block: gdk::RGBA,
     /// Fondo de la caja de las tablas.
     pub table: gdk::RGBA,
+    /// Background of the text, painted under the sticky header of a table so
+    /// the raw row under the cursor does not show through it.
+    pub background: gdk::RGBA,
     /// Barra vertical de las citas.
     pub quote: gdk::RGBA,
     /// Marca de verificación sobre una casilla marcada.
@@ -66,6 +69,7 @@ impl Default for OrnamentPalette {
             muted: grey,
             block: gdk::RGBA::new(0.5, 0.5, 0.5, 0.10),
             table: gdk::RGBA::new(0.5, 0.5, 0.5, 0.07),
+            background: gdk::RGBA::WHITE,
             quote: grey,
             on_accent: gdk::RGBA::WHITE,
         }
@@ -275,9 +279,14 @@ mod imp {
                     self.draw_blocks(&snapshot);
                     self.draw_images(&snapshot);
                     self.draw_youtube(&snapshot);
-                    self.draw_table_canvas(&snapshot);
+                    self.draw_table_canvas(&snapshot, false);
                 }
-                gtk4::TextViewLayer::AboveText => self.draw_glyphs(&snapshot),
+                // The sticky header of a table goes above the text, so it
+                // covers the raw row under the cursor.
+                gtk4::TextViewLayer::AboveText => {
+                    self.draw_glyphs(&snapshot);
+                    self.draw_table_canvas(&snapshot, true);
+                }
                 _ => {}
             }
             self.parent_snapshot_layer(layer, snapshot);
@@ -1117,7 +1126,9 @@ mod imp {
         /// pinta bajo su línea con el texto de cada celda envuelto en su
         /// columna, cabecera en negrita y filete, y alineaciones respetadas.
         /// La fila del cursor no se pinta: el editor revela ahí el fuente.
-        fn draw_table_canvas(&self, snapshot: &gtk4::Snapshot) {
+        /// With `sticky`, only the sticky header is painted, on the background
+        /// of the text (the pass above the text).
+        fn draw_table_canvas(&self, snapshot: &gtk4::Snapshot, sticky: bool) {
             let ornaments = self.ornaments.borrow();
             if ornaments.is_empty() || self.stale() {
                 return;
@@ -1177,8 +1188,10 @@ mod imp {
                     x += w * advance;
                 }
                 xs.push(x);
+                // Rows to paint, as `(row, top, height)`.
+                let mut filas: Vec<(usize, f32, f32)> = Vec::new();
                 for (ri, row) in rows.iter().enumerate() {
-                    if row.line as i32 == cursor_line {
+                    if sticky || row.line as i32 == cursor_line {
                         continue;
                     }
                     // La fila pinta su caja de línea completa (el editor
@@ -1190,6 +1203,57 @@ mod imp {
                     let Some((top, alto)) = self.line_extent(row.line as i32) else {
                         continue;
                     };
+                    filas.push((ri, top, alto));
+                }
+                // Sticky header: while the header row is above the top of the
+                // view and the table is not over yet, the header is painted
+                // again at the top of the view, and the rows under it are
+                // clipped. At the end of the table it moves up with the last
+                // row. The height comes from the layout (the same gap the
+                // editor reserved), so a header far above the view needs no
+                // line geometry.
+                let header_h =
+                    (layout.row_lines[0] as f32 * line_height + 2.0 * CANVAS_ROW_PAD).ceil();
+                let vis_top = visible.y() as f32;
+                let header_line = rows[0].line as i32;
+                let header_top = if header_line + 1 < first_visible {
+                    Some(f32::NEG_INFINITY)
+                } else {
+                    self.line_extent(header_line).map(|(t, _)| t)
+                };
+                let last_line = rows[rows.len() - 1].line as i32;
+                let table_bottom = if last_line > last_visible + 1 {
+                    Some(f32::INFINITY)
+                } else {
+                    self.line_extent(last_line).map(|(t, a)| t + a)
+                };
+                let fija = match (header_top, table_bottom) {
+                    (Some(header_top), Some(bottom)) if rows.len() > 1 => {
+                        let y = vis_top.min(bottom - header_h);
+                        (y > header_top).then_some(y)
+                    }
+                    _ => None,
+                };
+                let clip = fija.filter(|_| !sticky);
+                if let Some(y) = clip {
+                    snapshot.push_clip(&graphene::Rect::new(
+                        left,
+                        y + header_h,
+                        (right - left).max(0.0),
+                        (vis_top + visible.height() as f32 - y - header_h).max(0.0),
+                    ));
+                }
+                if sticky {
+                    filas.extend(fija.map(|y| (0, y, header_h)));
+                }
+                for (ri, top, alto) in filas {
+                    let row = &rows[ri];
+                    if sticky {
+                        snapshot.append_color(
+                            &palette.background,
+                            &graphene::Rect::new(left, top, (right - left).max(0.0), alto),
+                        );
+                    }
                     let stroke = gsk::Stroke::new(1.0);
                     // Sombreado de la fila a todo el ancho del lienzo, con
                     // velo gris en las filas alternas (zebra).
@@ -1302,6 +1366,9 @@ mod imp {
                         );
                         snapshot.append_color(&palette.muted, &thumb);
                     }
+                }
+                if clip.is_some() {
+                    snapshot.pop();
                 }
             }
             snapshot.pop();
