@@ -5,7 +5,6 @@ use libadwaita::prelude::*;
 use std::cell::RefCell;
 use std::ffi::OsStr;
 use std::io::{IsTerminal, Read};
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -189,7 +188,7 @@ fn main() -> glib::ExitCode {
         // El primer argumento es el nombre del programa; las opciones
         // (empiezan por '-') se ignoran. El resto son ficheros, cada uno
         // resuelto a (ruta, posición de cursor opcional).
-        let mut aperturas: Vec<(PathBuf, Option<(u32, u32)>)> = Vec::new();
+        let mut aperturas: Vec<(gio::File, Option<(u32, u32)>)> = Vec::new();
         for arg in cmdline.arguments().iter().skip(1) {
             if arg.to_string_lossy().starts_with('-') {
                 continue;
@@ -215,10 +214,10 @@ fn main() -> glib::ExitCode {
             }
             arranque::AccionArranque::AbrirFicheros => {
                 let win = active_or_new_window(app);
-                for (ruta, posicion) in aperturas {
+                for (fichero, posicion) in aperturas {
                     match posicion {
-                        Some((linea, columna)) => win.open_path_at(&ruta, linea, columna),
-                        None => win.open_path(&ruta),
+                        Some((linea, columna)) => win.open_file_at(&fichero, linea, columna),
+                        None => win.open_file(&fichero),
                     }
                 }
                 win.present();
@@ -344,20 +343,53 @@ fn active_or_new_window(app: &adw::Application) -> Rc<ScribeWindow> {
     found.unwrap_or_else(|| build_window(app))
 }
 
-/// Resuelve un argumento de la línea de comandos a (ruta, posición opcional).
-/// Si el sufijo `:N:N` es numérico pero el fichero no existe, se trata el
-/// argumento completo como una ruta normal (no se inventan ficheros).
-fn resolver_argumento(arg: &OsStr) -> (PathBuf, Option<(u32, u32)>) {
+/// Resuelve un argumento de la línea de órdenes a (fichero, posición
+/// opcional).
+///
+/// `for_commandline_arg` acepta tanto una ruta, relativa o absoluta, como un
+/// URI (`smb://servidor/share/nota.md`), así que Scribe abre lo mismo que
+/// cualquier otra aplicación GNOME (#250). Si el sufijo `:N:N` es numérico
+/// pero el fichero no existe, el argumento entero se trata como un nombre
+/// normal: no se inventan ficheros.
+fn resolver_argumento(arg: &OsStr) -> (gio::File, Option<(u32, u32)>) {
     let texto = arg.to_string_lossy();
-    match arranque::parsear_argumento(&texto) {
-        Ok((ruta, Some((linea, columna)))) if ruta.exists() => (ruta, Some((linea, columna))),
-        _ => (PathBuf::from(arg), None),
+    if let Ok((ruta, Some((linea, columna)))) = arranque::parsear_argumento(&texto) {
+        let fichero = gio::File::for_commandline_arg(&ruta);
+        if fichero.query_exists(gio::Cancellable::NONE) {
+            return (fichero, Some((linea, columna)));
+        }
     }
+    (gio::File::for_commandline_arg(arg), None)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_argumento_puede_ser_una_ruta_o_un_uri() {
+        use std::ffi::OsString;
+        use std::path::Path;
+        // #250: la línea de órdenes acepta lo mismo que cualquier otra
+        // aplicación GNOME. Un URI no tiene ruta local y aun así se resuelve.
+        let (fichero, posicion) = resolver_argumento(&OsString::from("smb://host/share/nota.md"));
+        assert_eq!(fichero.uri(), "smb://host/share/nota.md");
+        assert_eq!(fichero.path(), None);
+        assert_eq!(posicion, None);
+
+        // Una ruta absoluta sigue funcionando igual que siempre.
+        let (fichero, _) = resolver_argumento(&OsString::from("/tmp/nota.md"));
+        assert_eq!(fichero.path().as_deref(), Some(Path::new("/tmp/nota.md")));
+
+        // El sufijo :N:N sobre un fichero que no existe no inventa ficheros:
+        // el argumento entero es el nombre.
+        let (fichero, posicion) = resolver_argumento(&OsString::from("/tmp/no-existe.md:42:7"));
+        assert_eq!(posicion, None);
+        assert_eq!(
+            fichero.path().as_deref(),
+            Some(Path::new("/tmp/no-existe.md:42:7"))
+        );
+    }
 
     /// Regresión de los issues #141 y #166: el `destroy` de una ventana
     /// vuelve a pedir el registro mientras el apagado lo está vaciando. Si la

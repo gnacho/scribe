@@ -1,11 +1,34 @@
-//! Conversión del texto del buffer a los bytes finales del fichero.
+//! Entrada y salida del documento: los bytes que se leen y los que se
+//! escriben.
 //!
-//! Esta función es el único punto por el que el texto del editor se convierte
-//! en lo que acaba escrito en disco. Es deliberadamente pura (sin GTK) para
-//! que el pacto de bytes (tests/covenant.rs) pueda probarla headless, sin
-//! display, en el CI normal.
+//! `bytes_a_escribir` es el único punto por el que el texto del editor se
+//! convierte en lo que acaba escrito en disco, y es deliberadamente pura (sin
+//! GTK) para que el pacto de bytes (tests/covenant.rs) pueda probarla
+//! headless, sin display, en el CI normal.
+//!
+//! La lectura pasa por `leer_texto`, que trabaja sobre un `gio::File` y no
+//! sobre una ruta: un documento servido por gvfs no tiene ruta local y
+//! `std::fs` no lo alcanza (#250).
 
+use gettextrs::gettext;
+use gio::prelude::*;
 use std::path::Path;
+
+/// Lee un documento completo como texto.
+///
+/// Usa GIO en vez de `std::fs` para que valga igual con un fichero local y con
+/// uno servido por gvfs. El error se devuelve ya formateado para enseñarlo,
+/// porque los dos modos de fallo que importan se cuentan distinto: no se pudo
+/// leer, o se leyó algo que no es texto.
+pub fn leer_texto(file: &gio::File) -> Result<String, String> {
+    let (bytes, _etag) = file
+        .load_contents(gio::Cancellable::NONE)
+        .map_err(|e| e.message().to_string())?;
+    // Un fichero que no es UTF-8 válido no se abre a medias ni se repara en
+    // silencio: perder bytes del usuario al guardar después sería peor que no
+    // abrirlo. `std::fs::read_to_string` se comportaba igual.
+    String::from_utf8(bytes.to_vec()).map_err(|_| gettext("This file is not valid UTF-8 text"))
+}
 
 /// Devuelve los bytes que hay que escribir al guardar el documento.
 ///
@@ -67,6 +90,41 @@ mod tests {
         assert!(!ruta_de_portal(Path::new("/run/user/1000/gvfs/x.md")));
         assert!(!ruta_de_portal(Path::new("/home/nacho/notas/nota.md")));
         assert!(!ruta_de_portal(Path::new("/run/media/doc/x.md")));
+    }
+
+    #[test]
+    fn leer_texto_devuelve_los_bytes_tal_cual_y_cierra_el_round_trip() {
+        let dir = std::env::temp_dir().join(format!("scribe-leer-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("directorio temporal");
+        let fichero = dir.join("crlf.md");
+        // Un fichero CRLF sin salto final: lo que lee y lo que escribe el
+        // pacto de bytes tienen que coincidir byte a byte.
+        let original = "# hola\r\n\r\nmundo";
+        std::fs::write(&fichero, original).expect("escribir");
+
+        let leido = leer_texto(&gio::File::for_path(&fichero)).expect("se lee");
+        assert_eq!(leido, original);
+        assert_eq!(bytes_a_escribir(&leido), original.as_bytes());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn leer_texto_distingue_no_poder_leer_de_no_ser_texto() {
+        let dir = std::env::temp_dir().join(format!("scribe-leer-mal-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("directorio temporal");
+
+        // Un fichero que no existe falla, no devuelve vacío.
+        let ausente = gio::File::for_path(dir.join("no-esta.md"));
+        assert!(leer_texto(&ausente).is_err());
+
+        // Un fichero que no es UTF-8 no se abre a medias: perder bytes del
+        // usuario al guardar después sería peor que no abrirlo.
+        let binario = dir.join("binario.md");
+        std::fs::write(&binario, [0xff, 0xfe, 0x00, 0x01]).expect("escribir");
+        assert!(leer_texto(&gio::File::for_path(&binario)).is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
