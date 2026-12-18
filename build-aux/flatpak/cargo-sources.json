@@ -730,6 +730,32 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
+        "url": "https://static.crates.io/crates/pangocairo/pangocairo-0.20.10.crate",
+        "sha256": "58890dc451db9964ac2d8874f903a4370a4b3932aa5281ff0c8d9810937ad84f",
+        "dest": "cargo/vendor/pangocairo-0.20.10"
+    },
+    {
+        "type": "inline",
+        "contents": "{\"package\": \"58890dc451db9964ac2d8874f903a4370a4b3932aa5281ff0c8d9810937ad84f\", \"files\": {}}",
+        "dest": "cargo/vendor/pangocairo-0.20.10",
+        "dest-filename": ".cargo-checksum.json"
+    },
+    {
+        "type": "archive",
+        "archive-type": "tar-gzip",
+        "url": "https://static.crates.io/crates/pangocairo-sys/pangocairo-sys-0.20.10.crate",
+        "sha256": "b9952903f88aa93e2927e7bca2d1ebae64fc26545a9280b4ce6bddeda26b5c42",
+        "dest": "cargo/vendor/pangocairo-sys-0.20.10"
+    },
+    {
+        "type": "inline",
+        "contents": "{\"package\": \"b9952903f88aa93e2927e7bca2d1ebae64fc26545a9280b4ce6bddeda26b5c42\", \"files\": {}}",
+        "dest": "cargo/vendor/pangocairo-sys-0.20.10",
+        "dest-filename": ".cargo-checksum.json"
+    },
+    {
+        "type": "archive",
+        "archive-type": "tar-gzip",
         "url": "https://static.crates.io/crates/pin-project-lite/pin-project-lite-0.2.17.crate",
         "sha256": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
         "dest": "cargo/vendor/pin-project-lite-0.2.17"
