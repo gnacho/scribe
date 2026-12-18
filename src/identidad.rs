@@ -46,8 +46,63 @@ use std::path::Path;
 pub fn identidad(file: &gio::File) -> String {
     match file.path() {
         Some(path) => identidad_local(&path),
-        None => file.uri().to_string(),
+        None => normalizar_uri(&file.uri()),
     }
+}
+
+/// Resuelve los `.` y `..` de la ruta de un URI.
+///
+/// No se puede delegar en GIO: glib 2.90 normaliza al construir el fichero y
+/// glib 2.80, la de Ubuntu 24.04, no. Dejarlo en sus manos haría que la
+/// identidad de un documento dependiera de la versión instalada, y con ella la
+/// regla de «una pestaña por fichero». Esto es el `remove_dot_segments` del
+/// RFC 3986: no inventa equivalencias, solo aplica lo que el propio estándar
+/// dice que significan esos segmentos.
+fn normalizar_uri(uri: &str) -> String {
+    // La consulta y el fragmento no se tocan.
+    let (sin_cola, cola) = match uri.find(['?', '#']) {
+        Some(i) => (&uri[..i], &uri[i..]),
+        None => (uri, ""),
+    };
+
+    // Se separa el prefijo `esquema://autoridad` para no comerse la barra
+    // doble ni subir por encima de la raíz del servidor.
+    let (prefijo, ruta) = match sin_cola.find("://") {
+        Some(i) => {
+            let resto = &sin_cola[i + 3..];
+            match resto.find('/') {
+                Some(j) => (&sin_cola[..i + 3 + j], &resto[j..]),
+                None => return format!("{sin_cola}{cola}"),
+            }
+        }
+        None => return uri.to_string(),
+    };
+
+    let absoluta = ruta.starts_with('/');
+    let termina_en_barra = ruta.ends_with('/') && ruta.len() > 1;
+    let mut segmentos: Vec<&str> = Vec::new();
+    for segmento in ruta.split('/') {
+        match segmento {
+            "" | "." => {}
+            ".." => {
+                // Subir por encima de la raíz no lleva a ninguna parte, así
+                // que se descarta en vez de escaparse del servidor.
+                segmentos.pop();
+            }
+            otro => segmentos.push(otro),
+        }
+    }
+
+    let mut salida = String::from(prefijo);
+    if absoluta {
+        salida.push('/');
+    }
+    salida.push_str(&segmentos.join("/"));
+    if termina_en_barra && !segmentos.is_empty() {
+        salida.push('/');
+    }
+    salida.push_str(cola);
+    salida
 }
 
 /// Identidad de una ruta local, sin pasar por `gio::File`.
@@ -192,11 +247,56 @@ mod tests {
 
     #[test]
     fn el_mismo_recurso_remoto_nombrado_dos_veces_da_la_misma_clave() {
-        // GIO normaliza el URI al construir el fichero, así que un `..` en
-        // medio no produce dos identidades para el mismo documento.
+        // No se delega en GIO: glib 2.90 normaliza el URI al construir el
+        // fichero y glib 2.80 no, así que esto falló en el CI pasando en
+        // local. La identidad de un documento no puede depender de la versión
+        // de la librería instalada.
         let directo = gio::File::for_uri("sftp://host/home/nacho/nota.md");
         let con_rodeo = gio::File::for_uri("sftp://host/home/nacho/sub/../nota.md");
         assert_eq!(identidad(&directo), identidad(&con_rodeo));
+    }
+
+    #[test]
+    fn la_normalizacion_de_uri_sigue_el_rfc_sin_escaparse_del_servidor() {
+        // Casos que importan para la identidad.
+        assert_eq!(
+            normalizar_uri("smb://host/share/sub/../nota.md"),
+            "smb://host/share/nota.md"
+        );
+        assert_eq!(
+            normalizar_uri("smb://host/share/./nota.md"),
+            "smb://host/share/nota.md"
+        );
+        assert_eq!(
+            normalizar_uri("smb://host/share//nota.md"),
+            "smb://host/share/nota.md"
+        );
+        // Subir más de la cuenta no puede sacarnos del servidor ni producir
+        // una clave que colisione con otro recurso.
+        assert_eq!(
+            normalizar_uri("smb://host/../../nota.md"),
+            "smb://host/nota.md"
+        );
+        // La autoridad se respeta: dos servidores distintos nunca colisionan.
+        assert_ne!(
+            normalizar_uri("smb://uno/share/nota.md"),
+            normalizar_uri("smb://dos/share/nota.md")
+        );
+        // Sin ruta, se devuelve tal cual en vez de inventar una barra.
+        assert_eq!(normalizar_uri("smb://host"), "smb://host");
+        // Un directorio conserva su barra final: no es el mismo nombre que el
+        // fichero homónimo.
+        assert_eq!(
+            normalizar_uri("sftp://host/home/sub/../notas/"),
+            "sftp://host/home/notas/"
+        );
+        // La consulta y el fragmento se conservan intactos.
+        assert_eq!(
+            normalizar_uri("dav://host/a/../b.md?v=2#seccion"),
+            "dav://host/b.md?v=2#seccion"
+        );
+        // Algo que no es un URI con autoridad se deja como está.
+        assert_eq!(normalizar_uri("nota.md"), "nota.md");
     }
 
     #[test]
