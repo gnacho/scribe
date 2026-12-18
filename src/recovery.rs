@@ -9,6 +9,14 @@
 //! El módulo separa las funciones puras (nombre de fichero, serialización)
 //! de la E/S (escribir, listar, borrar), de modo que las primeras se prueban
 //! con unit tests headless y las segundas contra un directorio temporal.
+//!
+//! La ubicación del documento se guarda como texto y no como ruta: desde #250
+//! un documento puede vivir donde no hay ruta local, y lo que se anota es su
+//! URI. El formato no cambia por ello, es el mismo campo: los snapshots
+//! escritos por versiones anteriores llevan una ruta absoluta, y quien los lee
+//! los resuelve con `g_file_new_for_commandline_arg`, que entiende las dos
+//! cosas. Así una recuperación pendiente de la versión anterior sigue
+//! funcionando tras actualizar, que es justo cuando más duele perderla.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -32,8 +40,9 @@ pub struct Snapshot {
     pub nombre: String,
     /// Texto completo del documento en el momento del snapshot.
     pub texto: String,
-    /// Ruta original del documento, si tenía fichero asociado.
-    pub ruta: Option<PathBuf>,
+    /// Dónde vivía el documento, si tenía fichero asociado. Es un URI en los
+    /// snapshots nuevos y una ruta absoluta en los de antes de #250.
+    pub ubicacion: Option<String>,
     /// Título legible para mostrar en el diálogo de recuperación.
     pub titulo: String,
     /// Marca de tiempo UNIX (segundos) del último guardado.
@@ -127,7 +136,7 @@ fn decodificar_campo(s: &str) -> String {
 /// ```text
 /// scribe-recovery-v1
 /// <timestamp>
-/// <ruta codificada (vacía si no hay fichero)>
+/// <ubicación codificada (vacía si no hay fichero)>
 /// <título codificado>
 /// <texto (cuerpo, sin escapar)>
 /// ```
@@ -135,13 +144,13 @@ fn decodificar_campo(s: &str) -> String {
 /// Pura: no toca el sistema de ficheros.
 pub fn serializar_snapshot(
     texto: &str,
-    ruta: Option<&str>,
+    ubicacion: Option<&str>,
     titulo: &str,
     timestamp: u64,
 ) -> String {
-    let ruta = codificar_campo(ruta.unwrap_or(""));
+    let ubicacion = codificar_campo(ubicacion.unwrap_or(""));
     let titulo = codificar_campo(titulo);
-    format!("{MAGIA}\n{timestamp}\n{ruta}\n{titulo}\n{texto}")
+    format!("{MAGIA}\n{timestamp}\n{ubicacion}\n{titulo}\n{texto}")
 }
 
 /// Parsea un snapshot desde su contenido en disco. Devuelve `Err` si el
@@ -158,22 +167,24 @@ pub fn parsear_snapshot(nombre: &str, contenido: &str) -> Result<Snapshot, Strin
         .ok_or_else(|| "falta el timestamp".to_string())?
         .parse::<u64>()
         .map_err(|e| format!("timestamp no válido: {e}"))?;
-    let ruta_cod = partes.next().ok_or_else(|| "falta la ruta".to_string())?;
+    let ubicacion_cod = partes
+        .next()
+        .ok_or_else(|| "falta la ubicación".to_string())?;
     let titulo_cod = partes.next().ok_or_else(|| "falta el título".to_string())?;
     // El resto (quinta parte de splitn) es el cuerpo íntegro, con sus saltos.
     let cuerpo = partes.next().unwrap_or("");
-    let ruta = {
-        let r = decodificar_campo(ruta_cod);
-        if r.is_empty() {
+    let ubicacion = {
+        let u = decodificar_campo(ubicacion_cod);
+        if u.is_empty() {
             None
         } else {
-            Some(PathBuf::from(r))
+            Some(u)
         }
     };
     Ok(Snapshot {
         nombre: nombre.to_string(),
         texto: cuerpo.to_string(),
-        ruta,
+        ubicacion,
         titulo: decodificar_campo(titulo_cod),
         timestamp,
     })
@@ -189,12 +200,11 @@ pub fn escribir_snapshot(
     dir: &Path,
     nombre: &str,
     texto: &str,
-    ruta: Option<&Path>,
+    ubicacion: Option<&str>,
     titulo: &str,
 ) -> Result<(), String> {
     fs::create_dir_all(dir).map_err(|e| format!("crear {dir:?}: {e}"))?;
-    let ruta_str = ruta.map(|p| p.to_string_lossy().into_owned());
-    let contenido = serializar_snapshot(texto, ruta_str.as_deref(), titulo, ahora());
+    let contenido = serializar_snapshot(texto, ubicacion, titulo, ahora());
     let destino = dir.join(nombre);
     let tmp = dir.join(format!("{nombre}.tmp"));
     fs::write(&tmp, contenido).map_err(|e| format!("escribir {tmp:?}: {e}"))?;
@@ -295,31 +305,35 @@ mod tests {
         let original = Snapshot {
             nombre: "x.scribe-recovery".to_string(),
             texto: texto.to_string(),
-            ruta: Some(PathBuf::from("/ruta/con/espacio.md")),
+            ubicacion: Some("file:///ruta/con%20espacio.md".to_string()),
             titulo: "Mi nota".to_string(),
             timestamp: 1_234_567_890,
         };
-        let ruta = original.ruta.as_ref().and_then(|p| p.to_str());
-        let ser = serializar_snapshot(&original.texto, ruta, &original.titulo, original.timestamp);
+        let ser = serializar_snapshot(
+            &original.texto,
+            original.ubicacion.as_deref(),
+            &original.titulo,
+            original.timestamp,
+        );
         let parsed = parsear_snapshot("x.scribe-recovery", &ser).unwrap();
         assert_eq!(parsed, original);
     }
 
     #[test]
-    fn snapshot_sin_fichero_redondea_con_ruta_vacia() {
+    fn snapshot_sin_fichero_redondea_con_ubicacion_vacia() {
         let ser = serializar_snapshot("cuerpo", None, "Sin título", 5);
         let parsed = parsear_snapshot("x.scribe-recovery", &ser).unwrap();
-        assert_eq!(parsed.ruta, None);
+        assert_eq!(parsed.ubicacion, None);
         assert_eq!(parsed.texto, "cuerpo");
         assert_eq!(parsed.titulo, "Sin título");
         assert_eq!(parsed.timestamp, 5);
     }
 
     #[test]
-    fn ruta_y_titulo_con_saltos_se_codifican() {
+    fn ubicacion_y_titulo_con_saltos_se_codifican() {
         let ser = serializar_snapshot("cuerpo", Some("/a\nb.md"), "título\nmultilínea", 5);
         let parsed = parsear_snapshot("x.scribe-recovery", &ser).unwrap();
-        assert_eq!(parsed.ruta, Some(PathBuf::from("/a\nb.md")));
+        assert_eq!(parsed.ubicacion.as_deref(), Some("/a\nb.md"));
         assert_eq!(parsed.titulo, "título\nmultilínea");
         assert_eq!(parsed.texto, "cuerpo");
     }
@@ -338,6 +352,19 @@ mod tests {
     }
 
     #[test]
+    fn un_snapshot_de_una_version_anterior_conserva_su_ruta() {
+        // #250: el campo pasó de ruta a URI sin cambiar de formato. Un
+        // snapshot escrito antes de ese cambio lleva una ruta absoluta y se
+        // tiene que seguir leyendo: quien actualiza con una recuperación
+        // pendiente no puede perderla.
+        let antiguo = "scribe-recovery-v1\n1700000000\n/home/ana/notas/plan.md\nplan.md\n# plan\n";
+        let parsed = parsear_snapshot("x.scribe-recovery", antiguo).unwrap();
+        assert_eq!(parsed.ubicacion.as_deref(), Some("/home/ana/notas/plan.md"));
+        assert_eq!(parsed.titulo, "plan.md");
+        assert_eq!(parsed.texto, "# plan\n");
+    }
+
+    #[test]
     fn escribe_lista_y_borra_con_tempdir() {
         let dir = tempdir();
         escribir_snapshot(&dir, "100-1.scribe-recovery", "texto uno", None, "Uno").unwrap();
@@ -345,7 +372,7 @@ mod tests {
             &dir,
             "100-2.scribe-recovery",
             "texto dos",
-            Some(Path::new("/b.md")),
+            Some("file:///b.md"),
             "Dos",
         )
         .unwrap();
