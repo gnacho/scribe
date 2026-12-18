@@ -1,24 +1,7 @@
-use crate::guardado::bytes_a_escribir;
+use crate::guardado::escribir_texto;
 use gettextrs::gettext;
 // `path()` y `uri()` llegan por el trait `FileExt` de gio, no por el de gtk4.
 use gio::prelude::*;
-use std::path::PathBuf;
-
-/// Mensaje para una ubicación que Scribe todavía no sabe manejar.
-///
-/// Un fichero servido por gvfs (`smb://`, `sftp://`, `mtp://`) no tiene ruta
-/// local, y el guardado y la lectura siguen pasando por `std::fs`. Antes esto
-/// se trataba como si el usuario hubiera cerrado el diálogo: no se escribía
-/// nada y no se decía nada, de modo que guardar en un disco de red parecía no
-/// hacer nada (#250). Hasta que las fases siguientes migren el acceso a GIO,
-/// al menos se avisa.
-fn mensaje_sin_ruta_local(file: &gio::File) -> String {
-    let donde = file.uri();
-    format!(
-        "{}\n{donde}",
-        gettext("That location is not supported yet. Choose a folder on this computer.")
-    )
-}
 
 /// ¿Es la cancelación del usuario? El diálogo la entrega como un `gio::Error`
 /// `G_IO_ERROR_CANCELLED`; hay que distinguirla de un fallo real para no
@@ -28,7 +11,8 @@ fn is_cancelled(e: &glib::Error) -> bool {
 }
 
 pub enum Outcome {
-    Ok(PathBuf),
+    /// El fichero donde quedó guardado el documento.
+    Ok(gio::File),
     Cancelled,
     Error(String),
 }
@@ -44,18 +28,28 @@ pub enum OpenOutcome {
 /// Añade el sufijo `.md` si el nombre elegido no lleva una extensión
 /// Markdown: el diálogo no lo pone solo y el documento acabaría sin
 /// extensión reconocible.
-fn with_md_suffix(path: PathBuf) -> PathBuf {
-    let has_markdown_suffix = path
+///
+/// Trabaja sobre el nombre y no sobre la ruta, así vale igual para un destino
+/// local y para uno servido por gvfs (#250).
+fn with_md_suffix(file: gio::File) -> gio::File {
+    let Some(nombre) = file.basename() else {
+        return file;
+    };
+    let tiene_sufijo_markdown = nombre
         .extension()
         .and_then(|e| e.to_str())
         .map(|e| matches!(e.to_ascii_lowercase().as_str(), "md" | "markdown"))
         .unwrap_or(false);
-    if has_markdown_suffix {
-        path
-    } else {
-        let mut name = path.into_os_string();
-        name.push(".md");
-        PathBuf::from(name)
+    if tiene_sufijo_markdown {
+        return file;
+    }
+    let mut con_sufijo = nombre.into_os_string();
+    con_sufijo.push(".md");
+    // Sin padre no hay dónde colgar el nombre nuevo: se deja como está en vez
+    // de inventar una ubicación.
+    match (file.parent(), con_sufijo.to_str()) {
+        (Some(padre), Some(nombre)) => padre.child(nombre),
+        _ => file,
     }
 }
 
@@ -99,14 +93,14 @@ impl FileManager {
     pub fn save<F: FnOnce(Outcome) + 'static>(
         &self,
         parent: &impl IsA<gtk4::Window>,
-        current: Option<&PathBuf>,
+        current: Option<&gio::File>,
         content: &str,
         callback: F,
     ) {
-        if let Some(path) = current {
-            match std::fs::write(path, bytes_a_escribir(content)) {
-                Ok(()) => callback(Outcome::Ok(path.clone())),
-                Err(e) => callback(Outcome::Error(e.to_string())),
+        if let Some(file) = current {
+            match escribir_texto(file, content) {
+                Ok(()) => callback(Outcome::Ok(file.clone())),
+                Err(e) => callback(Outcome::Error(e)),
             }
             return;
         }
@@ -126,22 +120,59 @@ impl FileManager {
         let content = content.to_string();
         dialog.save(Some(parent), gio::Cancellable::NONE, move |result| {
             let outcome = match result {
-                Ok(file) => match file.path() {
-                    Some(path) => {
-                        let path = with_md_suffix(path);
-                        match std::fs::write(&path, bytes_a_escribir(&content)) {
-                            Ok(()) => Outcome::Ok(path),
-                            Err(e) => Outcome::Error(e.to_string()),
-                        }
+                Ok(file) => {
+                    let file = with_md_suffix(file);
+                    match escribir_texto(&file, &content) {
+                        Ok(()) => Outcome::Ok(file),
+                        Err(e) => Outcome::Error(e),
                     }
-                    // El usuario eligió un destino y pulsó Guardar: tratarlo
-                    // como una cancelación perdía su trabajo en silencio.
-                    None => Outcome::Error(mensaje_sin_ruta_local(&file)),
-                },
+                }
                 Err(e) if is_cancelled(&e) => Outcome::Cancelled,
                 Err(e) => Outcome::Error(e.to_string()),
             };
             callback(outcome);
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn el_sufijo_md_se_anade_tambien_en_una_ubicacion_remota() {
+        // #250: `with_md_suffix` trabaja sobre el nombre, no sobre la ruta, así
+        // que un destino sin ruta local recibe el mismo trato que uno local.
+        let elegido = gio::File::for_uri("smb://servidor/share/notas/plan");
+        assert_eq!(
+            with_md_suffix(elegido).uri(),
+            "smb://servidor/share/notas/plan.md"
+        );
+
+        // Lo que ya es Markdown se deja como está, en cualquier capitalización.
+        for ya_markdown in ["plan.md", "plan.MD", "plan.markdown"] {
+            let file = gio::File::for_uri(&format!("sftp://host/docs/{ya_markdown}"));
+            let antes = file.uri();
+            assert_eq!(with_md_suffix(file).uri(), antes);
+        }
+    }
+
+    #[test]
+    fn el_sufijo_md_sigue_funcionando_en_local() {
+        let local = gio::File::for_path("/tmp/scribe-test/plan");
+        assert_eq!(
+            with_md_suffix(local).path().as_deref(),
+            Some(std::path::Path::new("/tmp/scribe-test/plan.md"))
+        );
+    }
+
+    #[test]
+    fn la_raiz_no_se_toca_porque_no_hay_donde_colgar_el_nombre() {
+        // Sin padre no se inventa una ubicación: se devuelve tal cual.
+        let raiz = gio::File::for_path("/");
+        assert_eq!(
+            with_md_suffix(raiz).path().as_deref(),
+            Some(std::path::Path::new("/"))
+        );
     }
 }

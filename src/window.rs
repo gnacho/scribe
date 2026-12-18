@@ -339,15 +339,6 @@ fn shorten_home(path: &Path) -> String {
     s
 }
 
-/// Clave con la que se deduplican las aperturas (R5/D6).
-///
-/// Delega en `identidad`, que es la fuente única desde #250: así la regla de
-/// «una pestaña por fichero» seguirá valiendo cuando el documento viva en una
-/// ubicación sin ruta local y no se pueda canonicalizar.
-fn canonical(path: &Path) -> String {
-    crate::identidad::identidad_local(path)
-}
-
 /// Nombre que se enseña en la pestaña.
 ///
 /// `basename()` funciona con cualquier backend, así que un documento remoto
@@ -357,6 +348,15 @@ fn nombre_de(file: &gio::File) -> String {
         .as_deref()
         .map(file_name_of)
         .unwrap_or_else(|| gettext("Untitled"))
+}
+
+/// Directorio base para resolver las imágenes relativas del documento.
+///
+/// Solo existe para los documentos locales: la resolución de imágenes sigue
+/// leyendo con `std::fs`, así que un documento remoto se queda sin base y
+/// pinta el marcador de posición, igual que un borrador (fase 6 de #250).
+fn base_dir_de(file: &gio::File) -> Option<PathBuf> {
+    file.path().and_then(|p| p.parent().map(Path::to_path_buf))
 }
 
 /// Carpeta que se enseña bajo el nombre, en la cabecera.
@@ -543,12 +543,9 @@ fn ask_save_step(
                 ask_save_step(win, pending, file_manager, toast, on_done, on_abort.clone())
             }
             "save" => {
-                // La escritura sigue en `std::fs` hasta la fase 3 de #250, así
-                // que hace falta la ruta local. Un documento sin ella cae en
-                // «Guardar como», que es lo que ya pasaba con un borrador.
-                let path = doc.ruta();
+                let path = doc.fichero();
                 match path {
-                    Some(p) => match std::fs::write(&p, doc.editor.text()) {
+                    Some(p) => match crate::guardado::escribir_texto(&p, &doc.editor.text()) {
                         Ok(()) => {
                             doc.is_modified.set(false);
                             doc.borrar_snapshot();
@@ -562,7 +559,7 @@ fn ask_save_step(
                             );
                         }
                         Err(e) => {
-                            toast(&gettext("Could not save: {e}").replace("{e}", &e.to_string()));
+                            toast(&gettext("Could not save: {e}").replace("{e}", &e));
                             on_abort();
                         }
                     },
@@ -581,8 +578,8 @@ fn ask_save_step(
                         file_manager.save(&win, None, &doc.editor.text(), move |outcome| {
                             match outcome {
                                 Outcome::Ok(p) => {
-                                    doc.editor.set_base_dir(p.parent().map(Path::to_path_buf));
-                                    *doc.current_file.borrow_mut() = Some(gio::File::for_path(&p));
+                                    doc.editor.set_base_dir(base_dir_de(&p));
+                                    *doc.current_file.borrow_mut() = Some(p);
                                     doc.is_modified.set(false);
                                     doc.borrar_snapshot();
                                     ask_save_step(
@@ -2000,18 +1997,12 @@ impl ScribeWindow {
                     return;
                 };
                 let content = doc.editor.text();
-                let mut path = if force_dialog {
-                    None
-                } else {
-                    // La escritura sigue en `std::fs` hasta la fase 3 de
-                    // #250: sin ruta local, «Guardar» abre «Guardar como».
-                    doc.ruta()
-                };
+                let mut path = if force_dialog { None } else { doc.fichero() };
                 // Un documento que presta el portal del Flatpak puede estar
                 // exportado de solo lectura: si no se puede escribir, «Guardar»
                 // pasa a ser «Guardar como» en vez de fallar con EACCES (#211).
                 if let Some(p) = path.as_ref() {
-                    if !crate::guardado::es_escribible(p) {
+                    if !crate::guardado::documento_escribible(p) {
                         toast(&gettext(
                             "The open file is read-only. Choose where to save a copy.",
                         ));
@@ -2042,7 +2033,7 @@ impl ScribeWindow {
                             if let (Some(docs), Some(tv)) =
                                 (documents.upgrade(), tab_view.upgrade())
                             {
-                                let canon_new = canonical(&p);
+                                let canon_new = crate::identidad::identidad(&p);
                                 let otro = docs
                                     .borrow()
                                     .iter()
@@ -2067,8 +2058,8 @@ impl ScribeWindow {
                             }
                             // Tras «guardar como» el directorio base de las
                             // imágenes puede haber cambiado.
-                            doc.editor.set_base_dir(p.parent().map(Path::to_path_buf));
-                            *doc.current_file.borrow_mut() = Some(gio::File::for_path(&p));
+                            doc.editor.set_base_dir(base_dir_de(&p));
+                            *doc.current_file.borrow_mut() = Some(p.clone());
                             doc.is_modified.set(false);
                             doc.borrar_snapshot();
                             // El guardado reconcilia buffer y disco; se limpia
@@ -2076,9 +2067,9 @@ impl ScribeWindow {
                             // (puede haber cambiado con «guardar como»).
                             doc.external_change.set(false);
                             atar_monitor(&doc);
-                            *doc.display_name.borrow_mut() = file_name_of(&p);
+                            *doc.display_name.borrow_mut() = nombre_de(&p);
                             // Mismo formato que al abrir: URI (#250).
-                            settings.push_recent_file(&gio::File::for_path(&p).uri());
+                            settings.push_recent_file(&p.uri());
                             refresh_recents("");
                             // Actualiza título y tooltip (ruta) de la pestaña.
                             refresh_tabs();
@@ -2476,27 +2467,28 @@ impl ScribeWindow {
                     match response.as_str() {
                         "discard" => finish_close(&page, true),
                         "save" => {
-                            let path = doc.ruta();
+                            let path = doc.fichero();
                             match path {
-                                Some(p) => match std::fs::write(&p, doc.editor.text()) {
-                                    Ok(()) => {
-                                        doc.is_modified.set(false);
-                                        doc.borrar_snapshot();
-                                        finish_close(&page, true);
+                                Some(p) => {
+                                    match crate::guardado::escribir_texto(&p, &doc.editor.text()) {
+                                        Ok(()) => {
+                                            doc.is_modified.set(false);
+                                            doc.borrar_snapshot();
+                                            finish_close(&page, true);
+                                        }
+                                        // Un guardado fallido aborta el cierre:
+                                        // el usuario decide qué hacer después.
+                                        Err(e) => {
+                                            toast(
+                                                &gettext("Could not save: {e}").replace("{e}", &e),
+                                            );
+                                            // Aborto: liberar la guarda de
+                                            // cierre de esta pestaña.
+                                            doc.closing.set(false);
+                                            finish_close(&page, false);
+                                        }
                                     }
-                                    // Un guardado fallido aborta el cierre:
-                                    // el usuario decide qué hacer después.
-                                    Err(e) => {
-                                        toast(
-                                            &gettext("Could not save: {e}")
-                                                .replace("{e}", &e.to_string()),
-                                        );
-                                        // Aborto: liberar la guarda de
-                                        // cierre de esta pestaña.
-                                        doc.closing.set(false);
-                                        finish_close(&page, false);
-                                    }
-                                },
+                                }
                                 // Documento sin fichero: «Guardar como»; si
                                 // se cancela ahí, la pestaña no se cierra.
                                 None => {
@@ -2506,11 +2498,8 @@ impl ScribeWindow {
                                         &doc.editor.text(),
                                         move |outcome| match outcome {
                                             Outcome::Ok(p) => {
-                                                doc.editor.set_base_dir(
-                                                    p.parent().map(Path::to_path_buf),
-                                                );
-                                                *doc.current_file.borrow_mut() =
-                                                    Some(gio::File::for_path(&p));
+                                                doc.editor.set_base_dir(base_dir_de(&p));
+                                                *doc.current_file.borrow_mut() = Some(p);
                                                 doc.is_modified.set(false);
                                                 doc.borrar_snapshot();
                                                 finish_close(&page, true);
@@ -2590,13 +2579,10 @@ impl ScribeWindow {
                     if !doc.is_modified.get() {
                         continue;
                     }
-                    // El autoguardado necesita ruta local hasta la fase 3
-                    // de #250. Un documento sin ella se queda sin autoguardar,
-                    // igual que un borrador.
-                    let Some(path) = doc.ruta() else {
+                    let Some(file) = doc.fichero() else {
                         continue;
                     };
-                    match std::fs::write(&path, doc.editor.text()) {
+                    match crate::guardado::escribir_texto(&file, &doc.editor.text()) {
                         Ok(()) => {
                             doc.is_modified.set(false);
                             doc.borrar_snapshot();

@@ -42,6 +42,41 @@ pub fn bytes_a_escribir(texto: &str) -> Vec<u8> {
     texto.as_bytes().to_vec()
 }
 
+/// Escribe el documento completo.
+///
+/// Es el único punto por el que el texto del editor llega al fichero, de modo
+/// que el pacto de bytes vale para los tres sitios que guardan: Ctrl+S, el
+/// autoguardado y el guardado al cerrar. Antes cada uno llamaba a
+/// `std::fs::write` por su cuenta y solo el primero pasaba por
+/// `bytes_a_escribir` (#250).
+///
+/// `make_backup` va a false a propósito: Scribe no deja ficheros `~` al lado
+/// de los documentos, que es lo que esperaba el usuario hasta ahora.
+pub fn escribir_texto(file: &gio::File, texto: &str) -> Result<(), String> {
+    file.replace_contents(
+        &bytes_a_escribir(texto),
+        None,
+        false,
+        gio::FileCreateFlags::NONE,
+        gio::Cancellable::NONE,
+    )
+    .map(|_etag| ())
+    .map_err(|e| e.message().to_string())
+}
+
+/// ¿Se puede escribir sobre este documento con la cuenta actual?
+///
+/// Solo se pregunta por los ficheros locales. En gvfs el atributo
+/// `access::can-write` no es de fiar en todos los backends, y una respuesta
+/// equivocada convertiría un Ctrl+S normal en un «Guardar como» sin motivo.
+/// Para esos, más vale intentar la escritura y contar el error real.
+pub fn documento_escribible(file: &gio::File) -> bool {
+    match file.path() {
+        Some(path) => es_escribible(&path),
+        None => true,
+    }
+}
+
 /// ¿Se puede escribir sobre esta ruta con la cuenta actual?
 ///
 /// Se pregunta antes de guardar sobre un fichero ya conocido. Cuando Scribe
@@ -125,6 +160,26 @@ mod tests {
         assert!(leer_texto(&gio::File::for_path(&binario)).is_err());
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn un_documento_remoto_se_da_por_escribible_y_se_decide_al_escribir() {
+        // #250: en gvfs el atributo `access::can-write` no es de fiar en todos
+        // los backends, y una respuesta equivocada convertiría un Ctrl+S normal
+        // en un «Guardar como» sin motivo. Más vale intentarlo y contar el
+        // error real.
+        let remoto = gio::File::for_uri("smb://servidor/share/notas/plan.md");
+        assert_eq!(remoto.path(), None);
+        assert!(documento_escribible(&remoto));
+    }
+
+    #[test]
+    fn escribir_texto_falla_cuando_el_destino_no_existe() {
+        // Un destino imposible devuelve error, no un guardado fantasma: es lo
+        // que permite avisar al usuario en vez de dar por buena una copia que
+        // no está.
+        let imposible = gio::File::for_path("/no/existe/esta/carpeta/nota.md");
+        assert!(escribir_texto(&imposible, "# hola\n").is_err());
     }
 
     #[test]
