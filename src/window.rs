@@ -57,7 +57,7 @@ struct Document {
     monitor: RefCell<Option<gio::FileMonitor>>,
     /// Decides on and runs the reload after a change on disk (the window's
     /// `maybe_reload`). The `FileMonitor` calls it, also without focus.
-    reload_external: Rc<dyn Fn(&Document)>,
+    reload_external: ReloadExternal,
     /// Id estable del documento para el nombre de su snapshot de recuperación
     /// (issue #23). No cambia con «guardar como» ni con el pid.
     recovery_id: Cell<u64>,
@@ -267,17 +267,58 @@ fn atar_monitor(doc: &Rc<Document>) {
 /// guardado/autoguardado) no toca el buffer, para no resetear el cursor ni el
 /// historial de deshacer.
 /// Keeps the scroll position too (see `Editor::reload_text`).
-fn recargar_desde_disco(doc: &Document, file: &gio::File) -> Result<(), String> {
-    let contenido = crate::guardado::leer_texto(file)?;
-    if contenido == doc.editor.text() {
+fn recargar_desde_disco<F: Fn(Result<(), crate::guardado::ErrorLectura>) + 'static>(
+    doc: &Rc<Document>,
+    file: &gio::File,
+    al_terminar: F,
+) {
+    let doc = doc.clone();
+    crate::guardado::leer_texto_async(file, None, move |leido| {
+        let contenido = match leido {
+            Ok(c) => c,
+            Err(e) => {
+                al_terminar(Err(e));
+                return;
+            }
+        };
+        if contenido == doc.editor.text() {
+            doc.external_change.set(false);
+            al_terminar(Ok(()));
+            return;
+        }
+        doc.editor.reload_text(&contenido);
+        doc.is_modified.set(false);
+        doc.borrar_snapshot();
         doc.external_change.set(false);
-        return Ok(());
-    }
-    doc.editor.reload_text(&contenido);
-    doc.is_modified.set(false);
-    doc.borrar_snapshot();
-    doc.external_change.set(false);
-    Ok(())
+        al_terminar(Ok(()));
+    });
+}
+
+/// Recarga el documento y, si el fichero ya no está, conserva el buffer y lo
+/// marca sin guardar para que se pueda volver a crear al guardar.
+///
+/// Reúne lo que antes hacían dos pasos (comprobar que existe y leer) en uno:
+/// con la lectura asíncrona, el propio error de lectura ya dice que no está, y
+/// preguntarlo aparte costaba otro viaje de ida y vuelta al servidor.
+fn recargar_o_avisar_de_borrado(
+    doc: &Rc<Document>,
+    file: &gio::File,
+    refresh_tabs: Rc<dyn Fn()>,
+    toast: Rc<dyn Fn(&str)>,
+) {
+    let doc_err = doc.clone();
+    let refresh_err = refresh_tabs.clone();
+    recargar_desde_disco(doc, file, move |r| match r {
+        Ok(()) => refresh_tabs(),
+        Err(e) if e.no_encontrado => {
+            // Borrado externo: conservar el buffer, marcar sin guardar.
+            doc_err.is_modified.set(true);
+            doc_err.external_change.set(false);
+            refresh_err();
+            toast(&gettext("File deleted on disk; save to recreate it"));
+        }
+        Err(e) => toast(&gettext("Could not reload: {e}").replace("{e}", &e.mensaje)),
+    });
 }
 
 /// Remate del cierre de una pestaña: confirma/aborta y limpia (ver
@@ -287,8 +328,16 @@ type FinishCloseFn = Rc<dyn Fn(&adw::TabPage, bool)>;
 /// Abre un fichero y coloca el cursor en línea/columna (1-based).
 type OpenPathAt = Rc<dyn Fn(&gio::File, u32, u32)>;
 
-/// Abre un documento a partir de su fichero, venga de donde venga.
-type LoadFile = Rc<dyn Fn(&gio::File)>;
+/// Abre un documento a partir de su fichero, venga de donde venga, y coloca
+/// el cursor si se pide.
+///
+/// La posición va aquí dentro y no en una llamada aparte porque la lectura es
+/// asíncrona desde la fase 5 de #250: al volver de `load_file` el documento
+/// todavía no está abierto, así que el cursor se coloca desde el callback.
+type LoadFile = Rc<dyn Fn(&gio::File, Option<(u32, u32)>)>;
+
+/// Reacciona a un cambio externo del fichero del documento.
+type ReloadExternal = Rc<dyn Fn(&Rc<Document>)>;
 
 pub struct ScribeWindow {
     pub window: adw::ApplicationWindow,
@@ -356,26 +405,33 @@ fn base_dir_de(file: &gio::File) -> Option<PathBuf> {
 
 /// Carpeta que se enseña bajo el nombre, en la cabecera.
 fn carpeta_de(file: &gio::File) -> String {
+    // Para un documento que no vive en el disco local, el URI de su carpeta
+    // es lo informativo: dice en qué servidor está. Se pregunta por
+    // `is_native` y no por «¿tiene ruta?» porque con gvfs montado sí la
+    // tiene, la del montaje FUSE, y enseñar
+    // «/run/user/1000/gvfs/smb-share:server=nas,share=docs» no ayuda a nadie
+    // (#255).
+    if !file.is_native() {
+        return file
+            .parent()
+            .map(|p| p.uri().to_string())
+            .unwrap_or_default();
+    }
     match file.path() {
         // El portal de documentos del Flatpak sirve el fichero desde un
         // montaje temporal: su directorio no dice dónde vive el documento y
         // solo confunde en la cabecera (#212).
         Some(p) if crate::guardado::ruta_de_portal(&p) => String::new(),
         Some(p) => p.parent().map(shorten_home).unwrap_or_default(),
-        // Para un documento remoto, el URI de su carpeta es lo más
-        // informativo que hay: dice en qué servidor vive.
-        None => file
-            .parent()
-            .map(|p| p.uri().to_string())
-            .unwrap_or_default(),
+        None => String::new(),
     }
 }
 
 /// Ubicación completa, para el tooltip de la pestaña.
 fn ubicacion_de(file: &gio::File) -> String {
     match file.path() {
-        Some(p) => p.to_string_lossy().to_string(),
-        None => file.uri().to_string(),
+        Some(p) if file.is_native() => p.to_string_lossy().to_string(),
+        _ => file.uri().to_string(),
     }
 }
 
@@ -540,24 +596,37 @@ fn ask_save_step(
             "save" => {
                 let path = doc.fichero();
                 match path {
-                    Some(p) => match crate::guardado::escribir_texto(&p, &doc.editor.text()) {
-                        Ok(()) => {
-                            doc.is_modified.set(false);
-                            doc.borrar_snapshot();
-                            ask_save_step(
-                                win,
-                                pending,
-                                file_manager,
-                                toast,
-                                on_done,
-                                on_abort.clone(),
-                            );
-                        }
-                        Err(e) => {
-                            toast(&gettext("Could not save: {e}").replace("{e}", &e));
-                            on_abort();
-                        }
-                    },
+                    // La escritura no bloquea: la cadena de cierre continúa
+                    // desde el callback, igual que ya hacía con «Guardar
+                    // como» (#250 fase 5).
+                    Some(p) => {
+                        let doc = doc.clone();
+                        let on_abort_err = on_abort.clone();
+                        let toast_err = toast.clone();
+                        crate::guardado::escribir_texto_async(
+                            &p,
+                            &doc.editor.text(),
+                            None,
+                            move |escrito| match escrito {
+                                Ok(()) => {
+                                    doc.is_modified.set(false);
+                                    doc.borrar_snapshot();
+                                    ask_save_step(
+                                        win,
+                                        pending,
+                                        file_manager,
+                                        toast,
+                                        on_done,
+                                        on_abort.clone(),
+                                    );
+                                }
+                                Err(e) => {
+                                    toast_err(&gettext("Could not save: {e}").replace("{e}", &e));
+                                    on_abort_err();
+                                }
+                            },
+                        );
+                    }
                     // Documento sin fichero: se abre «Guardar como»; si el
                     // usuario cancela ahí, se aborta todo el cierre.
                     None => {
@@ -1061,40 +1130,51 @@ impl ScribeWindow {
         // recarga de forma automática el buffer limpio; el sucio con cambios
         // externos deja el flag para que F5 ofrezca el diálogo (o se reconcilia
         // al guardar).
-        let maybe_reload: Rc<dyn Fn(&Document)> = {
+        let maybe_reload: ReloadExternal = {
             let toast = toast.clone();
             let refresh_tabs = refresh_tabs.clone();
-            Rc::new(move |doc| {
+            Rc::new(move |doc: &Rc<Document>| {
                 let buffer_limpio = !doc.is_modified.get();
-                // `query_exists` vale para cualquier backend, no solo para
-                // rutas locales. Sigue siendo una llamada síncrona: quitarla
-                // del hilo de UI es la fase 5 de #250.
-                let fichero_existe = doc
-                    .current_file
-                    .borrow()
-                    .as_ref()
-                    .is_some_and(|f| f.query_exists(gio::Cancellable::NONE));
-                match decidir_recarga(buffer_limpio, true, fichero_existe) {
-                    AccionRecarga::Recargar => {
-                        let Some(file) = doc.fichero() else {
-                            return;
-                        };
-                        match recargar_desde_disco(doc, &file) {
-                            Ok(()) => refresh_tabs(),
-                            Err(e) => toast(&gettext("Could not reload: {e}").replace("{e}", &e)),
+                let toast = toast.clone();
+                let refresh_tabs = refresh_tabs.clone();
+                let fichero = doc.fichero();
+                let doc = doc.clone();
+                // Qué hacer con la decisión, una vez se sabe si el fichero
+                // sigue estando.
+                let decidir = move |fichero_existe: bool| {
+                    match decidir_recarga(buffer_limpio, true, fichero_existe) {
+                        AccionRecarga::Recargar => {
+                            let Some(file) = doc.fichero() else {
+                                return;
+                            };
+                            recargar_desde_disco(&doc, &file, move |r| match r {
+                                Ok(()) => refresh_tabs(),
+                                Err(e) => toast(
+                                    &gettext("Could not reload: {e}").replace("{e}", &e.mensaje),
+                                ),
+                            });
+                        }
+                        AccionRecarga::MantenerSinFichero => {
+                            doc.is_modified.set(true);
+                            doc.external_change.set(false);
+                            refresh_tabs();
+                            toast(&gettext("File deleted on disk; save to recreate it"));
+                        }
+                        // Sucio con cambios externos: no se recarga solo.
+                        AccionRecarga::Preguntar => {}
+                        AccionRecarga::Nada => {
+                            doc.external_change.set(false);
                         }
                     }
-                    AccionRecarga::MantenerSinFichero => {
-                        doc.is_modified.set(true);
-                        doc.external_change.set(false);
-                        refresh_tabs();
-                        toast(&gettext("File deleted on disk; save to recreate it"));
-                    }
-                    // Sucio con cambios externos: no se recarga solo.
-                    AccionRecarga::Preguntar => {}
-                    AccionRecarga::Nada => {
-                        doc.external_change.set(false);
-                    }
+                };
+                // La existencia se pregunta sin bloquear: contra un servidor
+                // que no responde, `query_exists` tardaba lo que el tiempo de
+                // espera de la conexión, y esto lo dispara el monitor del
+                // fichero, sin que nadie lo haya pedido (#250 fase 5).
+                match fichero {
+                    Some(file) => crate::guardado::existe_async(&file, decidir),
+                    // Sin fichero no hay nada que preguntar.
+                    None => decidir(false),
                 }
             })
         };
@@ -1113,24 +1193,18 @@ impl ScribeWindow {
                     toast(&gettext("This document is not linked to a file"));
                     return;
                 };
-                if !file.query_exists(gio::Cancellable::NONE) {
-                    // Borrado externo: conservar el buffer, marcar sin guardar.
-                    doc.is_modified.set(true);
-                    doc.external_change.set(false);
-                    refresh_tabs();
-                    toast(&gettext("File deleted on disk; save to recreate it"));
-                    return;
-                }
-                if !doc.is_modified.get() {
-                    // Buffer limpio: recarga manual directa.
-                    match recargar_desde_disco(&doc, &file) {
-                        Ok(()) => refresh_tabs(),
-                        Err(e) => toast(&gettext("Could not reload: {e}").replace("{e}", &e)),
+                if !doc.is_modified.get() || !doc.external_change.get() {
+                    // Buffer limpio: recarga directa, que ya comprueba si el
+                    // fichero sigue estando. Sucio pero sin cambios externos:
+                    // no hay nada que recargar.
+                    if !doc.is_modified.get() {
+                        recargar_o_avisar_de_borrado(
+                            &doc,
+                            &file,
+                            refresh_tabs.clone(),
+                            toast.clone(),
+                        );
                     }
-                    return;
-                }
-                if !doc.external_change.get() {
-                    // Sucio y sin cambios externos: no hay nada que recargar.
                     return;
                 }
                 // Sucio y con cambios externos: diálogo recargar/cancelar.
@@ -1160,10 +1234,7 @@ impl ScribeWindow {
                     let Some(file) = doc.fichero() else {
                         return;
                     };
-                    match recargar_desde_disco(&doc, &file) {
-                        Ok(()) => refresh_tabs(),
-                        Err(e) => toast(&gettext("Could not reload: {e}").replace("{e}", &e)),
-                    }
+                    recargar_o_avisar_de_borrado(&doc, &file, refresh_tabs, toast);
                 });
             })
         };
@@ -1540,25 +1611,32 @@ impl ScribeWindow {
         let load_file: LoadFile = {
             let open_loaded = open_loaded.clone();
             let toast = toast.clone();
-            Rc::new(
-                move |file: &gio::File| match crate::guardado::leer_texto(file) {
-                    Ok(content) => open_loaded(file.clone(), content),
-                    Err(e) => toast(&gettext("Could not open: {e}").replace("{e}", &e)),
-                },
-            )
+            let active_document = active_document.clone();
+            Rc::new(move |file: &gio::File, posicion: Option<(u32, u32)>| {
+                let open_loaded = open_loaded.clone();
+                let toast = toast.clone();
+                let active_document = active_document.clone();
+                let file = file.clone();
+                crate::guardado::leer_texto_async(&file.clone(), None, move |leido| match leido {
+                    Ok(content) => {
+                        open_loaded(file, content);
+                        // `open_loaded` deja abierto el documento y lo
+                        // selecciona, así que ya hay dónde poner el cursor.
+                        if let Some((linea, columna)) = posicion {
+                            if let Some(doc) = active_document() {
+                                doc.editor.place_cursor_at(linea, columna);
+                            }
+                        }
+                    }
+                    Err(e) => toast(&gettext("Could not open: {e}").replace("{e}", &e.mensaje)),
+                });
+            })
         };
 
-        // Abre un fichero y coloca el cursor: `load_file` lee y abre de forma
-        // síncrona (set_text incluido), así que al volver el documento abierto
-        // es la pestaña activa y el cursor se puede posicionar ya.
         let open_path_at: OpenPathAt = {
             let load_file = load_file.clone();
-            let active_document = active_document.clone();
             Rc::new(move |file: &gio::File, line: u32, column: u32| {
-                load_file(file);
-                if let Some(doc) = active_document() {
-                    doc.editor.place_cursor_at(line, column);
-                }
+                load_file(file, Some((line, column)));
             })
         };
 
@@ -1942,7 +2020,7 @@ impl ScribeWindow {
                     // La lista guardaba rutas y ahora guarda URIs:
                     // `for_commandline_arg` entiende las dos, así que los
                     // recientes de antes de #250 siguen abriéndose.
-                    load_file(&gio::File::for_commandline_arg(entrada));
+                    load_file(&gio::File::for_commandline_arg(entrada), None);
                 }
             });
         }
@@ -2461,24 +2539,32 @@ impl ScribeWindow {
                             let path = doc.fichero();
                             match path {
                                 Some(p) => {
-                                    match crate::guardado::escribir_texto(&p, &doc.editor.text()) {
-                                        Ok(()) => {
-                                            doc.is_modified.set(false);
-                                            doc.borrar_snapshot();
-                                            finish_close(&page, true);
-                                        }
-                                        // Un guardado fallido aborta el cierre:
-                                        // el usuario decide qué hacer después.
-                                        Err(e) => {
-                                            toast(
-                                                &gettext("Could not save: {e}").replace("{e}", &e),
-                                            );
-                                            // Aborto: liberar la guarda de
-                                            // cierre de esta pestaña.
-                                            doc.closing.set(false);
-                                            finish_close(&page, false);
-                                        }
-                                    }
+                                    let texto = doc.editor.text();
+                                    crate::guardado::escribir_texto_async(
+                                        &p,
+                                        &texto,
+                                        None,
+                                        move |escrito| match escrito {
+                                            Ok(()) => {
+                                                doc.is_modified.set(false);
+                                                doc.borrar_snapshot();
+                                                finish_close(&page, true);
+                                            }
+                                            // Un guardado fallido aborta el
+                                            // cierre: el usuario decide qué
+                                            // hacer después.
+                                            Err(e) => {
+                                                toast(
+                                                    &gettext("Could not save: {e}")
+                                                        .replace("{e}", &e),
+                                                );
+                                                // Aborto: liberar la guarda de
+                                                // cierre de esta pestaña.
+                                                doc.closing.set(false);
+                                                finish_close(&page, false);
+                                            }
+                                        },
+                                    );
                                 }
                                 // Documento sin fichero: «Guardar como»; si
                                 // se cancela ahí, la pestaña no se cierra.
@@ -2573,27 +2659,33 @@ impl ScribeWindow {
                     let Some(file) = doc.fichero() else {
                         continue;
                     };
-                    match crate::guardado::escribir_texto(&file, &doc.editor.text()) {
-                        Ok(()) => {
-                            doc.is_modified.set(false);
-                            doc.borrar_snapshot();
-                            doc.external_change.set(false);
-                            // También quita el «•»/needs_attention de las
-                            // pestañas no activas (D4).
-                            refresh_tabs();
-                            doc.autosave_failed.set(false);
-                        }
-                        // Sin este aviso el usuario confía en una copia
-                        // automática que no existe.
-                        Err(e) => {
-                            if !doc.autosave_failed.replace(true) {
-                                toast(
-                                    &gettext("Could not autosave: {e}")
-                                        .replace("{e}", &e.to_string()),
-                                );
+                    // El autoguardado salta cada pocos minutos sin que
+                    // nadie lo pida: bloquear aquí sería congelar la ventana
+                    // sola, sin motivo aparente (#250 fase 5).
+                    let doc = doc.clone();
+                    let refresh_tabs = refresh_tabs.clone();
+                    let toast = toast.clone();
+                    let texto = doc.editor.text();
+                    crate::guardado::escribir_texto_async(&file, &texto, None, move |escrito| {
+                        match escrito {
+                            Ok(()) => {
+                                doc.is_modified.set(false);
+                                doc.borrar_snapshot();
+                                doc.external_change.set(false);
+                                // También quita el «•»/needs_attention de las
+                                // pestañas no activas (D4).
+                                refresh_tabs();
+                                doc.autosave_failed.set(false);
+                            }
+                            // Sin este aviso el usuario confía en una copia
+                            // automática que no existe.
+                            Err(e) => {
+                                if !doc.autosave_failed.replace(true) {
+                                    toast(&gettext("Could not autosave: {e}").replace("{e}", &e));
+                                }
                             }
                         }
-                    }
+                    });
                 }
                 glib::ControlFlow::Continue
             });
@@ -2705,13 +2797,13 @@ impl ScribeWindow {
     /// queda como la forma cómoda de abrir desde los smoke tests.
     #[allow(dead_code)]
     pub fn open_path(&self, path: &Path) {
-        (self.load_file)(&gio::File::for_path(path));
+        (self.load_file)(&gio::File::for_path(path), None);
     }
 
     /// Abre lo que entrega GIO, que no siempre es un fichero local: «Abrir
     /// con» desde el gestor de archivos sobre un disco de red (#250).
     pub fn open_file(&self, file: &gio::File) {
-        (self.load_file)(file);
+        (self.load_file)(file, None);
     }
 
     /// Superficie de los smoke tests, como `open_path`.
@@ -2774,6 +2866,27 @@ mod tests {
         // La carpeta dice en qué servidor vive, que es lo informativo aquí.
         assert_eq!(carpeta_de(&remoto), "smb://servidor/share/notas");
         assert_eq!(ubicacion_de(&remoto), "smb://servidor/share/notas/plan.md");
+    }
+
+    #[test]
+    fn un_documento_montado_ensena_su_servidor_y_no_el_montaje_interno() {
+        // #255: con gvfs montado, `path()` devuelve una ruta bajo
+        // /run/user/<uid>/gvfs que no le dice nada a nadie. Lo que decide es
+        // `is_native`, no si hay ruta.
+        let remoto = gio::File::for_uri("smb://nas/docs/notas/plan.md");
+        assert!(!remoto.is_native());
+        assert_eq!(carpeta_de(&remoto), "smb://nas/docs/notas");
+        assert_eq!(ubicacion_de(&remoto), "smb://nas/docs/notas/plan.md");
+
+        // Un documento en la raíz del recurso compartido. GIO nombra esa
+        // raíz con barra final o sin ella según su versión (la de Arch y la
+        // de Ubuntu 24.04 no coinciden), y eso aquí da igual: lo que se
+        // comprueba es que sea el URI y no el montaje interno.
+        let en_la_raiz = gio::File::for_uri("smb://nas/docs/plan.md");
+        assert_eq!(
+            carpeta_de(&en_la_raiz).trim_end_matches('/'),
+            "smb://nas/docs"
+        );
     }
 
     #[test]

@@ -9,25 +9,142 @@
 //! La lectura pasa por `leer_texto`, que trabaja sobre un `gio::File` y no
 //! sobre una ruta: un documento servido por gvfs no tiene ruta local y
 //! `std::fs` no lo alcanza (#250).
+//!
+//! Desde la fase 5 de #250 la entrada y la salida son asíncronas. Con un
+//! documento local daba igual, pero un servidor que tarda o que ha dejado de
+//! responder congelaba la ventana entera, y el tiempo de espera de una
+//! conexión muerta se cuenta en decenas de segundos. Las funciones síncronas
+//! siguen existiendo porque son lo que prueban el pacto de bytes y los tests
+//! contra un montaje real: comparten con las asíncronas la conversión de
+//! bytes, que es lo que el pacto protege.
 
 use gettextrs::gettext;
 use gio::prelude::*;
 use std::path::Path;
 
-/// Lee un documento completo como texto.
+/// Convierte en texto los bytes que devuelve GIO.
 ///
-/// Usa GIO en vez de `std::fs` para que valga igual con un fichero local y con
-/// uno servido por gvfs. El error se devuelve ya formateado para enseñarlo,
-/// porque los dos modos de fallo que importan se cuentan distinto: no se pudo
-/// leer, o se leyó algo que no es texto.
-pub fn leer_texto(file: &gio::File) -> Result<String, String> {
-    let (bytes, _etag) = file
-        .load_contents(gio::Cancellable::NONE)
-        .map_err(|e| e.message().to_string())?;
-    // Un fichero que no es UTF-8 válido no se abre a medias ni se repara en
-    // silencio: perder bytes del usuario al guardar después sería peor que no
-    // abrirlo. `std::fs::read_to_string` se comportaba igual.
+/// Compartido por la lectura síncrona y la asíncrona para que las dos
+/// respondan igual ante un fichero que no es texto.
+fn texto_de_bytes(bytes: &[u8]) -> Result<String, String> {
     String::from_utf8(bytes.to_vec()).map_err(|_| gettext("This file is not valid UTF-8 text"))
+}
+
+/// Por qué no se pudo leer un documento.
+pub struct ErrorLectura {
+    /// Mensaje ya formateado para enseñar.
+    pub mensaje: String,
+    /// El fichero no está. Se distingue del resto porque la respuesta no es la
+    /// misma: un documento borrado por fuera se conserva en el buffer para
+    /// poder recrearlo al guardar, mientras que de un fallo de lectura solo se
+    /// avisa. Antes esto se averiguaba preguntando aparte si el fichero
+    /// existía, que contra un servidor lento costaba otro viaje de ida y
+    /// vuelta; el error de la propia lectura ya lo dice.
+    pub no_encontrado: bool,
+}
+
+/// Lee un documento completo como texto, sin bloquear el hilo de la interfaz.
+///
+/// El resultado llega al callback en ese mismo hilo, así que se puede tocar la
+/// ventana desde él sin más ceremonia.
+pub fn leer_texto_async<F: FnOnce(Result<String, ErrorLectura>) + 'static>(
+    file: &gio::File,
+    cancelable: Option<&gio::Cancellable>,
+    al_terminar: F,
+) {
+    file.load_contents_async(cancelable, move |resultado| {
+        al_terminar(match resultado {
+            Ok((bytes, _etag)) => texto_de_bytes(&bytes).map_err(|mensaje| ErrorLectura {
+                mensaje,
+                no_encontrado: false,
+            }),
+            Err(e) => Err(ErrorLectura {
+                mensaje: e.message().to_string(),
+                no_encontrado: e.kind::<gio::IOErrorEnum>() == Some(gio::IOErrorEnum::NotFound),
+            }),
+        });
+    });
+}
+
+/// Escribe el documento completo, sin bloquear el hilo de la interfaz.
+///
+/// Lo que se escribe sale de `bytes_a_escribir` y de ningún otro sitio, igual
+/// que antes: el pacto de bytes no cambia por ser asíncrono.
+///
+/// Abre el flujo y escribe en vez de usar `replace_contents_async`, que sería
+/// lo obvio. La razón no es de estilo: en gio 0.20 esa función declara el
+/// `etag` de respuesta como obligatorio, y un backend que no lo devuelve (gvfs
+/// no lo hace) revienta la conversión dentro de una función que no puede
+/// desenrollarse, o sea que **aborta el proceso**. La versión síncrona de la
+/// misma llamada sí lo declara opcional. Verificado contra un montaje gvfs
+/// real: con `replace_contents_async`, guardar en un disco de red mataba la
+/// aplicación. `replace_async` no pasa por ahí.
+pub fn escribir_texto_async<F: FnOnce(Result<(), String>) + 'static>(
+    file: &gio::File,
+    texto: &str,
+    cancelable: Option<&gio::Cancellable>,
+    al_terminar: F,
+) {
+    let bytes = bytes_a_escribir(texto);
+    let cancelable_escritura = cancelable.cloned();
+    file.replace_async(
+        None,
+        false,
+        gio::FileCreateFlags::NONE,
+        glib::Priority::DEFAULT,
+        cancelable,
+        move |abierto| {
+            let flujo = match abierto {
+                Ok(f) => f,
+                Err(e) => {
+                    al_terminar(Err(e.message().to_string()));
+                    return;
+                }
+            };
+            let para_cerrar = flujo.clone();
+            flujo.write_all_async(
+                bytes,
+                glib::Priority::DEFAULT,
+                cancelable_escritura.as_ref(),
+                move |escrito| {
+                    let fallo = match escrito {
+                        Ok((_bytes, _escritos, Some(e))) => Some(e.message().to_string()),
+                        Ok(_) => None,
+                        Err((_bytes, e)) => Some(e.message().to_string()),
+                    };
+                    // El cierre va siempre, también tras un fallo: `replace`
+                    // escribe en un temporal y solo lo pone en su sitio al
+                    // cerrar, así que dejar el flujo abierto deja basura.
+                    para_cerrar.close_async(
+                        glib::Priority::DEFAULT,
+                        gio::Cancellable::NONE,
+                        move |cerrado| {
+                            al_terminar(match (fallo, cerrado) {
+                                (Some(e), _) => Err(e),
+                                (None, Err(e)) => Err(e.message().to_string()),
+                                (None, Ok(())) => Ok(()),
+                            });
+                        },
+                    );
+                },
+            );
+        },
+    );
+}
+
+/// ¿Existe el documento? Pregunta sin bloquear el hilo de la interfaz.
+///
+/// `query_exists` es una llamada síncrona, y contra un servidor que no
+/// responde tarda lo que tarde el tiempo de espera de la conexión. Se pregunta
+/// por el tipo de fichero, que es el atributo más barato.
+pub fn existe_async<F: FnOnce(bool) + 'static>(file: &gio::File, al_terminar: F) {
+    file.query_info_async(
+        gio::FILE_ATTRIBUTE_STANDARD_TYPE,
+        gio::FileQueryInfoFlags::NONE,
+        glib::Priority::DEFAULT,
+        gio::Cancellable::NONE,
+        move |resultado| al_terminar(resultado.is_ok()),
+    );
 }
 
 /// Devuelve los bytes que hay que escribir al guardar el documento.
@@ -42,35 +159,65 @@ pub fn bytes_a_escribir(texto: &str) -> Vec<u8> {
     texto.as_bytes().to_vec()
 }
 
-/// Escribe el documento completo.
+/// Apoyo para probar la entrada y la salida asíncronas.
 ///
-/// Es el único punto por el que el texto del editor llega al fichero, de modo
-/// que el pacto de bytes vale para los tres sitios que guardan: Ctrl+S, el
-/// autoguardado y el guardado al cerrar. Antes cada uno llamaba a
-/// `std::fs::write` por su cuenta y solo el primero pasaba por
-/// `bytes_a_escribir` (#250).
-///
-/// `make_backup` va a false a propósito: Scribe no deja ficheros `~` al lado
-/// de los documentos, que es lo que esperaba el usuario hasta ahora.
-pub fn escribir_texto(file: &gio::File, texto: &str) -> Result<(), String> {
-    file.replace_contents(
-        &bytes_a_escribir(texto),
-        None,
-        false,
-        gio::FileCreateFlags::NONE,
-        gio::Cancellable::NONE,
-    )
-    .map(|_etag| ())
-    .map_err(|e| e.message().to_string())
+/// Vive aquí, y no en cada fichero de tests, porque lo usan tanto los unit
+/// tests de este módulo como el pacto de bytes y los tests contra un montaje
+/// gvfs real, que lo incluyen con `#[path]`.
+#[cfg(test)]
+pub mod prueba {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    /// Un test cada vez dentro del proceso: el contexto principal por defecto
+    /// solo lo puede tener un hilo, y cargo lanza los tests en paralelo.
+    static TURNO: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// Lanza una operación asíncrona de GIO y devuelve su resultado.
+    ///
+    /// Un test no tiene bucle principal, así que hay que montarle uno, y tiene
+    /// que ser el **por defecto**: contra un montaje gvfs, una operación
+    /// lanzada con un contexto recién creado no llama nunca de vuelta, aunque
+    /// con un fichero local funcione. Comprobado con `localtest://`. Como la
+    /// aplicación siempre corre sobre el contexto por defecto, probar sobre
+    /// otro tampoco mediría lo que interesa.
+    pub fn esperar<T: 'static>(operacion: impl FnOnce(Box<dyn FnOnce(T)>)) -> T {
+        // Si otro test dejó el cerrojo envenenado al fallar, da igual: aquí
+        // solo protege el turno.
+        let _turno = TURNO.lock().unwrap_or_else(|e| e.into_inner());
+        let contexto = glib::MainContext::default();
+        let _acceso = contexto.acquire().expect("contexto principal disponible");
+        let bucle = glib::MainLoop::new(Some(&contexto), false);
+        let resultado: Rc<RefCell<Option<T>>> = Rc::new(RefCell::new(None));
+        let destino = resultado.clone();
+        let fin = bucle.clone();
+        operacion(Box::new(move |valor| {
+            *destino.borrow_mut() = Some(valor);
+            fin.quit();
+        }));
+        bucle.run();
+        let valor = resultado.borrow_mut().take();
+        valor.expect("la operación terminó")
+    }
 }
 
 /// ¿Se puede escribir sobre este documento con la cuenta actual?
 ///
-/// Solo se pregunta por los ficheros locales. En gvfs el atributo
-/// `access::can-write` no es de fiar en todos los backends, y una respuesta
-/// equivocada convertiría un Ctrl+S normal en un «Guardar como» sin motivo.
-/// Para esos, más vale intentar la escritura y contar el error real.
+/// Solo se pregunta por los ficheros que viven de verdad en el disco local.
+/// La pregunta se hace con `is_native` y no con «¿tiene ruta?», porque con
+/// gvfs montado un documento remoto **sí** tiene ruta: la del montaje FUSE,
+/// bajo `/run/user/<uid>/gvfs`. Y esa ruta no se puede abrir para escritura,
+/// FUSE responde «operación no soportada», así que preguntarle convertía un
+/// Ctrl+S normal sobre un disco de red en un «Guardar como» que pedía dónde
+/// dejar una copia. Comprobado contra un montaje real.
+///
+/// Para los no nativos se da por buena la escritura y se cuenta el error real
+/// si lo hay: el atributo `access::can-write` tampoco es de fiar en todos los
+/// backends de gvfs.
 pub fn documento_escribible(file: &gio::File) -> bool {
+    if !file.is_native() {
+        return true;
+    }
     match file.path() {
         Some(path) => es_escribible(&path),
         None => true,
@@ -113,6 +260,7 @@ pub fn ruta_de_portal(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use prueba::esperar;
     use std::os::unix::fs::PermissionsExt;
 
     #[test]
@@ -137,7 +285,9 @@ mod tests {
         let original = "# hola\r\n\r\nmundo";
         std::fs::write(&fichero, original).expect("escribir");
 
-        let leido = leer_texto(&gio::File::for_path(&fichero)).expect("se lee");
+        let leido = esperar(|fin| leer_texto_async(&gio::File::for_path(&fichero), None, fin))
+            .map_err(|e| e.mensaje)
+            .expect("se lee");
         assert_eq!(leido, original);
         assert_eq!(bytes_a_escribir(&leido), original.as_bytes());
 
@@ -149,15 +299,21 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("scribe-leer-mal-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("directorio temporal");
 
-        // Un fichero que no existe falla, no devuelve vacío.
+        // Un fichero que no existe falla, no devuelve vacío, y se distingue
+        // de los demás fallos: quien recarga necesita saber que el documento
+        // se ha borrado para conservar el buffer en vez de solo avisar.
         let ausente = gio::File::for_path(dir.join("no-esta.md"));
-        assert!(leer_texto(&ausente).is_err());
+        let error = esperar(|fin| leer_texto_async(&ausente, None, fin)).expect_err("no está");
+        assert!(error.no_encontrado);
 
         // Un fichero que no es UTF-8 no se abre a medias: perder bytes del
-        // usuario al guardar después sería peor que no abrirlo.
+        // usuario al guardar después sería peor que no abrirlo. Y eso no es
+        // que falte: el documento está, lo que pasa es que no es texto.
         let binario = dir.join("binario.md");
         std::fs::write(&binario, [0xff, 0xfe, 0x00, 0x01]).expect("escribir");
-        assert!(leer_texto(&gio::File::for_path(&binario)).is_err());
+        let error = esperar(|fin| leer_texto_async(&gio::File::for_path(&binario), None, fin))
+            .expect_err("no es texto");
+        assert!(!error.no_encontrado);
 
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -170,6 +326,25 @@ mod tests {
         // error real.
         let remoto = gio::File::for_uri("smb://servidor/share/notas/plan.md");
         assert_eq!(remoto.path(), None);
+        assert!(!remoto.is_native());
+        assert!(documento_escribible(&remoto));
+    }
+
+    #[test]
+    fn un_documento_montado_no_se_juzga_por_su_ruta_de_fuse() {
+        // El caso que se escapó en pruebas y que rompía guardar: con gvfs
+        // montado, un documento remoto SÍ tiene ruta, la del montaje FUSE
+        // bajo /run/user/<uid>/gvfs. Esa ruta no se puede abrir para
+        // escritura (FUSE responde «operación no soportada»), así que
+        // preguntarle convertía Ctrl+S en «Guardar como».
+        //
+        // Aquí no hay montaje, así que se comprueba lo que de verdad decide:
+        // que se mira `is_native` y no la mera existencia de una ruta.
+        let local = gio::File::for_path("/tmp");
+        assert!(local.is_native(), "un fichero del disco sí es nativo");
+
+        let remoto = gio::File::for_uri("sftp://host/docs/plan.md");
+        assert!(!remoto.is_native());
         assert!(documento_escribible(&remoto));
     }
 
@@ -179,7 +354,23 @@ mod tests {
         // que permite avisar al usuario en vez de dar por buena una copia que
         // no está.
         let imposible = gio::File::for_path("/no/existe/esta/carpeta/nota.md");
-        assert!(escribir_texto(&imposible, "# hola\n").is_err());
+        assert!(esperar(|fin| escribir_texto_async(&imposible, "# hola\n", None, fin)).is_err());
+    }
+
+    #[test]
+    fn existe_async_responde_sin_bloquear_el_hilo() {
+        let dir = std::env::temp_dir().join(format!("scribe-existe-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("directorio temporal");
+        let hay = dir.join("esta.md");
+        std::fs::write(&hay, "x").expect("escribir");
+
+        assert!(esperar(|fin| existe_async(&gio::File::for_path(&hay), fin)));
+        assert!(!esperar(|fin| existe_async(
+            &gio::File::for_path(dir.join("no-esta.md")),
+            fin
+        )));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

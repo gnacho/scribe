@@ -7,9 +7,11 @@
 //! vivir en el CI normal (sin display).
 //!
 //! Desde #250 el pacto se comprueba también sobre el camino real de entrada y
-//! salida (`leer_texto` + `escribir_texto`, los dos por GIO), que es por donde
-//! pasa de verdad el documento. GIO no necesita display, así que sigue siendo
-//! un test del CI normal.
+//! salida (`leer_texto_async` + `escribir_texto_async`, los dos por GIO), que
+//! es por donde pasa de verdad el documento: no hay una copia síncrona que
+//! probar en su lugar, y por tanto no puede divergir de lo que hace la
+//! aplicación. GIO no necesita display, así que sigue siendo un test del CI
+//! normal; el bucle principal que requiere lo monta `guardado::prueba`.
 
 // Al incluir el módulo vía #[path] solo se ejercita una parte de su API; el
 // resto aparecería como código muerto aunque la app sí lo use (mismo criterio
@@ -19,7 +21,8 @@
 #[path = "../src/guardado.rs"]
 mod guardado;
 
-use guardado::{bytes_a_escribir, escribir_texto, leer_texto};
+use guardado::prueba::esperar;
+use guardado::{bytes_a_escribir, escribir_texto_async, leer_texto_async};
 use std::path::{Path, PathBuf};
 
 /// Directorio `src/testdata` resuelto desde el manifiesto (independiente del
@@ -118,8 +121,11 @@ fn el_camino_real_de_lectura_y_escritura_conserva_los_bytes() {
         let destino = dir.join(format!("destino-{nombre}"));
         std::fs::write(&origen, original).expect("preparar el fichero de origen");
 
-        let texto = leer_texto(&gio::File::for_path(&origen)).expect("Scribe lo abre");
-        escribir_texto(&gio::File::for_path(&destino), &texto).expect("Scribe lo guarda");
+        let texto = esperar(|fin| leer_texto_async(&gio::File::for_path(&origen), None, fin))
+            .map_err(|e| e.mensaje)
+            .expect("Scribe lo abre");
+        esperar(|fin| escribir_texto_async(&gio::File::for_path(&destino), &texto, None, fin))
+            .expect("Scribe lo guarda");
 
         let escritos = std::fs::read(&destino).expect("leer el resultado");
         assert_eq!(
@@ -139,12 +145,17 @@ fn guardar_sobre_un_fichero_existente_lo_sustituye_entero() {
     std::fs::create_dir_all(&dir).expect("directorio temporal");
     let fichero = dir.join("nota.md");
 
-    escribir_texto(
-        &gio::File::for_path(&fichero),
-        "# titulo largo\n\nmucho cuerpo aqui\n",
-    )
+    esperar(|fin| {
+        escribir_texto_async(
+            &gio::File::for_path(&fichero),
+            "# titulo largo\n\nmucho cuerpo aqui\n",
+            None,
+            fin,
+        )
+    })
     .expect("primer guardado");
-    escribir_texto(&gio::File::for_path(&fichero), "corto\n").expect("segundo guardado");
+    esperar(|fin| escribir_texto_async(&gio::File::for_path(&fichero), "corto\n", None, fin))
+        .expect("segundo guardado");
 
     assert_eq!(std::fs::read(&fichero).expect("leer"), b"corto\n");
     // Y no deja un fichero de respaldo al lado del documento.

@@ -1,4 +1,4 @@
-use crate::guardado::escribir_texto;
+use crate::guardado::escribir_texto_async;
 use gettextrs::gettext;
 // `path()` y `uri()` llegan por el trait `FileExt` de gio, no por el de gtk4.
 use gio::prelude::*;
@@ -60,7 +60,11 @@ impl FileManager {
         Self
     }
 
-    pub fn open<F: Fn(OpenOutcome) + 'static>(&self, parent: &impl IsA<gtk4::Window>, callback: F) {
+    pub fn open<F: FnOnce(OpenOutcome) + 'static>(
+        &self,
+        parent: &impl IsA<gtk4::Window>,
+        callback: F,
+    ) {
         let dialog = gtk4::FileDialog::builder()
             .title(gettext("Open Document"))
             .build();
@@ -76,17 +80,21 @@ impl FileManager {
         dialog.set_filters(Some(&filters));
 
         dialog.open(Some(parent), gio::Cancellable::NONE, move |result| {
-            let outcome = match result {
-                // Se lee por GIO, así que vale igual para un fichero local
-                // y para uno servido por gvfs (#250).
-                Ok(file) => match crate::guardado::leer_texto(&file) {
-                    Ok(content) => OpenOutcome::Ok((file, content)),
-                    Err(e) => OpenOutcome::Error(e),
-                },
-                Err(e) if is_cancelled(&e) => OpenOutcome::Cancelled,
-                Err(e) => OpenOutcome::Error(e.to_string()),
-            };
-            callback(outcome);
+            match result {
+                // Se lee por GIO y sin bloquear: vale igual para un fichero
+                // local y para uno servido por gvfs, y una lectura lenta no
+                // congela la ventana (#250).
+                Ok(file) => {
+                    crate::guardado::leer_texto_async(&file.clone(), None, move |leido| {
+                        callback(match leido {
+                            Ok(content) => OpenOutcome::Ok((file, content)),
+                            Err(e) => OpenOutcome::Error(e.mensaje),
+                        });
+                    });
+                }
+                Err(e) if is_cancelled(&e) => callback(OpenOutcome::Cancelled),
+                Err(e) => callback(OpenOutcome::Error(e.to_string())),
+            }
         });
     }
 
@@ -98,10 +106,13 @@ impl FileManager {
         callback: F,
     ) {
         if let Some(file) = current {
-            match escribir_texto(file, content) {
-                Ok(()) => callback(Outcome::Ok(file.clone())),
-                Err(e) => callback(Outcome::Error(e)),
-            }
+            let file = file.clone();
+            escribir_texto_async(&file.clone(), content, None, move |escrito| {
+                callback(match escrito {
+                    Ok(()) => Outcome::Ok(file),
+                    Err(e) => Outcome::Error(e),
+                });
+            });
             return;
         }
 
@@ -118,20 +129,23 @@ impl FileManager {
         dialog.set_filters(Some(&filters));
 
         let content = content.to_string();
-        dialog.save(Some(parent), gio::Cancellable::NONE, move |result| {
-            let outcome = match result {
+        dialog.save(
+            Some(parent),
+            gio::Cancellable::NONE,
+            move |result| match result {
                 Ok(file) => {
                     let file = with_md_suffix(file);
-                    match escribir_texto(&file, &content) {
-                        Ok(()) => Outcome::Ok(file),
-                        Err(e) => Outcome::Error(e),
-                    }
+                    escribir_texto_async(&file.clone(), &content, None, move |escrito| {
+                        callback(match escrito {
+                            Ok(()) => Outcome::Ok(file),
+                            Err(e) => Outcome::Error(e),
+                        });
+                    });
                 }
-                Err(e) if is_cancelled(&e) => Outcome::Cancelled,
-                Err(e) => Outcome::Error(e.to_string()),
-            };
-            callback(outcome);
-        });
+                Err(e) if is_cancelled(&e) => callback(Outcome::Cancelled),
+                Err(e) => callback(Outcome::Error(e.to_string())),
+            },
+        );
     }
 }
 
