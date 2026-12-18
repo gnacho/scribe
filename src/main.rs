@@ -16,6 +16,7 @@ mod export_pdf;
 mod export_themes;
 mod file_manager;
 mod guardado;
+mod identidad;
 mod markdown_render;
 mod markdown_view;
 mod preferences;
@@ -176,9 +177,10 @@ fn main() -> glib::ExitCode {
         // hay ninguna, se crea una.
         let win = active_or_new_window(app);
         for file in files {
-            if let Some(path) = file.path() {
-                win.open_path(&path);
-            }
+            // GIO puede entregar un fichero sin ruta local (un disco de red
+            // montado por gvfs). Antes se descartaba en silencio y la ventana
+            // se abría vacía sin decir nada (#250).
+            win.open_file(file);
         }
         win.present();
     });

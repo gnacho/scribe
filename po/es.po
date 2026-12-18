@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 21:10+0100\n"
+"POT-Creation-Date: 2026-12-18 12:11+0100\n"
 "PO-Revision-Date: 2026-09-19 19:58+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -17,303 +17,308 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/main.rs:293
+#: src/main.rs:295
 msgid "Recover unsaved documents?"
 msgstr "¿Recuperar los documentos sin guardar?"
 
-#: src/main.rs:296
+#: src/main.rs:298
 msgid "_Recover All"
 msgstr "_Recuperar todo"
 
-#: src/main.rs:297
+#: src/main.rs:299
 msgid "_Discard All"
 msgstr "_Descartar todo"
 
-#: src/main.rs:298
+#: src/main.rs:300
 msgid "Decide Later"
 msgstr "Decidir más tarde"
 
-#: src/window.rs:322 src/window.rs:810 src/window.rs:1291 src/window.rs:1564
+#: src/window.rs:328 src/window.rs:816 src/window.rs:1297 src/window.rs:1570
 msgid "Untitled"
 msgstr "Sin título"
 
-#: src/window.rs:373
+#: src/window.rs:379
 msgid "Draft"
 msgstr "Borrador"
 
-#: src/window.rs:377
+#: src/window.rs:383
 msgid "Unsaved draft"
 msgstr "Borrador sin guardar"
 
-#: src/window.rs:467 src/window.rs:2368
+#: src/window.rs:473 src/window.rs:2374
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "¿Guardar los cambios en «{name}»?"
 
-#: src/window.rs:469 src/window.rs:2370
+#: src/window.rs:475 src/window.rs:2376
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Si cierras sin guardar, perderás lo que hayas escrito."
 
-#: src/window.rs:472 src/window.rs:1091 src/window.rs:2373
+#: src/window.rs:478 src/window.rs:1097 src/window.rs:2379
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: src/window.rs:473 src/window.rs:2374
+#: src/window.rs:479 src/window.rs:2380
 msgid "_Discard"
 msgstr "_Descartar"
 
-#: src/window.rs:474 src/window.rs:857 src/window.rs:2375
+#: src/window.rs:480 src/window.rs:863 src/window.rs:2381
 msgid "_Save"
 msgstr "_Guardar"
 
-#: src/window.rs:503 src/window.rs:537 src/window.rs:2405 src/window.rs:2433
+#: src/window.rs:509 src/window.rs:543 src/window.rs:2411 src/window.rs:2439
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "No se pudo guardar: {e}"
 
-#: src/window.rs:585
+#: src/window.rs:591
 msgid "Documents"
 msgstr "Documentos"
 
-#: src/window.rs:591
+#: src/window.rs:597
 msgid "Filter recents…"
 msgstr "Filtrar recientes…"
 
-#: src/window.rs:620
+#: src/window.rs:626
 msgid "Recents"
 msgstr "Recientes"
 
-#: src/window.rs:622
+#: src/window.rs:628
 msgid "Contents"
 msgstr "Contenido"
 
-#: src/window.rs:680
+#: src/window.rs:686
 msgid "Search"
 msgstr "Buscar"
 
-#: src/window.rs:687
+#: src/window.rs:693
 msgid "Match Case"
 msgstr "Distinguir mayúsculas y minúsculas"
 
-#: src/window.rs:691
+#: src/window.rs:697
 msgid "Regular Expression"
 msgstr "Expresión regular"
 
-#: src/window.rs:698 src/shortcuts.ui:114
+#: src/window.rs:704 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr "Buscar anterior"
 
-#: src/window.rs:703 src/shortcuts.ui:108
+#: src/window.rs:709 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr "Buscar siguiente"
 
-#: src/window.rs:710
+#: src/window.rs:716
 msgid "Search & Replace"
 msgstr "Buscar y reemplazar"
 
-#: src/window.rs:724 src/shortcuts.ui:102
+#: src/window.rs:730 src/shortcuts.ui:102
 msgid "Replace"
 msgstr "Reemplazar"
 
-#: src/window.rs:728
+#: src/window.rs:734
 msgid "_Replace"
 msgstr "_Reemplazar"
 
-#: src/window.rs:732
+#: src/window.rs:738
 msgid "Replace _All"
 msgstr "Reemplazar _todo"
 
-#: src/window.rs:787 src/window.rs:1166
+#: src/window.rs:793 src/window.rs:1172
 msgid "No recent documents"
 msgstr "Sin documentos recientes"
 
-#: src/window.rs:802
+#: src/window.rs:808
 msgid "_Open"
 msgstr "_Abrir"
 
-#: src/window.rs:804
+#: src/window.rs:810
 msgid "Open a document (Ctrl+O)"
 msgstr "Abrir un documento (Ctrl+O)"
 
-#: src/window.rs:818
+#: src/window.rs:824
 msgid "New Tab (Ctrl+N)"
 msgstr "Nueva pestaña (Ctrl+N)"
 
-#: src/window.rs:826
+#: src/window.rs:832
 msgid "Main menu"
 msgstr "Menú principal"
 
-#: src/window.rs:834
+#: src/window.rs:840
 msgid "Find in the document (Ctrl+F)"
 msgstr "Buscar en el documento (Ctrl+F)"
 
-#: src/window.rs:848
+#: src/window.rs:854
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr "Modo máquina de escribir (Ctrl+Mayús+T)"
 
-#: src/window.rs:858
+#: src/window.rs:864
 msgid "Save _As…"
 msgstr "Guardar _como…"
 
-#: src/window.rs:859
+#: src/window.rs:865
 msgid "Export to _PDF…"
 msgstr "Exportar a _PDF…"
 
-#: src/window.rs:860
+#: src/window.rs:866
 msgid "Print Pre_view…"
 msgstr "Vista pre_via de impresión…"
 
-#: src/window.rs:864 src/shortcuts.ui:160
+#: src/window.rs:870 src/shortcuts.ui:160
 msgid "Sidebar"
 msgstr "Barra lateral"
 
-#: src/window.rs:865 src/shortcuts.ui:172
+#: src/window.rs:871 src/shortcuts.ui:172
 msgid "Focus Mode"
 msgstr "Modo foco"
 
-#: src/window.rs:867 src/shortcuts.ui:178
+#: src/window.rs:873 src/shortcuts.ui:178
 msgid "Typewriter Mode"
 msgstr "Máquina de escribir"
 
-#: src/window.rs:873
+#: src/window.rs:879
 msgid "_Preferences"
 msgstr "_Preferencias"
 
-#: src/window.rs:875
+#: src/window.rs:881
 msgid "_Keyboard Shortcuts"
 msgstr "_Atajos de teclado"
 
-#: src/window.rs:878
+#: src/window.rs:884
 msgid "_About Scribe"
 msgstr "_Acerca de Scribe"
 
-#: src/window.rs:952
+#: src/window.rs:958
 #, rust-format
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
 
-#: src/window.rs:1027 src/window.rs:1071 src/window.rs:1108
+#: src/window.rs:1033 src/window.rs:1077 src/window.rs:1114
 #, rust-format
 msgid "Could not reload: {e}"
 msgstr "No se pudo recargar: {e}"
 
-#: src/window.rs:1034 src/window.rs:1064
+#: src/window.rs:1040 src/window.rs:1070
 msgid "File deleted on disk; save to recreate it"
 msgstr "El fichero se borró en disco; guárdalo para recrearlo"
 
-#: src/window.rs:1056
+#: src/window.rs:1062
 msgid "This document is not linked to a file"
 msgstr "Este documento no está asociado a un fichero"
 
-#: src/window.rs:1086
+#: src/window.rs:1092
 #, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr "¿Recargar «{name}» y descartar los cambios?"
 
-#: src/window.rs:1088
+#: src/window.rs:1094
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr "El fichero cambió en disco. Recargar descarta tus cambios sin guardar."
 
-#: src/window.rs:1092
+#: src/window.rs:1098
 msgid "_Reload"
 msgstr "_Recargar"
 
-#: src/window.rs:1147
+#: src/window.rs:1153
 msgid "Not found"
 msgstr "No encontrado"
 
-#: src/window.rs:1168
+#: src/window.rs:1174
 msgid "No results"
 msgstr "Ningún resultado"
 
-#: src/window.rs:1474
+#: src/window.rs:1480
 #, rust-format
 msgid "Could not open: {e}"
 msgstr "No se pudo abrir: {e}"
 
-#: src/window.rs:1744
+#: src/window.rs:1750
 msgid "Code fences closed"
 msgstr "Vallas de código cerradas"
 
-#: src/window.rs:1746
+#: src/window.rs:1752
 msgid "No unclosed fences"
 msgstr "No hay vallas abiertas"
 
-#: src/window.rs:1928
+#: src/window.rs:1934
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr "El fichero abierto es de solo lectura. Elige dónde guardar una copia."
 
-#: src/window.rs:1979
+#: src/window.rs:1985
 msgid "That file is already open in another tab"
 msgstr "Ese fichero ya está abierto en otra pestaña"
 
-#: src/window.rs:2113
+#: src/window.rs:2119
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr "{n} coincidencias reemplazadas"
 
-#: src/window.rs:2524
+#: src/window.rs:2530
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "No se pudo autoguardar: {e}"
 
-#: src/editor.rs:1712 src/editor.rs:1717 src/editor.rs:1722
+#: src/window.rs:2657 src/file_manager.rs:19
+msgid "That location is not supported yet. Choose a folder on this computer."
+msgstr ""
+"Esa ubicación todavía no se admite. Elige una carpeta de este equipo."
+
+#: src/editor.rs:1762 src/editor.rs:1767 src/editor.rs:1772
 msgid "Could not save the image"
 msgstr "No se pudo guardar la imagen"
 
-#: src/editor.rs:1762
+#: src/editor.rs:1812
 msgid "Save the document before pasting images"
 msgstr "Guarda el documento antes de pegar imágenes"
 
-#: src/editor.rs:1782 src/editor.rs:1799 src/editor.rs:1838
+#: src/editor.rs:1832 src/editor.rs:1849 src/editor.rs:1888
 msgid "Save the document before dropping images"
 msgstr "Guarda el documento antes de soltar imágenes"
 
-#: src/editor.rs:2357
+#: src/editor.rs:2407
 msgid "Small"
 msgstr "Pequeña"
 
-#: src/editor.rs:2358
+#: src/editor.rs:2408
 msgid "Medium"
 msgstr "Mediana"
 
-#: src/editor.rs:2359
+#: src/editor.rs:2409
 msgid "Large"
 msgstr "Grande"
 
-#: src/editor.rs:2369
+#: src/editor.rs:2419
 msgid "Original size"
 msgstr "Tamaño original"
 
-#: src/editor.rs:2375
+#: src/editor.rs:2425
 msgid "Image size"
 msgstr "Tamaño de la imagen"
 
-#: src/editor.rs:2379
+#: src/editor.rs:2429
 msgid "Align left"
 msgstr "Alinear a la izquierda"
 
-#: src/editor.rs:2380
+#: src/editor.rs:2430
 msgid "Align centre"
 msgstr "Alinear al centro"
 
-#: src/editor.rs:2381
+#: src/editor.rs:2431
 msgid "Align right"
 msgstr "Alinear a la derecha"
 
-#: src/editor.rs:2390
+#: src/editor.rs:2440
 msgid "Alignment"
 msgstr "Alineación"
 
-#: src/editor.rs:2418
+#: src/editor.rs:2468
 msgid "Ignore word"
 msgstr "Ignorar palabra"
 
-#: src/editor.rs:2425
+#: src/editor.rs:2475
 msgid "Add to dictionary"
 msgstr "Aniadir al diccionario"
 
-#: src/editor.rs:2452
+#: src/editor.rs:2502
 #, rust-format
 msgid "Ctrl+click to open {url}"
 msgstr "Ctrl+clic para abrir {url}"
@@ -641,7 +646,7 @@ msgstr "Vertical"
 msgid "Landscape"
 msgstr "Horizontal"
 
-#: src/preferences.rs:538 src/export_pdf.rs:2064
+#: src/preferences.rs:538 src/export_pdf.rs:2172
 msgid "Table of contents"
 msgstr "Índice"
 
@@ -705,15 +710,15 @@ msgstr "Hojas de estilo CSS"
 msgid "Choose a stylesheet"
 msgstr "Elige una hoja de estilo"
 
-#: src/file_manager.rs:52
+#: src/file_manager.rs:69
 msgid "Open Document"
 msgstr "Abrir documento"
 
-#: src/file_manager.rs:59
+#: src/file_manager.rs:76
 msgid "Markdown Documents"
 msgstr "Documentos Markdown"
 
-#: src/file_manager.rs:97
+#: src/file_manager.rs:115
 msgid "Save Document"
 msgstr "Guardar documento"
 

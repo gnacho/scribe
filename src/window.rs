@@ -289,6 +289,9 @@ pub struct ScribeWindow {
     /// Superficie del test de la barra de pestañas (issue #26).
     #[allow(dead_code)]
     tab_bar: adw::TabBar,
+    /// Avisa al usuario desde fuera de la ventana. Lo necesita `open_file`
+    /// para no descartar en silencio una ubicación que no se sabe abrir.
+    notify: Rc<dyn Fn(&str)>,
 }
 
 impl ScribeWindow {
@@ -309,10 +312,13 @@ fn shorten_home(path: &Path) -> String {
     s
 }
 
-/// Ruta canónica para deduplicar aperturas (R5/D6); si no se puede
-/// canonicalizar (aún no existe) se usa la ruta tal cual.
-fn canonical(path: &Path) -> PathBuf {
-    std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+/// Clave con la que se deduplican las aperturas (R5/D6).
+///
+/// Delega en `identidad`, que es la fuente única desde #250: así la regla de
+/// «una pestaña por fichero» seguirá valiendo cuando el documento viva en una
+/// ubicación sin ruta local y no se pueda canonicalizar.
+fn canonical(path: &Path) -> String {
+    crate::identidad::identidad_local(path)
 }
 
 fn file_name_of(path: &Path) -> String {
@@ -2631,11 +2637,26 @@ impl ScribeWindow {
             documents,
             tab_view,
             tab_bar,
+            notify: toast.clone(),
         }
     }
 
     pub fn open_path(&self, path: &Path) {
         (self.load_file)(path);
+    }
+
+    /// Abre lo que entrega GIO, que no siempre es un fichero local.
+    ///
+    /// «Abrir con» desde el gestor de archivos sobre un disco de red daba un
+    /// `gio::File` sin ruta y se descartaba con un `if let`: la ventana se
+    /// abría vacía y nadie explicaba por qué (#250).
+    pub fn open_file(&self, file: &gio::File) {
+        match file.path() {
+            Some(path) => (self.load_file)(&path),
+            None => (self.notify)(&gettext(
+                "That location is not supported yet. Choose a folder on this computer.",
+            )),
+        }
     }
 
     pub fn open_path_at(&self, path: &Path, line: u32, column: u32) {

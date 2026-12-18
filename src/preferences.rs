@@ -712,6 +712,13 @@ fn export_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
                     }
                 };
                 let Some(ruta) = fichero.path() else {
+                    // La hoja se lee con `std::fs`, así que una ubicación sin
+                    // ruta local no vale. Antes se descartaba sin avisar y la
+                    // elección del usuario no tenía ningún efecto (#250).
+                    eprintln!(
+                        "La hoja de estilo tiene que estar en este equipo: {}",
+                        fichero.uri()
+                    );
                     return;
                 };
                 settings.set_export_css_path(Some(&ruta));
