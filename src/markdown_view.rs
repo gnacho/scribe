@@ -1528,10 +1528,16 @@ mod imp {
         );
     }
 
-    /// ¿Es una URL http(s)? Las locales se leen del disco; las remotas, de la
-    /// caché de descargas.
+    /// ¿Hay que traer esta imagen en vez de leerla del disco?
+    ///
+    /// Lo que decide es si el destino es un URI, no si es `http`. Desde la
+    /// fase 6 de #250 un documento puede vivir en un disco de red, y sus
+    /// imágenes relativas se resuelven a `smb://…` o `sftp://…`: esas se
+    /// piden por GIO y se guardan en la misma caché de disco que las de la
+    /// web, con el mismo límite de tamaño y en el mismo hilo aparte, así que
+    /// un servidor lento no congela la ventana.
     pub(super) fn is_remote(dest: &str) -> bool {
-        dest.starts_with("http://") || dest.starts_with("https://")
+        crate::editor::tiene_esquema(dest)
     }
 
     /// Directorio de la caché en disco de las imágenes descargadas.
@@ -2071,7 +2077,16 @@ pub(crate) mod tests {
         assert!(imp::is_remote("https://example.com/a.png"));
         assert!(imp::is_remote("http://example.com/a.png"));
         assert!(!imp::is_remote("/tmp/a.png"));
-        assert!(!imp::is_remote("ftp://example.com/a.png"));
+        assert!(!imp::is_remote("images/a.png"));
+
+        // Cambio deliberado de la fase 6 de #250: cuenta cualquier esquema,
+        // no solo http. Un documento en un disco de red resuelve sus imágenes
+        // relativas a `smb://…`, y quien las trae es GIO, que también sabe de
+        // `ftp://` o `sftp://`. Antes solo se traían las de la web y las
+        // demás se quedaban en marcador de posición.
+        assert!(imp::is_remote("smb://nas/docs/a.png"));
+        assert!(imp::is_remote("sftp://host/a.png"));
+        assert!(imp::is_remote("ftp://example.com/a.png"));
     }
 
     /// E2E de la cadena de descarga remota: pide una imagen real, comprueba

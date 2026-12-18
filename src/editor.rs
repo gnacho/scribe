@@ -153,7 +153,7 @@ struct DecoracionCtx {
     buffer: glib::WeakRef<gtksourceview5::Buffer>,
     decoration: Rc<Cell<Decoration>>,
     generation: Rc<Cell<u64>>,
-    base_dir: Rc<RefCell<Option<PathBuf>>>,
+    base_dir: Rc<RefCell<Option<gio::File>>>,
     unclosed_fences: Rc<RefCell<Vec<UnclosedFence>>>,
     ortografia: Rc<Ortografia>,
     /// Arranque sin salto: el primer ancho valido arma `por_revelar` y la
@@ -175,7 +175,7 @@ pub struct Editor {
     typewriter: Rc<Cell<bool>>,
     /// Directorio del documento abierto, contra el que se resuelven las
     /// rutas relativas de las imágenes. `None` = no resolver (placeholder).
-    base_dir: Rc<RefCell<Option<PathBuf>>>,
+    base_dir: Rc<RefCell<Option<gio::File>>>,
     /// Vallas de código abiertas detectadas en el último `decorate`. La barra
     /// de estado de la ventana las consulta para avisar al usuario.
     unclosed_fences: Rc<RefCell<Vec<UnclosedFence>>>,
@@ -700,16 +700,46 @@ fn abrir_en_navegador(widget: &impl IsA<gtk4::Widget>, url: &str) {
     );
 }
 
-/// Las URLs y las rutas absolutas se devuelven tal cual; sin directorio base,
+/// ¿Es este destino un URI con esquema, y no una ruta?
+///
+/// Vale cualquier esquema, no solo `http`: desde #250 un documento puede
+/// vivir en un disco de red, y entonces sus imágenes relativas se resuelven a
+/// `smb://…` o `sftp://…`.
+pub(crate) fn tiene_esquema(dest: &str) -> bool {
+    let Some(corte) = dest.find("://") else {
+        return false;
+    };
+    let esquema = &dest[..corte];
+    !esquema.is_empty()
+        && esquema.starts_with(|c: char| c.is_ascii_alphabetic())
+        && esquema
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+}
+
+/// Resuelve el destino de una imagen a algo que se pueda cargar.
+///
+/// Los URI y las rutas absolutas se devuelven tal cual; sin directorio base,
 /// la relativa se devuelve sin resolver (el widget pintará el placeholder).
 /// `~` no se expande.
-fn resolve_image_dest(dest: &str, base_dir: &Option<PathBuf>) -> String {
-    let is_url = dest.starts_with("http://") || dest.starts_with("https://");
-    if is_url || std::path::Path::new(dest).is_absolute() {
+///
+/// El directorio base es un `gio::File` y no una ruta porque el documento
+/// puede no vivir en el disco local (#250). Para uno que sí, se sigue
+/// devolviendo una ruta: es lo que espera el cargador de texturas y lo que
+/// menos trabajo cuesta leer. Para el resto se devuelve el URI resuelto, que
+/// el cargador sabe pedir por GIO.
+fn resolve_image_dest(dest: &str, base_dir: &Option<gio::File>) -> String {
+    if tiene_esquema(dest) || std::path::Path::new(dest).is_absolute() {
         return dest.to_string();
     }
     match base_dir {
-        Some(dir) => dir.join(dest).to_string_lossy().into_owned(),
+        Some(dir) => {
+            let destino = dir.resolve_relative_path(dest);
+            match destino.path() {
+                Some(p) if destino.is_native() => p.to_string_lossy().into_owned(),
+                _ => destino.uri().to_string(),
+            }
+        }
         None => dest.to_string(),
     }
 }
@@ -1747,15 +1777,26 @@ fn insertar_enlace_imagen(
 fn guardar_e_insertar_imagen(
     buffer: &gtksourceview5::Buffer,
     view: &MarkdownView,
-    base_dir: &Rc<RefCell<Option<PathBuf>>>,
+    base_dir: &Rc<RefCell<Option<gio::File>>>,
     on_toast: &ToastCallback,
     bytes: &[u8],
     tallo: &str,
     aviso_sin_fichero: &str,
     objetivo: Option<gtk4::TextIter>,
 ) -> bool {
-    let Some(dir) = base_dir.borrow().clone() else {
+    let base = base_dir.borrow().clone();
+    let Some(base) = base else {
         emit_toast(on_toast, aviso_sin_fichero);
+        return false;
+    };
+    // Guardar la imagen sigue siendo cosa de `std::fs`, así que por ahora
+    // solo se puede sobre un documento del disco local. Se dice con claridad
+    // en vez de pedir que se guarde un documento que ya está guardado.
+    let Some(dir) = base.path().filter(|_| base.is_native()) else {
+        emit_toast(
+            on_toast,
+            &gettext("Images can only be added to documents stored on this computer"),
+        );
         return false;
     };
     let Ok(png) = bytes_a_png(bytes) else {
@@ -1785,7 +1826,7 @@ fn guardar_e_insertar_imagen(
 fn pegar_desde_portapapeles(
     buffer: &gtksourceview5::Buffer,
     view: &MarkdownView,
-    base_dir: &Rc<RefCell<Option<PathBuf>>>,
+    base_dir: &Rc<RefCell<Option<gio::File>>>,
     on_toast: &ToastCallback,
 ) {
     let Some(display) = gdk4::Display::default() else {
@@ -1820,16 +1861,28 @@ fn pegar_desde_portapapeles(
 fn soltar_sobre_editor(
     view: &MarkdownView,
     buffer: &gtksourceview5::Buffer,
-    base_dir: &Rc<RefCell<Option<PathBuf>>>,
+    base_dir: &Rc<RefCell<Option<gio::File>>>,
     on_toast: &ToastCallback,
     value: &glib::Value,
     x: f64,
     y: f64,
 ) -> bool {
-    let Some(dir) = base_dir.borrow().clone() else {
+    let base = base_dir.borrow().clone();
+    let Some(base) = base else {
         emit_toast(
             on_toast,
             &gettext("Save the document before dropping images"),
+        );
+        return false;
+    };
+    // Soltar ficheros copia o enlaza con `std::fs`, así que de momento pide
+    // un documento del disco local. El aviso lo da
+    // `guardar_e_insertar_imagen` para los dos casos; aquí hace falta la
+    // carpeta para comparar rutas.
+    let Some(dir) = base.path().filter(|_| base.is_native()) else {
+        emit_toast(
+            on_toast,
+            &gettext("Images can only be added to documents stored on this computer"),
         );
         return false;
     };
@@ -2823,7 +2876,7 @@ impl Editor {
     /// Directorio del documento, contra el que se resuelven las rutas
     /// relativas de las imágenes. `None` = documento sin fichero: no se
     /// resuelven y se pinta el placeholder. Programa una redecoración.
-    pub fn set_base_dir(&self, dir: Option<PathBuf>) {
+    pub fn set_base_dir(&self, dir: Option<gio::File>) {
         *self.base_dir.borrow_mut() = dir;
         self.refresh();
     }
@@ -3244,6 +3297,49 @@ mod tests {
 
     /// El nombre de imagen evita colisiones añadiendo `-2`, `-3`… si el
     /// fichero ya existe.
+    #[test]
+    fn una_imagen_relativa_se_resuelve_contra_la_carpeta_del_documento() {
+        // Documento local: se resuelve a una ruta, que es lo que lee el
+        // cargador de texturas sin dar un rodeo.
+        let local = Some(gio::File::for_path("/home/ana/notas"));
+        assert_eq!(
+            resolve_image_dest("images/plano.png", &local),
+            "/home/ana/notas/images/plano.png"
+        );
+
+        // Documento en un disco de red: se resuelve al URI, que el cargador
+        // sabe pedir por GIO (#250 fase 6). Antes esto se quedaba sin
+        // resolver y la imagen salía como marcador de posición.
+        let remoto = Some(gio::File::for_uri("smb://nas/docs/notas"));
+        assert_eq!(
+            resolve_image_dest("images/plano.png", &remoto),
+            "smb://nas/docs/notas/images/plano.png"
+        );
+
+        // Lo que ya es absoluto o URI no se toca, y sin carpeta base tampoco.
+        assert_eq!(resolve_image_dest("/tmp/x.png", &remoto), "/tmp/x.png");
+        assert_eq!(
+            resolve_image_dest("https://ejemplo.org/x.png", &remoto),
+            "https://ejemplo.org/x.png"
+        );
+        assert_eq!(resolve_image_dest("x.png", &None), "x.png");
+    }
+
+    #[test]
+    fn solo_se_toma_por_uri_lo_que_lleva_un_esquema_de_verdad() {
+        assert!(tiene_esquema("smb://nas/x.png"));
+        assert!(tiene_esquema("https://ejemplo.org/x.png"));
+        assert!(tiene_esquema("google-drive://cuenta/x.png"));
+        // Rutas normales, aunque lleven dos puntos o parezcan un URI.
+        assert!(!tiene_esquema("images/plano.png"));
+        assert!(!tiene_esquema("/home/ana/x.png"));
+        // Esquema vacío: no es un URI.
+        assert!(!tiene_esquema("://nas/x.png"));
+        // Un esquema no puede llevar espacios ni empezar por un dígito.
+        assert!(!tiene_esquema("captura 10:30://rara.png"));
+        assert!(!tiene_esquema("2fotos://x.png"));
+    }
+
     #[test]
     fn nombre_disponible_imagen_evita_colisiones() {
         let dir = std::env::temp_dir().join(format!("scribe-nombre-{}", std::process::id()));

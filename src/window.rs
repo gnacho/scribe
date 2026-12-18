@@ -3,7 +3,7 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use std::cell::{Cell, RefCell};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -394,13 +394,13 @@ fn nombre_de(file: &gio::File) -> String {
         .unwrap_or_else(|| gettext("Untitled"))
 }
 
-/// Directorio base para resolver las imágenes relativas del documento.
+/// Directorio contra el que se resuelven las imágenes relativas del documento.
 ///
-/// Solo existe para los documentos locales: la resolución de imágenes sigue
-/// leyendo con `std::fs`, así que un documento remoto se queda sin base y
-/// pinta el marcador de posición, igual que un borrador (fase 6 de #250).
-fn base_dir_de(file: &gio::File) -> Option<PathBuf> {
-    file.path().and_then(|p| p.parent().map(Path::to_path_buf))
+/// Es la carpeta del propio fichero, venga de donde venga: desde la fase 6 de
+/// #250 el editor resuelve y carga imágenes también cuando el documento vive
+/// en un disco de red.
+fn base_dir_de(file: &gio::File) -> Option<gio::File> {
+    file.parent()
 }
 
 /// Carpeta que se enseña bajo el nombre, en la cabecera.
@@ -1403,11 +1403,7 @@ impl ScribeWindow {
                 // relativas, y eso sigue leyendo del disco: un documento sin
                 // ruta local se queda sin base y pinta el placeholder, igual
                 // que un borrador (fase 6 de #250).
-                editor.set_base_dir(
-                    file.as_ref()
-                        .and_then(|f| f.path())
-                        .and_then(|p| p.parent().map(Path::to_path_buf)),
-                );
+                editor.set_base_dir(file.as_ref().and_then(base_dir_de));
                 // Avisos transitorios del editor (p. ej. «guarda antes de pegar
                 // imágenes») hacia el ToastOverlay de la ventana.
                 {
@@ -1589,8 +1585,7 @@ impl ScribeWindow {
                 };
                 if let Some(doc) = pristine {
                     doc.editor.set_text(&content);
-                    doc.editor
-                        .set_base_dir(file.path().and_then(|p| p.parent().map(Path::to_path_buf)));
+                    doc.editor.set_base_dir(base_dir_de(&file));
                     *doc.display_name.borrow_mut() = nombre_de(&file);
                     *doc.current_file.borrow_mut() = Some(file.clone());
                     doc.is_modified.set(false);
