@@ -22,14 +22,20 @@ type NewDocument = Rc<dyn Fn()>;
 
 /// Factoría de documentos: texto inicial y fichero asociado (si lo hay).
 /// Devuelve el documento creado, ya insertado en el TabView y seleccionado.
-type CreateDocument = Rc<dyn Fn(String, Option<PathBuf>) -> Rc<Document>>;
+type CreateDocument = Rc<dyn Fn(String, Option<gio::File>) -> Rc<Document>>;
 
 /// Un documento abierto: su editor, su estado de guardado y su pestaña.
 /// La ventana guarda `RefCell<Vec<Rc<Document>>>` y localiza cada documento
 /// por el puntero de su `page`.
 struct Document {
     editor: Rc<Editor>,
-    current_file: RefCell<Option<PathBuf>>,
+    /// Fichero del documento, o `None` si todavía no se ha guardado.
+    ///
+    /// Es un `gio::File` y no un `PathBuf` desde #250: un documento servido
+    /// por gvfs no tiene ruta local, así que la ruta deja de ser su identidad
+    /// y pasa a ser un dato derivado. Mientras la lectura y la escritura
+    /// sigan en `std::fs`, se obtiene con `ruta()`.
+    current_file: RefCell<Option<gio::File>>,
     is_modified: Cell<bool>,
     /// Segundos acumulados hacia el próximo autoguardado (D4: por documento).
     autosave_elapsed: Cell<i32>,
@@ -126,6 +132,22 @@ fn pestanas_invertidas() -> bool {
 }
 
 impl Document {
+    /// Ruta local del documento, si la tiene.
+    ///
+    /// La lectura y la escritura siguen pasando por `std::fs` hasta las fases
+    /// siguientes de #250, así que este es el puente entre el `gio::File` que
+    /// identifica al documento y el código que aún necesita un `Path`. Un
+    /// documento remoto devuelve `None`.
+    fn ruta(&self) -> Option<PathBuf> {
+        self.current_file.borrow().as_ref().and_then(|f| f.path())
+    }
+
+    /// El fichero del documento, para lo que no necesita una ruta: la
+    /// identidad, el monitor y el nombre que se enseña.
+    fn fichero(&self) -> Option<gio::File> {
+        self.current_file.borrow().clone()
+    }
+
     /// Cancela el monitor del fichero al cerrar la pestaña.
     fn cancelar_monitor(&self) {
         if let Some(monitor) = self.monitor.borrow_mut().take() {
@@ -159,7 +181,10 @@ impl Document {
         let dir = recovery::dir_recuperacion();
         let nombre = self.nombre_snapshot();
         let texto = self.editor.text();
-        let ruta = self.current_file.borrow().clone();
+        // El snapshot sigue guardando una ruta local: migrarlo a URI es la
+        // fase 4 de #250. Un documento remoto se recupera sin ruta, como un
+        // borrador, en vez de con una ruta inventada.
+        let ruta = self.ruta();
         let titulo = self.display_name.borrow().clone();
         if let Err(e) = recovery::escribir_snapshot(&dir, &nombre, &texto, ruta.as_deref(), &titulo)
         {
@@ -180,7 +205,7 @@ fn atar_monitor(doc: &Rc<Document>) {
     if let Some(previo) = doc.monitor.borrow_mut().take() {
         previo.cancel();
     }
-    let Some(path) = doc.current_file.borrow().clone() else {
+    let Some(file) = doc.fichero() else {
         return;
     };
     let doc_weak = Rc::downgrade(doc);
@@ -192,9 +217,11 @@ fn atar_monitor(doc: &Rc<Document>) {
     let pending: Rc<Cell<Option<glib::SourceId>>> = Rc::new(Cell::new(None));
     // Sistema de ficheros sin monitorización: la recarga en vivo simplemente
     // no estará disponible (degradación graciosa).
-    if let Ok(monitor) =
-        gio::File::for_path(&path).monitor_file(gio::FileMonitorFlags::NONE, gio::Cancellable::NONE)
-    {
+    // Se monitoriza el fichero del documento directamente: `monitor_file`
+    // funciona con cualquier backend de GIO, no solo con rutas locales. En
+    // gvfs puede degradar a sondeo o no estar disponible, y entonces
+    // simplemente no habrá recarga en vivo.
+    if let Ok(monitor) = file.monitor_file(gio::FileMonitorFlags::NONE, gio::Cancellable::NONE) {
         monitor.connect_changed(move |_, _, _, evento| {
             if !matches!(
                 evento,
@@ -321,6 +348,42 @@ fn canonical(path: &Path) -> String {
     crate::identidad::identidad_local(path)
 }
 
+/// Nombre que se enseña en la pestaña.
+///
+/// `basename()` funciona con cualquier backend, así que un documento remoto
+/// enseña su nombre igual que uno local.
+fn nombre_de(file: &gio::File) -> String {
+    file.basename()
+        .as_deref()
+        .map(file_name_of)
+        .unwrap_or_else(|| gettext("Untitled"))
+}
+
+/// Carpeta que se enseña bajo el nombre, en la cabecera.
+fn carpeta_de(file: &gio::File) -> String {
+    match file.path() {
+        // El portal de documentos del Flatpak sirve el fichero desde un
+        // montaje temporal: su directorio no dice dónde vive el documento y
+        // solo confunde en la cabecera (#212).
+        Some(p) if crate::guardado::ruta_de_portal(&p) => String::new(),
+        Some(p) => p.parent().map(shorten_home).unwrap_or_default(),
+        // Para un documento remoto, el URI de su carpeta es lo más
+        // informativo que hay: dice en qué servidor vive.
+        None => file
+            .parent()
+            .map(|p| p.uri().to_string())
+            .unwrap_or_default(),
+    }
+}
+
+/// Ubicación completa, para el tooltip de la pestaña.
+fn ubicacion_de(file: &gio::File) -> String {
+    match file.path() {
+        Some(p) => p.to_string_lossy().to_string(),
+        None => file.uri().to_string(),
+    }
+}
+
 fn file_name_of(path: &Path) -> String {
     path.file_name()
         .and_then(|s| s.to_str())
@@ -364,22 +427,12 @@ fn refresh_doc_tab(
 ) {
     let file = doc.current_file.borrow();
     let (name, subtitle) = match file.as_ref() {
-        Some(p) => (
-            file_name_of(p),
-            // El portal de documentos del Flatpak sirve el fichero desde un
-            // montaje temporal: su directorio no dice dónde vive el documento
-            // y solo confunde en la cabecera (#212).
-            if crate::guardado::ruta_de_portal(p) {
-                String::new()
-            } else {
-                p.parent().map(shorten_home).unwrap_or_default()
-            },
-        ),
+        Some(f) => (nombre_de(f), carpeta_de(f)),
         // Sin fichero, el borrador usa el nombre cacheado ("Untitled").
         None => (doc.display_name.borrow().clone(), gettext("Draft")),
     };
     let tooltip = match file.as_ref() {
-        Some(p) => p.to_string_lossy().to_string(),
+        Some(f) => ubicacion_de(f),
         None => gettext("Unsaved draft"),
     };
     drop(file);
@@ -490,7 +543,10 @@ fn ask_save_step(
                 ask_save_step(win, pending, file_manager, toast, on_done, on_abort.clone())
             }
             "save" => {
-                let path = doc.current_file.borrow().clone();
+                // La escritura sigue en `std::fs` hasta la fase 3 de #250, así
+                // que hace falta la ruta local. Un documento sin ella cae en
+                // «Guardar como», que es lo que ya pasaba con un borrador.
+                let path = doc.ruta();
                 match path {
                     Some(p) => match std::fs::write(&p, doc.editor.text()) {
                         Ok(()) => {
@@ -526,7 +582,7 @@ fn ask_save_step(
                             match outcome {
                                 Outcome::Ok(p) => {
                                     doc.editor.set_base_dir(p.parent().map(Path::to_path_buf));
-                                    *doc.current_file.borrow_mut() = Some(p);
+                                    *doc.current_file.borrow_mut() = Some(gio::File::for_path(&p));
                                     doc.is_modified.set(false);
                                     doc.borrar_snapshot();
                                     ask_save_step(
@@ -1018,14 +1074,17 @@ impl ScribeWindow {
             let refresh_tabs = refresh_tabs.clone();
             Rc::new(move |doc| {
                 let buffer_limpio = !doc.is_modified.get();
+                // `query_exists` vale para cualquier backend, no solo para
+                // rutas locales. Sigue siendo una llamada síncrona: quitarla
+                // del hilo de UI es la fase 5 de #250.
                 let fichero_existe = doc
                     .current_file
                     .borrow()
                     .as_ref()
-                    .is_some_and(|p| p.exists());
+                    .is_some_and(|f| f.query_exists(gio::Cancellable::NONE));
                 match decidir_recarga(buffer_limpio, true, fichero_existe) {
                     AccionRecarga::Recargar => {
-                        let Some(path) = doc.current_file.borrow().clone() else {
+                        let Some(path) = doc.ruta() else {
                             return;
                         };
                         match recargar_desde_disco(doc, &path) {
@@ -1058,11 +1117,18 @@ impl ScribeWindow {
                 let Some(doc) = active_document() else {
                     return;
                 };
-                let Some(path) = doc.current_file.borrow().clone() else {
+                let Some(file) = doc.fichero() else {
                     toast(&gettext("This document is not linked to a file"));
                     return;
                 };
-                if !path.exists() {
+                let Some(path) = file.path() else {
+                    // La lectura sigue en `std::fs` hasta la fase 2 de #250.
+                    toast(&gettext(
+                        "That location is not supported yet. Choose a folder on this computer.",
+                    ));
+                    return;
+                };
+                if !file.query_exists(gio::Cancellable::NONE) {
                     // Borrado externo: conservar el buffer, marcar sin guardar.
                     doc.is_modified.set(true);
                     doc.external_change.set(false);
@@ -1106,7 +1172,7 @@ impl ScribeWindow {
                     if response.as_str() != "reload" {
                         return;
                     }
-                    let Some(path) = doc.current_file.borrow().clone() else {
+                    let Some(path) = doc.ruta() else {
                         return;
                     };
                     match recargar_desde_disco(&doc, &path) {
@@ -1259,7 +1325,7 @@ impl ScribeWindow {
             let toast = toast.clone();
             let update_find_count = update_find_count.clone();
             let maybe_reload = maybe_reload.clone();
-            Rc::new(move |body: String, file: Option<PathBuf>| {
+            Rc::new(move |body: String, file: Option<gio::File>| {
                 // Solo puede fallar con la ventana destruyendose, cuando
                 // nadie deberia crear documentos.
                 let tab_view = tab_view.upgrade().expect("ventana viva al crear documento");
@@ -1270,8 +1336,13 @@ impl ScribeWindow {
                 }
                 // Documento sin fichero: las imágenes relativas no se
                 // resuelven y se pinta el placeholder.
+                // El directorio base solo sirve para resolver imágenes
+                // relativas, y eso sigue leyendo del disco: un documento sin
+                // ruta local se queda sin base y pinta el placeholder, igual
+                // que un borrador (fase 6 de #250).
                 editor.set_base_dir(
                     file.as_ref()
+                        .and_then(|f| f.path())
                         .and_then(|p| p.parent().map(Path::to_path_buf)),
                 );
                 // Avisos transitorios del editor (p. ej. «guarda antes de pegar
@@ -1293,7 +1364,7 @@ impl ScribeWindow {
 
                 let page = tab_view.append(&editor.widget);
                 let display_name = match &file {
-                    Some(p) => file_name_of(p),
+                    Some(f) => nombre_de(f),
                     None => gettext("Untitled"),
                 };
                 let doc = Rc::new(Document {
@@ -1431,7 +1502,7 @@ impl ScribeWindow {
                         d.current_file
                             .borrow()
                             .as_ref()
-                            .is_some_and(|p| canonical(p) == canon)
+                            .is_some_and(|f| crate::identidad::identidad(f) == canon)
                     })
                     .cloned();
                 if let Some(existing) = existing {
@@ -1457,14 +1528,14 @@ impl ScribeWindow {
                     doc.editor.set_text(&content);
                     doc.editor
                         .set_base_dir(path.parent().map(Path::to_path_buf));
-                    *doc.current_file.borrow_mut() = Some(path.clone());
+                    *doc.current_file.borrow_mut() = Some(gio::File::for_path(&path));
                     doc.is_modified.set(false);
                     doc.external_change.set(false);
                     *doc.display_name.borrow_mut() = file_name_of(&path);
                     atar_monitor(&doc);
                     tab_view.set_selected_page(&doc.page);
                 } else {
-                    create_document(content, Some(path.clone()));
+                    create_document(content, Some(gio::File::for_path(&path)));
                 }
                 settings.push_recent_file(&path.to_string_lossy());
                 refresh_recents("");
@@ -1563,7 +1634,7 @@ impl ScribeWindow {
                         ruta.as_ref()
                             .and_then(|p| p.parent().map(Path::to_path_buf)),
                     );
-                    *doc.current_file.borrow_mut() = ruta.clone();
+                    *doc.current_file.borrow_mut() = ruta.as_deref().map(gio::File::for_path);
                     doc.is_modified.set(true);
                     *doc.display_name.borrow_mut() = match &ruta {
                         Some(p) => file_name_of(p),
@@ -1572,7 +1643,9 @@ impl ScribeWindow {
                     atar_monitor(&doc);
                     tab_view.set_selected_page(&doc.page);
                 } else {
-                    let doc = create_document(texto, ruta);
+                    // El snapshot guarda una ruta local; migrarlo a URI es la
+                    // fase 4 de #250.
+                    let doc = create_document(texto, ruta.as_deref().map(gio::File::for_path));
                     doc.is_modified.set(true);
                 }
                 refresh_tabs();
@@ -1923,7 +1996,9 @@ impl ScribeWindow {
                 let mut path = if force_dialog {
                     None
                 } else {
-                    doc.current_file.borrow().clone()
+                    // La escritura sigue en `std::fs` hasta la fase 3 de
+                    // #250: sin ruta local, «Guardar» abre «Guardar como».
+                    doc.ruta()
                 };
                 // Un documento que presta el portal del Flatpak puede estar
                 // exportado de solo lectura: si no se puede escribir, «Guardar»
@@ -1966,12 +2041,9 @@ impl ScribeWindow {
                                     .iter()
                                     .find(|d| {
                                         !Rc::ptr_eq(d, &doc)
-                                            && d.current_file
-                                                .borrow()
-                                                .as_ref()
-                                                .map(|q| canonical(q))
-                                                .as_ref()
-                                                == Some(&canon_new)
+                                            && d.current_file.borrow().as_ref().is_some_and(|f| {
+                                                crate::identidad::identidad(f) == canon_new
+                                            })
                                     })
                                     .cloned();
                                 if let Some(otro) = otro {
@@ -1989,7 +2061,7 @@ impl ScribeWindow {
                             // Tras «guardar como» el directorio base de las
                             // imágenes puede haber cambiado.
                             doc.editor.set_base_dir(p.parent().map(Path::to_path_buf));
-                            *doc.current_file.borrow_mut() = Some(p.clone());
+                            *doc.current_file.borrow_mut() = Some(gio::File::for_path(&p));
                             doc.is_modified.set(false);
                             doc.borrar_snapshot();
                             // El guardado reconcilia buffer y disco; se limpia
@@ -2396,7 +2468,7 @@ impl ScribeWindow {
                     match response.as_str() {
                         "discard" => finish_close(&page, true),
                         "save" => {
-                            let path = doc.current_file.borrow().clone();
+                            let path = doc.ruta();
                             match path {
                                 Some(p) => match std::fs::write(&p, doc.editor.text()) {
                                     Ok(()) => {
@@ -2429,7 +2501,8 @@ impl ScribeWindow {
                                                 doc.editor.set_base_dir(
                                                     p.parent().map(Path::to_path_buf),
                                                 );
-                                                *doc.current_file.borrow_mut() = Some(p);
+                                                *doc.current_file.borrow_mut() =
+                                                    Some(gio::File::for_path(&p));
                                                 doc.is_modified.set(false);
                                                 doc.borrar_snapshot();
                                                 finish_close(&page, true);
@@ -2509,7 +2582,10 @@ impl ScribeWindow {
                     if !doc.is_modified.get() {
                         continue;
                     }
-                    let Some(path) = doc.current_file.borrow().clone() else {
+                    // El autoguardado necesita ruta local hasta la fase 3
+                    // de #250. Un documento sin ella se queda sin autoguardar,
+                    // igual que un borrador.
+                    let Some(path) = doc.ruta() else {
                         continue;
                     };
                     match std::fs::write(&path, doc.editor.text()) {
@@ -2701,6 +2777,26 @@ impl ScribeWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_documento_remoto_se_nombra_y_se_ubica_sin_ruta_local() {
+        // #250 fase 1: el documento se identifica por su `gio::File`, así que
+        // la pestaña tiene que saber nombrarlo aunque no haya ruta local.
+        let remoto = gio::File::for_uri("smb://servidor/share/notas/plan.md");
+        assert_eq!(remoto.path(), None);
+        assert_eq!(nombre_de(&remoto), "plan.md");
+        // La carpeta dice en qué servidor vive, que es lo informativo aquí.
+        assert_eq!(carpeta_de(&remoto), "smb://servidor/share/notas");
+        assert_eq!(ubicacion_de(&remoto), "smb://servidor/share/notas/plan.md");
+    }
+
+    #[test]
+    fn un_documento_local_conserva_el_nombre_y_la_carpeta_de_siempre() {
+        let local = gio::File::for_path("/tmp/scribe-test/plan.md");
+        assert_eq!(nombre_de(&local), "plan.md");
+        assert_eq!(carpeta_de(&local), "/tmp/scribe-test");
+        assert_eq!(ubicacion_de(&local), "/tmp/scribe-test/plan.md");
+    }
 
     #[test]
     fn barra_de_pestanas_visible_solo_desde_dos() {
