@@ -2878,10 +2878,15 @@ mod tests {
         assert_eq!(carpeta_de(&remoto), "smb://nas/docs/notas");
         assert_eq!(ubicacion_de(&remoto), "smb://nas/docs/notas/plan.md");
 
-        // La raíz de un recurso compartido conserva su barra final, que es
-        // como la nombra GIO. No se retoca: es un URI válido y reconocible.
+        // Un documento en la raíz del recurso compartido. GIO nombra esa
+        // raíz con barra final o sin ella según su versión (la de Arch y la
+        // de Ubuntu 24.04 no coinciden), y eso aquí da igual: lo que se
+        // comprueba es que sea el URI y no el montaje interno.
         let en_la_raiz = gio::File::for_uri("smb://nas/docs/plan.md");
-        assert_eq!(carpeta_de(&en_la_raiz), "smb://nas/docs/");
+        assert_eq!(
+            carpeta_de(&en_la_raiz).trim_end_matches('/'),
+            "smb://nas/docs"
+        );
     }
 
     #[test]
