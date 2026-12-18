@@ -306,7 +306,13 @@ fn ofrecer_recuperacion(win: &Rc<ScribeWindow>) {
         match response.as_str() {
             "recover" => {
                 for s in &snapshots {
-                    win.open_recovered(s.texto.clone(), s.ruta.clone());
+                    // La ubicación del snapshot es un URI, o una ruta
+                    // absoluta si lo escribió una versión anterior a #250:
+                    // `for_commandline_arg` resuelve las dos.
+                    win.open_recovered(
+                        s.texto.clone(),
+                        s.ubicacion.as_deref().map(gio::File::for_commandline_arg),
+                    );
                 }
                 for s in &snapshots {
                     let _ = recovery::borrar_snapshot(&dir, &s.nombre);
@@ -365,11 +371,33 @@ fn resolver_argumento(arg: &OsStr) -> (gio::File, Option<(u32, u32)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn la_ubicacion_de_un_snapshot_se_resuelve_en_los_dos_formatos() {
+        // #250 fase 4: el snapshot de recuperación anota un URI, pero los
+        // escritos por versiones anteriores llevan una ruta absoluta. Los dos
+        // se resuelven con la misma llamada, que es lo que permite actualizar
+        // sin perder una recuperación pendiente.
+        let antiguo = gio::File::for_commandline_arg("/home/ana/notas/plan.md");
+        assert_eq!(
+            antiguo.path().as_deref(),
+            Some(Path::new("/home/ana/notas/plan.md"))
+        );
+
+        let nuevo = gio::File::for_commandline_arg("file:///home/ana/notas/plan.md");
+        assert_eq!(nuevo.path(), antiguo.path());
+
+        // Y el caso que motivó la fase: un documento que no es local conserva
+        // su sitio en vez de recuperarse como borrador.
+        let remoto = gio::File::for_commandline_arg("smb://nas/docs/plan.md");
+        assert_eq!(remoto.uri(), "smb://nas/docs/plan.md");
+        assert_eq!(remoto.path(), None);
+    }
 
     #[test]
     fn un_argumento_puede_ser_una_ruta_o_un_uri() {
         use std::ffi::OsString;
-        use std::path::Path;
         // #250: la línea de órdenes acepta lo mismo que cualquier otra
         // aplicación GNOME. Un URI no tiene ruta local y aun así se resuelve.
         let (fichero, posicion) = resolver_argumento(&OsString::from("smb://host/share/nota.md"));

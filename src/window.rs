@@ -132,18 +132,13 @@ fn pestanas_invertidas() -> bool {
 }
 
 impl Document {
-    /// Ruta local del documento, si la tiene.
+    /// El fichero del documento, venga de donde venga.
     ///
-    /// La lectura y la escritura siguen pasando por `std::fs` hasta las fases
-    /// siguientes de #250, así que este es el puente entre el `gio::File` que
-    /// identifica al documento y el código que aún necesita un `Path`. Un
-    /// documento remoto devuelve `None`.
-    fn ruta(&self) -> Option<PathBuf> {
-        self.current_file.borrow().as_ref().and_then(|f| f.path())
-    }
-
-    /// El fichero del documento, para lo que no necesita una ruta: la
-    /// identidad, el monitor y el nombre que se enseña.
+    /// Desde la fase 4 de #250 no queda nada del documento que necesite una
+    /// ruta local: identidad, monitor, nombre, lectura, escritura y snapshot
+    /// de recuperación trabajan sobre el `gio::File`. El único sitio que aún
+    /// pregunta por la ruta es el directorio base de las imágenes, y lo hace
+    /// con `base_dir_de`, que admite no tenerla.
     fn fichero(&self) -> Option<gio::File> {
         self.current_file.borrow().clone()
     }
@@ -181,12 +176,12 @@ impl Document {
         let dir = recovery::dir_recuperacion();
         let nombre = self.nombre_snapshot();
         let texto = self.editor.text();
-        // El snapshot sigue guardando una ruta local: migrarlo a URI es la
-        // fase 4 de #250. Un documento remoto se recupera sin ruta, como un
-        // borrador, en vez de con una ruta inventada.
-        let ruta = self.ruta();
+        // El snapshot anota el URI, no la ruta: así un documento remoto se
+        // recupera en su sitio y no como un borrador sin destino (#250).
+        let ubicacion = self.fichero().map(|f| f.uri().to_string());
         let titulo = self.display_name.borrow().clone();
-        if let Err(e) = recovery::escribir_snapshot(&dir, &nombre, &texto, ruta.as_deref(), &titulo)
+        if let Err(e) =
+            recovery::escribir_snapshot(&dir, &nombre, &texto, ubicacion.as_deref(), &titulo)
         {
             glib::g_warning!(
                 "scribe",
@@ -302,9 +297,9 @@ pub struct ScribeWindow {
     open_path_at: OpenPathAt,
     /// Abre texto como documento sin título, marcado sin guardar (stdin).
     open_untitled: Rc<dyn Fn(String)>,
-    /// Abre un snapshot recuperado: texto + ruta original (si había), marcado
+    /// Abre un snapshot recuperado: texto + ubicación original (si había), marcado
     /// modificado para forzar una decisión consciente (issue #23).
-    open_recovered: Rc<dyn Fn(String, Option<PathBuf>)>,
+    open_recovered: Rc<dyn Fn(String, Option<gio::File>)>,
     /// Ancla fuerte de la lista de documentos: los closures registrados en
     /// objetos de la ventana la capturan en Weak (R3), así que alguien tiene
     /// que poseerla. La poseen este struct (que main retiene en su registro
@@ -1608,12 +1603,12 @@ impl ScribeWindow {
         // pero MARCADO modificado para forzar una decisión consciente del
         // usuario (guardar o descartar). Reutiliza la pestaña virgen si es
         // la única, igual que `open_untitled`.
-        let open_recovered: Rc<dyn Fn(String, Option<PathBuf>)> = {
+        let open_recovered: Rc<dyn Fn(String, Option<gio::File>)> = {
             let documents = Rc::downgrade(&documents);
             let tab_view = tab_view.clone();
             let create_document = create_document.clone();
             let refresh_tabs = refresh_tabs.clone();
-            Rc::new(move |texto: String, ruta: Option<PathBuf>| {
+            Rc::new(move |texto: String, fichero: Option<gio::File>| {
                 let Some(docs) = documents.upgrade() else {
                     return;
                 };
@@ -1631,22 +1626,18 @@ impl ScribeWindow {
                 };
                 if let Some(doc) = pristine {
                     doc.editor.set_text(&texto);
-                    doc.editor.set_base_dir(
-                        ruta.as_ref()
-                            .and_then(|p| p.parent().map(Path::to_path_buf)),
-                    );
-                    *doc.current_file.borrow_mut() = ruta.as_deref().map(gio::File::for_path);
-                    doc.is_modified.set(true);
-                    *doc.display_name.borrow_mut() = match &ruta {
-                        Some(p) => file_name_of(p),
+                    doc.editor
+                        .set_base_dir(fichero.as_ref().and_then(base_dir_de));
+                    *doc.display_name.borrow_mut() = match &fichero {
+                        Some(f) => nombre_de(f),
                         None => gettext("Untitled"),
                     };
+                    *doc.current_file.borrow_mut() = fichero.clone();
+                    doc.is_modified.set(true);
                     atar_monitor(&doc);
                     tab_view.set_selected_page(&doc.page);
                 } else {
-                    // El snapshot guarda una ruta local; migrarlo a URI es la
-                    // fase 4 de #250.
-                    let doc = create_document(texto, ruta.as_deref().map(gio::File::for_path));
+                    let doc = create_document(texto, fichero.clone());
                     doc.is_modified.set(true);
                 }
                 refresh_tabs();
@@ -2738,8 +2729,8 @@ impl ScribeWindow {
         (self.open_untitled)(text);
     }
 
-    pub fn open_recovered(&self, text: String, ruta: Option<PathBuf>) {
-        (self.open_recovered)(text, ruta);
+    pub fn open_recovered(&self, text: String, fichero: Option<gio::File>) {
+        (self.open_recovered)(text, fichero);
     }
 
     pub fn present(&self) {
