@@ -12,6 +12,17 @@ finish-args:
   - --device=dri
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
+  # Documentos en ubicaciones no locales (#250). Con estos dos permisos la
+  # aplicación habla con los demonios de gvfs del equipo y abre por URI lo que
+  # ya esté montado: un disco de red, un servidor SFTP, Google Drive.
+  #
+  # No se pide `--filesystem=xdg-run/gvfs`, que es el montaje FUSE bajo
+  # /run/user/<uid>/gvfs. Eso solo hace falta para programas que leen esos
+  # ficheros como rutas, y Scribe no lo hace: trabaja con URIs de GIO, que es
+  # lo que la documentación de Flatpak recomienda a una aplicación GTK. Dar
+  # acceso al montaje añadiría alcance sin añadir funcionalidad.
+  - --talk-name=org.gtk.vfs.*
+  - --filesystem=xdg-run/gvfsd
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
   env:
