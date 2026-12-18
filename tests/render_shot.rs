@@ -93,7 +93,7 @@ fn captura_vista_enriquecida() {
         .unwrap_or_else(|| DOC.to_string());
 
     let editor = Editor::new();
-    editor.set_base_dir(Some(out.to_path_buf()));
+    editor.set_base_dir(Some(gio::File::for_path(&out)));
     let win = gtk4::Window::builder()
         .default_width(760)
         .default_height(1000)
