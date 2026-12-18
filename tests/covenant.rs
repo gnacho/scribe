@@ -5,6 +5,11 @@
 //! función pura `guardado::bytes_a_escribir`, que es la conversión «texto del
 //! buffer -> bytes del fichero» usada por `file_manager` al guardar. Así puede
 //! vivir en el CI normal (sin display).
+//!
+//! Desde #250 el pacto se comprueba también sobre el camino real de entrada y
+//! salida (`leer_texto` + `escribir_texto`, los dos por GIO), que es por donde
+//! pasa de verdad el documento. GIO no necesita display, así que sigue siendo
+//! un test del CI normal.
 
 // Al incluir el módulo vía #[path] solo se ejercita una parte de su API; el
 // resto aparecería como código muerto aunque la app sí lo use (mismo criterio
@@ -14,7 +19,7 @@
 #[path = "../src/guardado.rs"]
 mod guardado;
 
-use guardado::bytes_a_escribir;
+use guardado::{bytes_a_escribir, escribir_texto, leer_texto};
 use std::path::{Path, PathBuf};
 
 /// Directorio `src/testdata` resuelto desde el manifiesto (independiente del
@@ -84,6 +89,73 @@ fn abrir_y_guardar_sin_editar_conserva_los_bytes() {
             "abrir + guardar sin editar debe ser byte a byte"
         );
     }
+}
+
+#[test]
+fn el_camino_real_de_lectura_y_escritura_conserva_los_bytes() {
+    // El test de arriba prueba la conversión; este prueba el recorrido
+    // completo: leer el fichero como lo lee Scribe, escribirlo como lo escribe
+    // Scribe, y comparar los bytes del fichero resultante con los de origen.
+    // Es lo que de verdad garantiza el pacto desde que la E/S pasa por GIO.
+    let dir = std::env::temp_dir().join(format!("scribe-covenant-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("directorio temporal");
+
+    let mut corpus: Vec<(String, Vec<u8>)> = fixtures();
+    corpus.push(("lf.md".into(), b"linea uno\nlinea dos\n\nfin\n".to_vec()));
+    corpus.push((
+        "crlf.md".into(),
+        b"linea uno\r\nlinea dos\r\n\r\nfin\r\n".to_vec(),
+    ));
+    corpus.push((
+        "mixto.md".into(),
+        b"lf aqui\ncrlf aqui\r\nmixto\nultima\r\n".to_vec(),
+    ));
+    // Sin salto final: el caso que más fácil se rompe al "arreglar" el texto.
+    corpus.push(("sin-salto.md".into(), b"una linea sin salto final".to_vec()));
+
+    for (nombre, original) in &corpus {
+        let origen = dir.join(format!("origen-{nombre}"));
+        let destino = dir.join(format!("destino-{nombre}"));
+        std::fs::write(&origen, original).expect("preparar el fichero de origen");
+
+        let texto = leer_texto(&gio::File::for_path(&origen)).expect("Scribe lo abre");
+        escribir_texto(&gio::File::for_path(&destino), &texto).expect("Scribe lo guarda");
+
+        let escritos = std::fs::read(&destino).expect("leer el resultado");
+        assert_eq!(
+            &escritos, original,
+            "{nombre}: abrir y guardar sin editar debe ser byte a byte"
+        );
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn guardar_sobre_un_fichero_existente_lo_sustituye_entero() {
+    // `replace_contents` sustituye, no añade: un documento que se acorta no
+    // puede dejar la cola del anterior detrás.
+    let dir = std::env::temp_dir().join(format!("scribe-covenant-rep-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("directorio temporal");
+    let fichero = dir.join("nota.md");
+
+    escribir_texto(
+        &gio::File::for_path(&fichero),
+        "# titulo largo\n\nmucho cuerpo aqui\n",
+    )
+    .expect("primer guardado");
+    escribir_texto(&gio::File::for_path(&fichero), "corto\n").expect("segundo guardado");
+
+    assert_eq!(std::fs::read(&fichero).expect("leer"), b"corto\n");
+    // Y no deja un fichero de respaldo al lado del documento.
+    let vecinos: Vec<String> = std::fs::read_dir(&dir)
+        .expect("listar")
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .collect();
+    assert_eq!(vecinos, vec!["nota.md".to_string()]);
+
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
