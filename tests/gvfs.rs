@@ -16,6 +16,11 @@
 //! o `sftp://`, y sin necesidad de un servidor. Es lo más parecido a un disco
 //! de red que se puede montar en una máquina sola.
 //!
+//! No son decorativos: fueron los que descubrieron que
+//! `replace_contents_async` aborta el proceso cuando el backend no devuelve
+//! un `etag`, que es justo lo que hace gvfs. Ningún test con ficheros locales
+//! ni con URIs sintéticos lo habría visto.
+//!
 //! Qué prueban y qué no: el fichero es un `GDaemonFile`, así que la lectura y
 //! la escritura pasan de verdad por gvfs. Lo que no cubren es el caso de un
 //! montaje **sin** ruta local: con `gvfsd-fuse` en marcha, un montaje gvfs
@@ -34,7 +39,8 @@ mod guardado;
 
 // `query_exists` llega por el trait `FileExt` de gio, no por el prelude de gtk4.
 use gio::prelude::*;
-use guardado::{documento_escribible, escribir_texto, leer_texto};
+use guardado::prueba::esperar;
+use guardado::{documento_escribible, escribir_texto_async, leer_texto_async};
 
 /// Directorio de trabajo de estos tests, en local, servido luego por gvfs.
 fn preparar(nombre: &str) -> std::path::PathBuf {
@@ -63,11 +69,14 @@ fn un_documento_servido_por_gvfs_se_lee_y_se_guarda() {
     );
 
     // Leer: los bytes llegan tal cual, CRLF y falta de salto final incluidos.
-    let texto = leer_texto(&remoto).expect("Scribe abre el documento remoto");
+    let texto = esperar(|fin| leer_texto_async(&remoto, None, fin))
+        .map_err(|e| e.mensaje)
+        .expect("Scribe abre el documento remoto");
     assert_eq!(texto, original);
 
     // Guardar: se escribe de verdad, y lo escrito es byte a byte lo que había.
-    escribir_texto(&remoto, &texto).expect("Scribe guarda en el documento remoto");
+    esperar(|fin| escribir_texto_async(&remoto, &texto, None, fin))
+        .expect("Scribe guarda en el documento remoto");
     assert_eq!(
         std::fs::read(&fichero).expect("leer el resultado"),
         original.as_bytes(),
@@ -75,7 +84,8 @@ fn un_documento_servido_por_gvfs_se_lee_y_se_guarda() {
     );
 
     // Y una edición llega al fichero.
-    escribir_texto(&remoto, "# nota\r\n\r\ncuerpo editado\r\n").expect("segundo guardado");
+    esperar(|fin| escribir_texto_async(&remoto, "# nota\r\n\r\ncuerpo editado\r\n", None, fin))
+        .expect("segundo guardado");
     assert_eq!(
         std::fs::read_to_string(&fichero).expect("leer"),
         "# nota\r\n\r\ncuerpo editado\r\n"
@@ -98,7 +108,8 @@ fn guardar_crea_el_documento_si_todavia_no_existe() {
         "un destino remoto se intenta, no se descarta antes de tiempo"
     );
 
-    escribir_texto(&remoto, "# nuevo\n").expect("se crea el documento remoto");
+    esperar(|fin| escribir_texto_async(&remoto, "# nuevo\n", None, fin))
+        .expect("se crea el documento remoto");
     assert_eq!(
         std::fs::read_to_string(&fichero).expect("leer"),
         "# nuevo\n"
@@ -114,6 +125,7 @@ fn un_documento_remoto_que_no_esta_falla_al_leerse() {
     // abrir una nota que ya no está no puede acabar borrándola al guardar.
     let dir = preparar("ausente");
     let remoto = gio::File::for_uri(&como_uri(&dir.join("no-esta.md")));
-    assert!(leer_texto(&remoto).is_err());
+    let error = esperar(|fin| leer_texto_async(&remoto, None, fin)).expect_err("no está");
+    assert!(error.no_encontrado, "gvfs tiene que decir que no está");
     let _ = std::fs::remove_dir_all(&dir);
 }

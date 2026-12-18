@@ -361,7 +361,16 @@ fn resolver_argumento(arg: &OsStr) -> (gio::File, Option<(u32, u32)>) {
     let texto = arg.to_string_lossy();
     if let Ok((ruta, Some((linea, columna)))) = arranque::parsear_argumento(&texto) {
         let fichero = gio::File::for_commandline_arg(&ruta);
-        if fichero.query_exists(gio::Cancellable::NONE) {
+        // La comprobación solo se hace en local. Preguntar por un documento
+        // remoto aquí bloquearía el arranque mientras contesta el servidor, y
+        // esto corre antes de que haya ventana (#250 fase 5). Para esos se
+        // acepta la posición: un nombre remoto acabado en «:N:N» es más raro
+        // que querer saltar a una línea.
+        let aceptar = match fichero.path() {
+            Some(p) => p.exists(),
+            None => true,
+        };
+        if aceptar {
             return (fichero, Some((linea, columna)));
         }
     }
