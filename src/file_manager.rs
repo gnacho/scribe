@@ -34,7 +34,9 @@ pub enum Outcome {
 }
 
 pub enum OpenOutcome {
-    Ok((PathBuf, String)),
+    /// El fichero elegido y su contenido. Es un `gio::File` y no una ruta
+    /// porque desde #250 un documento puede vivir donde `std::fs` no llega.
+    Ok((gio::File, String)),
     Cancelled,
     Error(String),
 }
@@ -81,13 +83,11 @@ impl FileManager {
 
         dialog.open(Some(parent), gio::Cancellable::NONE, move |result| {
             let outcome = match result {
-                Ok(file) => match file.path() {
-                    Some(path) => match std::fs::read_to_string(&path) {
-                        Ok(content) => OpenOutcome::Ok((path, content)),
-                        Err(e) => OpenOutcome::Error(e.to_string()),
-                    },
-                    // El usuario eligió un fichero: eso no es cancelar.
-                    None => OpenOutcome::Error(mensaje_sin_ruta_local(&file)),
+                // Se lee por GIO, así que vale igual para un fichero local
+                // y para uno servido por gvfs (#250).
+                Ok(file) => match crate::guardado::leer_texto(&file) {
+                    Ok(content) => OpenOutcome::Ok((file, content)),
+                    Err(e) => OpenOutcome::Error(e),
                 },
                 Err(e) if is_cancelled(&e) => OpenOutcome::Cancelled,
                 Err(e) => OpenOutcome::Error(e.to_string()),

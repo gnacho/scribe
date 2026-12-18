@@ -272,8 +272,8 @@ fn atar_monitor(doc: &Rc<Document>) {
 /// guardado/autoguardado) no toca el buffer, para no resetear el cursor ni el
 /// historial de deshacer.
 /// Keeps the scroll position too (see `Editor::reload_text`).
-fn recargar_desde_disco(doc: &Document, path: &Path) -> Result<(), String> {
-    let contenido = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+fn recargar_desde_disco(doc: &Document, file: &gio::File) -> Result<(), String> {
+    let contenido = crate::guardado::leer_texto(file)?;
     if contenido == doc.editor.text() {
         doc.external_change.set(false);
         return Ok(());
@@ -290,11 +290,14 @@ fn recargar_desde_disco(doc: &Document, path: &Path) -> Result<(), String> {
 type FinishCloseFn = Rc<dyn Fn(&adw::TabPage, bool)>;
 
 /// Abre un fichero y coloca el cursor en línea/columna (1-based).
-type OpenPathAt = Rc<dyn Fn(&Path, u32, u32)>;
+type OpenPathAt = Rc<dyn Fn(&gio::File, u32, u32)>;
+
+/// Abre un documento a partir de su fichero, venga de donde venga.
+type LoadFile = Rc<dyn Fn(&gio::File)>;
 
 pub struct ScribeWindow {
     pub window: adw::ApplicationWindow,
-    load_file: Rc<dyn Fn(&Path)>,
+    load_file: LoadFile,
     /// Abre un fichero y coloca el cursor en línea/columna (1-based).
     open_path_at: OpenPathAt,
     /// Abre texto como documento sin título, marcado sin guardar (stdin).
@@ -316,9 +319,6 @@ pub struct ScribeWindow {
     /// Superficie del test de la barra de pestañas (issue #26).
     #[allow(dead_code)]
     tab_bar: adw::TabBar,
-    /// Avisa al usuario desde fuera de la ventana. Lo necesita `open_file`
-    /// para no descartar en silencio una ubicación que no se sabe abrir.
-    notify: Rc<dyn Fn(&str)>,
 }
 
 impl ScribeWindow {
@@ -1084,10 +1084,10 @@ impl ScribeWindow {
                     .is_some_and(|f| f.query_exists(gio::Cancellable::NONE));
                 match decidir_recarga(buffer_limpio, true, fichero_existe) {
                     AccionRecarga::Recargar => {
-                        let Some(path) = doc.ruta() else {
+                        let Some(file) = doc.fichero() else {
                             return;
                         };
-                        match recargar_desde_disco(doc, &path) {
+                        match recargar_desde_disco(doc, &file) {
                             Ok(()) => refresh_tabs(),
                             Err(e) => toast(&gettext("Could not reload: {e}").replace("{e}", &e)),
                         }
@@ -1121,13 +1121,6 @@ impl ScribeWindow {
                     toast(&gettext("This document is not linked to a file"));
                     return;
                 };
-                let Some(path) = file.path() else {
-                    // La lectura sigue en `std::fs` hasta la fase 2 de #250.
-                    toast(&gettext(
-                        "That location is not supported yet. Choose a folder on this computer.",
-                    ));
-                    return;
-                };
                 if !file.query_exists(gio::Cancellable::NONE) {
                     // Borrado externo: conservar el buffer, marcar sin guardar.
                     doc.is_modified.set(true);
@@ -1138,7 +1131,7 @@ impl ScribeWindow {
                 }
                 if !doc.is_modified.get() {
                     // Buffer limpio: recarga manual directa.
-                    match recargar_desde_disco(&doc, &path) {
+                    match recargar_desde_disco(&doc, &file) {
                         Ok(()) => refresh_tabs(),
                         Err(e) => toast(&gettext("Could not reload: {e}").replace("{e}", &e)),
                     }
@@ -1172,10 +1165,10 @@ impl ScribeWindow {
                     if response.as_str() != "reload" {
                         return;
                     }
-                    let Some(path) = doc.ruta() else {
+                    let Some(file) = doc.fichero() else {
                         return;
                     };
-                    match recargar_desde_disco(&doc, &path) {
+                    match recargar_desde_disco(&doc, &file) {
                         Ok(()) => refresh_tabs(),
                         Err(e) => toast(&gettext("Could not reload: {e}").replace("{e}", &e)),
                     }
@@ -1199,29 +1192,36 @@ impl ScribeWindow {
                 let needle = filter.to_lowercase();
                 let mut shown = 0;
                 for entry in settings.recent_files() {
-                    let path = PathBuf::from(&entry);
-                    let name = path
-                        .file_name()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("")
-                        .to_string();
+                    // La lista guardaba rutas y ahora guarda URIs:
+                    // `for_commandline_arg` entiende las dos, así que los
+                    // recientes anteriores a #250 se siguen enseñando bien.
+                    let file = gio::File::for_commandline_arg(&entry);
+                    let name = nombre_de(&file);
                     if !needle.is_empty() && !name.to_lowercase().contains(&needle) {
                         continue;
                     }
+                    // Un documento remoto no se comprueba: `query_exists`
+                    // contra un servidor caído congelaría la lista, que se
+                    // refresca al teclear en el filtro. Quitar también la
+                    // comprobación local es la fase 5 de #250.
+                    let existe = match file.path() {
+                        Some(p) => p.exists(),
+                        None => true,
+                    };
                     let row = adw::ActionRow::builder()
                         .title(&name)
-                        .subtitle(path.parent().map(shorten_home).unwrap_or_default())
+                        .subtitle(carpeta_de(&file))
                         .activatable(true)
                         .build();
                     row.set_action_name(Some("win.open-recent"));
                     row.set_action_target_value(Some(&entry.to_variant()));
-                    if !path.exists() {
+                    if !existe {
                         row.set_subtitle(&gettext("Not found"));
                         row.set_sensitive(false);
                     }
                     recents_list.append(&row);
 
-                    if shown < 10 && path.exists() {
+                    if shown < 10 && existe {
                         let item = gio::MenuItem::new(Some(&name), None);
                         item.set_action_and_target_value(
                             Some("win.open-recent"),
@@ -1483,18 +1483,18 @@ impl ScribeWindow {
         // Inserta un fichero ya leído: deduplica por ruta canónica (D6/R5),
         // reutiliza la pestaña virgen si es la única y crea pestaña nueva en
         // cualquier otro caso.
-        let open_loaded: Rc<dyn Fn(PathBuf, String)> = {
+        let open_loaded: Rc<dyn Fn(gio::File, String)> = {
             let documents = Rc::downgrade(&documents);
             let tab_view = tab_view.clone();
             let settings = settings.clone();
             let create_document = create_document.clone();
             let refresh_recents = refresh_recents.clone();
             let refresh_tabs = refresh_tabs.clone();
-            Rc::new(move |path: PathBuf, content: String| {
+            Rc::new(move |file: gio::File, content: String| {
                 let Some(docs) = documents.upgrade() else {
                     return;
                 };
-                let canon = canonical(&path);
+                let canon = crate::identidad::identidad(&file);
                 let existing = docs
                     .borrow()
                     .iter()
@@ -1527,29 +1527,33 @@ impl ScribeWindow {
                 if let Some(doc) = pristine {
                     doc.editor.set_text(&content);
                     doc.editor
-                        .set_base_dir(path.parent().map(Path::to_path_buf));
-                    *doc.current_file.borrow_mut() = Some(gio::File::for_path(&path));
+                        .set_base_dir(file.path().and_then(|p| p.parent().map(Path::to_path_buf)));
+                    *doc.display_name.borrow_mut() = nombre_de(&file);
+                    *doc.current_file.borrow_mut() = Some(file.clone());
                     doc.is_modified.set(false);
                     doc.external_change.set(false);
-                    *doc.display_name.borrow_mut() = file_name_of(&path);
                     atar_monitor(&doc);
                     tab_view.set_selected_page(&doc.page);
                 } else {
-                    create_document(content, Some(gio::File::for_path(&path)));
+                    create_document(content, Some(file.clone()));
                 }
-                settings.push_recent_file(&path.to_string_lossy());
+                // El reciente se guarda como URI: así vale igual para un
+                // fichero local y para uno remoto (#250).
+                settings.push_recent_file(&file.uri());
                 refresh_recents("");
                 refresh_tabs();
             })
         };
 
-        let load_file: Rc<dyn Fn(&Path)> = {
+        let load_file: LoadFile = {
             let open_loaded = open_loaded.clone();
             let toast = toast.clone();
-            Rc::new(move |path: &Path| match std::fs::read_to_string(path) {
-                Ok(content) => open_loaded(path.to_path_buf(), content),
-                Err(e) => toast(&gettext("Could not open: {e}").replace("{e}", &e.to_string())),
-            })
+            Rc::new(
+                move |file: &gio::File| match crate::guardado::leer_texto(file) {
+                    Ok(content) => open_loaded(file.clone(), content),
+                    Err(e) => toast(&gettext("Could not open: {e}").replace("{e}", &e)),
+                },
+            )
         };
 
         // Abre un fichero y coloca el cursor: `load_file` lee y abre de forma
@@ -1558,8 +1562,8 @@ impl ScribeWindow {
         let open_path_at: OpenPathAt = {
             let load_file = load_file.clone();
             let active_document = active_document.clone();
-            Rc::new(move |path: &Path, line: u32, column: u32| {
-                load_file(path);
+            Rc::new(move |file: &gio::File, line: u32, column: u32| {
+                load_file(file);
                 if let Some(doc) = active_document() {
                     doc.editor.place_cursor_at(line, column);
                 }
@@ -1946,8 +1950,11 @@ impl ScribeWindow {
         {
             let load_file = load_file.clone();
             action_open_recent.connect_activate(move |_, param| {
-                if let Some(path) = param.and_then(|p| p.str()) {
-                    load_file(Path::new(path));
+                if let Some(entrada) = param.and_then(|p| p.str()) {
+                    // La lista guardaba rutas y ahora guarda URIs:
+                    // `for_commandline_arg` entiende las dos, así que los
+                    // recientes de antes de #250 siguen abriéndose.
+                    load_file(&gio::File::for_commandline_arg(entrada));
                 }
             });
         }
@@ -2070,7 +2077,8 @@ impl ScribeWindow {
                             doc.external_change.set(false);
                             atar_monitor(&doc);
                             *doc.display_name.borrow_mut() = file_name_of(&p);
-                            settings.push_recent_file(&p.to_string_lossy());
+                            // Mismo formato que al abrir: URI (#250).
+                            settings.push_recent_file(&gio::File::for_path(&p).uri());
                             refresh_recents("");
                             // Actualiza título y tooltip (ruta) de la pestaña.
                             refresh_tabs();
@@ -2713,30 +2721,31 @@ impl ScribeWindow {
             documents,
             tab_view,
             tab_bar,
-            notify: toast.clone(),
         }
     }
 
+    /// Abre un fichero local. El binario abre siempre por `gio::File`; esto
+    /// queda como la forma cómoda de abrir desde los smoke tests.
+    #[allow(dead_code)]
     pub fn open_path(&self, path: &Path) {
-        (self.load_file)(path);
+        (self.load_file)(&gio::File::for_path(path));
     }
 
-    /// Abre lo que entrega GIO, que no siempre es un fichero local.
-    ///
-    /// «Abrir con» desde el gestor de archivos sobre un disco de red daba un
-    /// `gio::File` sin ruta y se descartaba con un `if let`: la ventana se
-    /// abría vacía y nadie explicaba por qué (#250).
+    /// Abre lo que entrega GIO, que no siempre es un fichero local: «Abrir
+    /// con» desde el gestor de archivos sobre un disco de red (#250).
     pub fn open_file(&self, file: &gio::File) {
-        match file.path() {
-            Some(path) => (self.load_file)(&path),
-            None => (self.notify)(&gettext(
-                "That location is not supported yet. Choose a folder on this computer.",
-            )),
-        }
+        (self.load_file)(file);
     }
 
+    /// Superficie de los smoke tests, como `open_path`.
+    #[allow(dead_code)]
     pub fn open_path_at(&self, path: &Path, line: u32, column: u32) {
-        (self.open_path_at)(path, line, column);
+        (self.open_path_at)(&gio::File::for_path(path), line, column);
+    }
+
+    /// Como `open_path_at`, con el fichero ya resuelto por GIO.
+    pub fn open_file_at(&self, file: &gio::File, line: u32, column: u32) {
+        (self.open_path_at)(file, line, column);
     }
 
     pub fn open_untitled(&self, text: String) {
