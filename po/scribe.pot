@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 21:10+0100\n"
+"POT-Creation-Date: 2026-12-18 12:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,303 +17,307 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.rs:293
+#: src/main.rs:295
 msgid "Recover unsaved documents?"
 msgstr ""
 
-#: src/main.rs:296
+#: src/main.rs:298
 msgid "_Recover All"
 msgstr ""
 
-#: src/main.rs:297
+#: src/main.rs:299
 msgid "_Discard All"
 msgstr ""
 
-#: src/main.rs:298
+#: src/main.rs:300
 msgid "Decide Later"
 msgstr ""
 
-#: src/window.rs:322 src/window.rs:810 src/window.rs:1291 src/window.rs:1564
+#: src/window.rs:328 src/window.rs:816 src/window.rs:1297 src/window.rs:1570
 msgid "Untitled"
 msgstr ""
 
-#: src/window.rs:373
+#: src/window.rs:379
 msgid "Draft"
 msgstr ""
 
-#: src/window.rs:377
+#: src/window.rs:383
 msgid "Unsaved draft"
 msgstr ""
 
-#: src/window.rs:467 src/window.rs:2368
+#: src/window.rs:473 src/window.rs:2374
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr ""
 
-#: src/window.rs:469 src/window.rs:2370
+#: src/window.rs:475 src/window.rs:2376
 msgid "If you close without saving, you will lose what you have written."
 msgstr ""
 
-#: src/window.rs:472 src/window.rs:1091 src/window.rs:2373
+#: src/window.rs:478 src/window.rs:1097 src/window.rs:2379
 msgid "_Cancel"
 msgstr ""
 
-#: src/window.rs:473 src/window.rs:2374
+#: src/window.rs:479 src/window.rs:2380
 msgid "_Discard"
 msgstr ""
 
-#: src/window.rs:474 src/window.rs:857 src/window.rs:2375
+#: src/window.rs:480 src/window.rs:863 src/window.rs:2381
 msgid "_Save"
 msgstr ""
 
-#: src/window.rs:503 src/window.rs:537 src/window.rs:2405 src/window.rs:2433
+#: src/window.rs:509 src/window.rs:543 src/window.rs:2411 src/window.rs:2439
 #, rust-format
 msgid "Could not save: {e}"
 msgstr ""
 
-#: src/window.rs:585
+#: src/window.rs:591
 msgid "Documents"
 msgstr ""
 
-#: src/window.rs:591
+#: src/window.rs:597
 msgid "Filter recents…"
 msgstr ""
 
-#: src/window.rs:620
+#: src/window.rs:626
 msgid "Recents"
 msgstr ""
 
-#: src/window.rs:622
+#: src/window.rs:628
 msgid "Contents"
 msgstr ""
 
-#: src/window.rs:680
+#: src/window.rs:686
 msgid "Search"
 msgstr ""
 
-#: src/window.rs:687
+#: src/window.rs:693
 msgid "Match Case"
 msgstr ""
 
-#: src/window.rs:691
+#: src/window.rs:697
 msgid "Regular Expression"
 msgstr ""
 
-#: src/window.rs:698 src/shortcuts.ui:114
+#: src/window.rs:704 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr ""
 
-#: src/window.rs:703 src/shortcuts.ui:108
+#: src/window.rs:709 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr ""
 
-#: src/window.rs:710
+#: src/window.rs:716
 msgid "Search & Replace"
 msgstr ""
 
-#: src/window.rs:724 src/shortcuts.ui:102
+#: src/window.rs:730 src/shortcuts.ui:102
 msgid "Replace"
 msgstr ""
 
-#: src/window.rs:728
+#: src/window.rs:734
 msgid "_Replace"
 msgstr ""
 
-#: src/window.rs:732
+#: src/window.rs:738
 msgid "Replace _All"
 msgstr ""
 
-#: src/window.rs:787 src/window.rs:1166
+#: src/window.rs:793 src/window.rs:1172
 msgid "No recent documents"
 msgstr ""
 
-#: src/window.rs:802
+#: src/window.rs:808
 msgid "_Open"
 msgstr ""
 
-#: src/window.rs:804
+#: src/window.rs:810
 msgid "Open a document (Ctrl+O)"
 msgstr ""
 
-#: src/window.rs:818
+#: src/window.rs:824
 msgid "New Tab (Ctrl+N)"
 msgstr ""
 
-#: src/window.rs:826
+#: src/window.rs:832
 msgid "Main menu"
 msgstr ""
 
-#: src/window.rs:834
+#: src/window.rs:840
 msgid "Find in the document (Ctrl+F)"
 msgstr ""
 
-#: src/window.rs:848
+#: src/window.rs:854
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr ""
 
-#: src/window.rs:858
+#: src/window.rs:864
 msgid "Save _As…"
 msgstr ""
 
-#: src/window.rs:859
+#: src/window.rs:865
 msgid "Export to _PDF…"
 msgstr ""
 
-#: src/window.rs:860
+#: src/window.rs:866
 msgid "Print Pre_view…"
 msgstr ""
 
-#: src/window.rs:864 src/shortcuts.ui:160
+#: src/window.rs:870 src/shortcuts.ui:160
 msgid "Sidebar"
 msgstr ""
 
-#: src/window.rs:865 src/shortcuts.ui:172
+#: src/window.rs:871 src/shortcuts.ui:172
 msgid "Focus Mode"
 msgstr ""
 
-#: src/window.rs:867 src/shortcuts.ui:178
+#: src/window.rs:873 src/shortcuts.ui:178
 msgid "Typewriter Mode"
 msgstr ""
 
-#: src/window.rs:873
+#: src/window.rs:879
 msgid "_Preferences"
 msgstr ""
 
-#: src/window.rs:875
+#: src/window.rs:881
 msgid "_Keyboard Shortcuts"
 msgstr ""
 
-#: src/window.rs:878
+#: src/window.rs:884
 msgid "_About Scribe"
 msgstr ""
 
-#: src/window.rs:952
+#: src/window.rs:958
 #, rust-format
 msgid "{0} of {1}"
 msgstr ""
 
-#: src/window.rs:1027 src/window.rs:1071 src/window.rs:1108
+#: src/window.rs:1033 src/window.rs:1077 src/window.rs:1114
 #, rust-format
 msgid "Could not reload: {e}"
 msgstr ""
 
-#: src/window.rs:1034 src/window.rs:1064
+#: src/window.rs:1040 src/window.rs:1070
 msgid "File deleted on disk; save to recreate it"
 msgstr ""
 
-#: src/window.rs:1056
+#: src/window.rs:1062
 msgid "This document is not linked to a file"
 msgstr ""
 
-#: src/window.rs:1086
+#: src/window.rs:1092
 #, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr ""
 
-#: src/window.rs:1088
+#: src/window.rs:1094
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr ""
 
-#: src/window.rs:1092
+#: src/window.rs:1098
 msgid "_Reload"
 msgstr ""
 
-#: src/window.rs:1147
+#: src/window.rs:1153
 msgid "Not found"
 msgstr ""
 
-#: src/window.rs:1168
+#: src/window.rs:1174
 msgid "No results"
 msgstr ""
 
-#: src/window.rs:1474
+#: src/window.rs:1480
 #, rust-format
 msgid "Could not open: {e}"
 msgstr ""
 
-#: src/window.rs:1744
+#: src/window.rs:1750
 msgid "Code fences closed"
 msgstr ""
 
-#: src/window.rs:1746
+#: src/window.rs:1752
 msgid "No unclosed fences"
 msgstr ""
 
-#: src/window.rs:1928
+#: src/window.rs:1934
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr ""
 
-#: src/window.rs:1979
+#: src/window.rs:1985
 msgid "That file is already open in another tab"
 msgstr ""
 
-#: src/window.rs:2113
+#: src/window.rs:2119
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr ""
 
-#: src/window.rs:2524
+#: src/window.rs:2530
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr ""
 
-#: src/editor.rs:1712 src/editor.rs:1717 src/editor.rs:1722
+#: src/window.rs:2657 src/file_manager.rs:19
+msgid "That location is not supported yet. Choose a folder on this computer."
+msgstr ""
+
+#: src/editor.rs:1762 src/editor.rs:1767 src/editor.rs:1772
 msgid "Could not save the image"
 msgstr ""
 
-#: src/editor.rs:1762
+#: src/editor.rs:1812
 msgid "Save the document before pasting images"
 msgstr ""
 
-#: src/editor.rs:1782 src/editor.rs:1799 src/editor.rs:1838
+#: src/editor.rs:1832 src/editor.rs:1849 src/editor.rs:1888
 msgid "Save the document before dropping images"
 msgstr ""
 
-#: src/editor.rs:2357
+#: src/editor.rs:2407
 msgid "Small"
 msgstr ""
 
-#: src/editor.rs:2358
+#: src/editor.rs:2408
 msgid "Medium"
 msgstr ""
 
-#: src/editor.rs:2359
+#: src/editor.rs:2409
 msgid "Large"
 msgstr ""
 
-#: src/editor.rs:2369
+#: src/editor.rs:2419
 msgid "Original size"
 msgstr ""
 
-#: src/editor.rs:2375
+#: src/editor.rs:2425
 msgid "Image size"
 msgstr ""
 
-#: src/editor.rs:2379
+#: src/editor.rs:2429
 msgid "Align left"
 msgstr ""
 
-#: src/editor.rs:2380
+#: src/editor.rs:2430
 msgid "Align centre"
 msgstr ""
 
-#: src/editor.rs:2381
+#: src/editor.rs:2431
 msgid "Align right"
 msgstr ""
 
-#: src/editor.rs:2390
+#: src/editor.rs:2440
 msgid "Alignment"
 msgstr ""
 
-#: src/editor.rs:2418
+#: src/editor.rs:2468
 msgid "Ignore word"
 msgstr ""
 
-#: src/editor.rs:2425
+#: src/editor.rs:2475
 msgid "Add to dictionary"
 msgstr ""
 
-#: src/editor.rs:2452
+#: src/editor.rs:2502
 #, rust-format
 msgid "Ctrl+click to open {url}"
 msgstr ""
@@ -636,7 +640,7 @@ msgstr ""
 msgid "Landscape"
 msgstr ""
 
-#: src/preferences.rs:538 src/export_pdf.rs:2064
+#: src/preferences.rs:538 src/export_pdf.rs:2172
 msgid "Table of contents"
 msgstr ""
 
@@ -698,15 +702,15 @@ msgstr ""
 msgid "Choose a stylesheet"
 msgstr ""
 
-#: src/file_manager.rs:52
+#: src/file_manager.rs:69
 msgid "Open Document"
 msgstr ""
 
-#: src/file_manager.rs:59
+#: src/file_manager.rs:76
 msgid "Markdown Documents"
 msgstr ""
 
-#: src/file_manager.rs:97
+#: src/file_manager.rs:115
 msgid "Save Document"
 msgstr ""
 

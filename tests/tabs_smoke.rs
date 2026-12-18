@@ -26,6 +26,8 @@ mod export_themes;
 mod file_manager;
 #[path = "../src/guardado.rs"]
 mod guardado;
+#[path = "../src/identidad.rs"]
+mod identidad;
 #[path = "../src/markdown_render.rs"]
 mod markdown_render;
 #[path = "../src/markdown_view.rs"]

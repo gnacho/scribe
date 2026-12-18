@@ -1,7 +1,24 @@
 use crate::guardado::bytes_a_escribir;
 use gettextrs::gettext;
-use gtk4::prelude::*;
+// `path()` y `uri()` llegan por el trait `FileExt` de gio, no por el de gtk4.
+use gio::prelude::*;
 use std::path::PathBuf;
+
+/// Mensaje para una ubicación que Scribe todavía no sabe manejar.
+///
+/// Un fichero servido por gvfs (`smb://`, `sftp://`, `mtp://`) no tiene ruta
+/// local, y el guardado y la lectura siguen pasando por `std::fs`. Antes esto
+/// se trataba como si el usuario hubiera cerrado el diálogo: no se escribía
+/// nada y no se decía nada, de modo que guardar en un disco de red parecía no
+/// hacer nada (#250). Hasta que las fases siguientes migren el acceso a GIO,
+/// al menos se avisa.
+fn mensaje_sin_ruta_local(file: &gio::File) -> String {
+    let donde = file.uri();
+    format!(
+        "{}\n{donde}",
+        gettext("That location is not supported yet. Choose a folder on this computer.")
+    )
+}
 
 /// ¿Es la cancelación del usuario? El diálogo la entrega como un `gio::Error`
 /// `G_IO_ERROR_CANCELLED`; hay que distinguirla de un fallo real para no
@@ -69,7 +86,8 @@ impl FileManager {
                         Ok(content) => OpenOutcome::Ok((path, content)),
                         Err(e) => OpenOutcome::Error(e.to_string()),
                     },
-                    None => OpenOutcome::Cancelled,
+                    // El usuario eligió un fichero: eso no es cancelar.
+                    None => OpenOutcome::Error(mensaje_sin_ruta_local(&file)),
                 },
                 Err(e) if is_cancelled(&e) => OpenOutcome::Cancelled,
                 Err(e) => OpenOutcome::Error(e.to_string()),
@@ -116,7 +134,9 @@ impl FileManager {
                             Err(e) => Outcome::Error(e.to_string()),
                         }
                     }
-                    None => Outcome::Cancelled,
+                    // El usuario eligió un destino y pulsó Guardar: tratarlo
+                    // como una cancelación perdía su trabajo en silencio.
+                    None => Outcome::Error(mensaje_sin_ruta_local(&file)),
                 },
                 Err(e) if is_cancelled(&e) => Outcome::Cancelled,
                 Err(e) => Outcome::Error(e.to_string()),
