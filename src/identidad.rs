@@ -38,11 +38,6 @@ use std::path::Path;
 /// requiere entrada ni salida: dos aperturas de la misma ruta remota dan la
 /// misma clave, que es el caso que importa.
 ///
-/// Todavía no tiene consumidor: el documento guarda un `PathBuf` y usa
-/// `identidad_local`. Entra en uso en la fase 1 de #250, cuando `current_file`
-/// pase a ser un `gio::File`. Se adelanta aquí porque es la decisión que
-/// bloquea el resto del trabajo y conviene tenerla fijada y probada antes.
-#[allow(dead_code)]
 pub fn identidad(file: &gio::File) -> String {
     match file.path() {
         Some(path) => identidad_local(&path),
