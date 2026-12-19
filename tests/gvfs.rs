@@ -40,7 +40,10 @@ mod guardado;
 // `query_exists` llega por el trait `FileExt` de gio, no por el prelude de gtk4.
 use gio::prelude::*;
 use guardado::prueba::esperar;
-use guardado::{documento_escribible, escribir_texto_async, leer_texto_async};
+use guardado::{
+    documento_escribible, escribir_bytes_async, escribir_texto_async, existe_async,
+    leer_bytes_async, leer_texto_async,
+};
 
 /// Directorio de trabajo de estos tests, en local, servido luego por gvfs.
 fn preparar(nombre: &str) -> std::path::PathBuf {
@@ -113,6 +116,68 @@ fn guardar_crea_el_documento_si_todavia_no_existe() {
     assert_eq!(
         std::fs::read_to_string(&fichero).expect("leer"),
         "# nuevo\n"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// El recorrido que hace pegar o soltar una imagen en un documento remoto
+/// (#261): crear `images/`, buscar un nombre libre y escribir los bytes. Todo
+/// con las mismas llamadas que usa `guardar_e_insertar_imagen`, que no se
+/// invoca aquí porque arrastra GTK y una ventana.
+#[test]
+#[ignore = "necesita un montaje gvfs: gio mount localtest:///"]
+fn una_imagen_se_guarda_en_la_carpeta_images_del_documento_remoto() {
+    let dir = preparar("imagenes");
+    let base = gio::File::for_uri(&como_uri(&dir));
+    let carpeta = base.child("images");
+
+    // Crear la carpeta: no existe todavía, y sobre gvfs solo vale la variante
+    // asíncrona (`make_directory_with_parents` no la tiene).
+    esperar(|fin| {
+        carpeta.make_directory_async(glib::Priority::DEFAULT, gio::Cancellable::NONE, move |r| {
+            fin(r.map_err(|e| e.message().to_string()))
+        })
+    })
+    .expect("se crea images/ en el destino remoto");
+    assert!(dir.join("images").is_dir());
+
+    // Repetirlo da «ya existe», que es el caso corriente y no es un fallo.
+    let repetida = esperar(|fin| {
+        carpeta.make_directory_async(glib::Priority::DEFAULT, gio::Cancellable::NONE, move |r| {
+            fin(r.map_err(|e| e.kind::<gio::IOErrorEnum>()))
+        })
+    })
+    .expect_err("la segunda vez ya está");
+    assert_eq!(repetida, Some(gio::IOErrorEnum::Exists));
+
+    // Buscar nombre libre: la pregunta por la existencia también va por gvfs.
+    let destino = carpeta.child("captura.png");
+    assert!(
+        !esperar(|fin| existe_async(&destino, fin)),
+        "la imagen no está antes de escribirla"
+    );
+
+    // Escribir los bytes y recuperarlos: tienen que viajar enteros. No hace
+    // falta un PNG decodificable, aquí se mide el transporte; sí bytes no
+    // imprimibles, que es donde se notaría una conversión de texto indebida.
+    let png: Vec<u8> = b"\x89PNG\r\n\x1a\n"
+        .iter()
+        .copied()
+        .chain((0u8..=255).cycle().take(4096))
+        .collect();
+    esperar(|fin| escribir_bytes_async(&destino, png.clone(), None, fin))
+        .expect("la imagen se escribe en el destino remoto");
+    assert!(esperar(|fin| existe_async(&destino, fin)));
+    assert_eq!(
+        std::fs::read(dir.join("images/captura.png")).expect("leer lo escrito"),
+        png,
+        "los bytes de la imagen llegan sin tocar"
+    );
+    assert_eq!(
+        esperar(|fin| leer_bytes_async(&destino, fin)).expect("releer por gvfs"),
+        png,
+        "y se vuelven a leer igual, que es lo que hace el soltado"
     );
 
     let _ = std::fs::remove_dir_all(&dir);

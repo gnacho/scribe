@@ -157,6 +157,14 @@ con GTK4 y ha terminado siendo algo que uso de verdad para borradores y notas.
   Los números son los reales y, si no cabe, el índice sigue en otra página.
 - **Archivos**: abrir, guardar y guardar como con `GtkFileDialog`, escritura
   atómica, aviso de cambios sin guardar y autoguardado configurable.
+- **Ubicaciones de red**: el documento no tiene por qué estar en este equipo.
+  Todo lo que alcanza GIO se abre y se guarda por URI, así que un recurso
+  montado en Archivos (SMB, SFTP, WebDAV, Google Drive) se comporta como un
+  fichero local, igual que `scribe sftp://servidor/notas.md` en la línea de
+  órdenes. Los recientes y la instantánea de recuperación guardan el URI, de
+  modo que al reabrir el documento se vuelve a encontrar. Pegar o soltar una
+  imagen también funciona ahí: la copia va a `images/`, junto al documento, por
+  la red y sin bloquear el editor.
 - **Barra lateral** (F9) con documentos recientes filtrables e índice del
   documento navegable.
 - **Tema claro y oscuro** que sigue el style scheme de GtkSourceView; las

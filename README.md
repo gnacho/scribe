@@ -153,6 +153,8 @@ actually use to draft notes and docs.
   (SMB, SFTP, WebDAV, Google Drive) works like a local file, and so does
   `scribe sftp://host/notes.md` on the command line. Recent files and the
   recovery snapshot keep the URI, so a reopened document finds its way back.
+  Pasting or dropping a picture works there too: the copy goes into `images/`
+  next to the document, over the network, without blocking the editor.
 - **Sidebar** (F9) with filterable recent files and a navigable outline.
 - **Light and dark theme** follows the GtkSourceView style scheme; the
   Preferences pick the colour scheme explicitly (follow system, light, dark).
@@ -246,11 +248,6 @@ pre { background-color: #f5f5f5 }
 - **PDF export has no outline/bookmarks.** `GtkPrintOperation` does not expose
   PDF bookmarks, so the table of contents is a printed page: the viewer outline
   and clickable internal links are not there.
-- **Images cannot be added to a document stored elsewhere.** Pasting or dropping
-  a picture copies it next to the document, and that copy is only written when
-  the document is on this computer. On a network location the editor says so
-  instead of writing a link that would point nowhere; images already referenced
-  by the document are still painted.
 - **Images**: local files up to 20 MB are painted, at most 144 px tall, and
   remote URLs are downloaded with the same limits. Inline images (not alone on
   their line), missing files and downloads that fail show the placeholder.
