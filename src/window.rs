@@ -243,6 +243,9 @@ fn construir_menu_principal() -> gio::Menu {
     // está abierto. Mismo texto que la ventana de atajos, para que la orden se
     // llame igual en los dos sitios.
     view_section.append(Some(&gettext("Split View")), Some("win.toggle-preview"));
+    // Modo lectura (#269). Va justo detrás de la vista dividida porque es su
+    // continuación: el mismo panel, sin el editor al lado.
+    view_section.append(Some(&gettext("Reading Mode")), Some("win.reading-mode"));
     view_section.append(Some(&gettext("Focus Mode")), Some("win.focus-mode"));
     view_section.append(
         Some(&gettext("Typewriter Mode")),
@@ -517,6 +520,12 @@ pub struct ScribeWindow {
     /// estilos de carpeta (#282).
     #[allow(dead_code)]
     vault_list: gtk4::ListBox,
+    /// El reparto editor/panel, para comprobar en los tests qué enseña el
+    /// modo lectura (#269).
+    #[allow(dead_code)]
+    paned: gtk4::Paned,
+    #[allow(dead_code)]
+    editor_pane: gtk4::Box,
 }
 
 impl ScribeWindow {
@@ -2462,6 +2471,18 @@ impl ScribeWindow {
             None,
             &settings.show_preview().to_variant(),
         );
+        // Modo lectura (#269): el panel renderizado solo, con el editor
+        // quitado de en medio. Acción propia y no un tercer estado de
+        // «toggle-preview»: una alternancia con estado sale marcada en el
+        // menú, y una de tres estados ya no puede. No se guarda en los
+        // ajustes a propósito: es un modo del momento, no una preferencia, y
+        // abrir Scribe sin poder escribir sería desconcertante.
+        let action_reading =
+            gio::SimpleAction::new_stateful("reading-mode", None, &false.to_variant());
+        // La salida por Escape. Nace deshabilitada: fuera del modo lectura la
+        // tecla no es nuestra.
+        let action_exit_reading = gio::SimpleAction::new("exit-reading", None);
+        action_exit_reading.set_enabled(false);
         let action_focus = gio::SimpleAction::new_stateful(
             "focus-mode",
             None,
@@ -2528,6 +2549,8 @@ impl ScribeWindow {
         window.add_action(&action_color_scheme);
         window.add_action(&action_sidebar);
         window.add_action(&action_preview);
+        window.add_action(&action_reading);
+        window.add_action(&action_exit_reading);
         window.add_action(&action_focus);
         window.add_action(&action_typewriter);
         window.add_action(&action_vault);
@@ -2953,6 +2976,7 @@ impl ScribeWindow {
             let preview_visible = preview_visible.clone();
             let active_document = active_document.clone();
             let settings = settings.clone();
+            let action_reading = action_reading.clone();
             action_preview.connect_activate(move |action, _| {
                 let next = !preview_visible.get();
                 preview_visible.set(next);
@@ -2964,9 +2988,77 @@ impl ScribeWindow {
                     paned.set_end_child(Some(&preview.widget));
                 } else {
                     paned.set_end_child(None::<&gtk4::Widget>);
+                    // Cerrar el panel estando en modo lectura dejaría la
+                    // ventana vacía: el editor escondido y el panel fuera. Se
+                    // sale del modo (#269).
+                    if action_reading
+                        .state()
+                        .and_then(|s| s.get::<bool>())
+                        .unwrap_or(false)
+                    {
+                        action_reading.activate(None);
+                    }
                 }
                 action.set_state(&next.to_variant());
                 settings.set_show_preview(next);
+            });
+        }
+        {
+            // Modo lectura (#269): leer el documento renderizado sin la mitad
+            // de la ventana ocupada por el editor.
+            //
+            // El editor se esconde en vez de sacarlo del Paned: así vuelve a
+            // su sitio con la misma anchura que tenía, sin que la ventana dé
+            // un salto al salir.
+            let paned = paned.clone();
+            let preview = preview.clone();
+            let preview_visible = preview_visible.clone();
+            let editor_pane = editor_pane.clone();
+            let active_document = active_document.clone();
+            let action_preview = action_preview.clone();
+            let action_focus = action_focus.clone();
+            let action_typewriter = action_typewriter.clone();
+            let action_exit_reading = action_exit_reading.clone();
+            // Si el panel estaba cerrado, el modo lo abre; al salir lo deja
+            // como estaba. Pedir «leer» y acabar con la ventana partida sería
+            // un efecto secundario que nadie pidió.
+            let panel_era_visible = Rc::new(Cell::new(false));
+            action_reading.connect_activate(move |action, _| {
+                let next = !action
+                    .state()
+                    .and_then(|s| s.get::<bool>())
+                    .unwrap_or(false);
+                if next {
+                    panel_era_visible.set(preview_visible.get());
+                    if !preview_visible.get() {
+                        if let Some(doc) = active_document() {
+                            preview.show_new_document(&doc.editor.text());
+                        }
+                        preview_visible.set(true);
+                        paned.set_end_child(Some(&preview.widget));
+                        action_preview.set_state(&true.to_variant());
+                    }
+                    editor_pane.set_visible(false);
+                } else {
+                    editor_pane.set_visible(true);
+                    if !panel_era_visible.get() {
+                        preview_visible.set(false);
+                        paned.set_end_child(None::<&gtk4::Widget>);
+                        action_preview.set_state(&false.to_variant());
+                    }
+                    // Volver a editar es volver al cursor: sin esto el foco
+                    // se queda en el panel y la primera tecla no escribe.
+                    if let Some(doc) = active_document() {
+                        doc.editor.view.grab_focus();
+                    }
+                }
+                // Concentración y máquina de escribir actúan sobre el editor.
+                // Con el editor escondido no harían nada, así que se apagan en
+                // el menú en vez de alternar algo invisible.
+                action_focus.set_enabled(!next);
+                action_typewriter.set_enabled(!next);
+                action_exit_reading.set_enabled(next);
+                action.set_state(&next.to_variant());
             });
         }
         {
@@ -3167,6 +3259,27 @@ impl ScribeWindow {
                 glib::Propagation::Stop
             });
             search_entry.add_controller(keys);
+        }
+        {
+            // Escape sale del modo lectura (#269). Esconder el editor esconde
+            // el cursor, así que hace falta una salida que no obligue a ir a
+            // buscar la entrada del menú con el ratón.
+            //
+            // Es una acción aparte y no un controlador de teclas porque así
+            // se puede apagar: con el modo quitado la acción está
+            // deshabilitada y GTK deja pasar la tecla, de modo que Escape
+            // sigue siendo de quien lo tenga delante (un popover abierto, un
+            // diálogo, la barra de búsqueda) y no se lo queda la ventana.
+            let action_reading = action_reading.clone();
+            action_exit_reading.connect_activate(move |_, _| {
+                if action_reading
+                    .state()
+                    .and_then(|s| s.get::<bool>())
+                    .unwrap_or(false)
+                {
+                    action_reading.activate(None);
+                }
+            });
         }
         for (action, forward) in [(&action_find_next, true), (&action_find_prev, false)] {
             let update_find_count = update_find_count.clone();
@@ -3702,6 +3815,8 @@ impl ScribeWindow {
             backlinks_list,
             backlinks_section,
             vault_list,
+            paned,
+            editor_pane,
         }
     }
 
@@ -3818,6 +3933,23 @@ impl ScribeWindow {
             child = c.next_sibling();
         }
         filas
+    }
+
+    /// Qué enseña la ventana: si el editor está a la vista y si el panel
+    /// renderizado está puesto (#269).
+    #[allow(dead_code)]
+    pub fn reading_layout(&self) -> (bool, bool) {
+        (
+            self.editor_pane.is_visible(),
+            self.paned.end_child().is_some(),
+        )
+    }
+
+    /// Si una acción de la ventana está habilitada, para comprobar que las
+    /// que actúan sobre el editor se apagan cuando el editor no está (#269).
+    #[allow(dead_code)]
+    pub fn action_enabled(&self, name: &str) -> bool {
+        gtk4::prelude::ActionGroupExt::is_action_enabled(&self.window, name)
     }
 
     /// La sección de backlinks, para comprobar en los tests que se pliega y
@@ -3998,6 +4130,9 @@ mod tests {
         for esperada in [
             "win.toggle-sidebar",
             "win.toggle-preview",
+            // El modo lectura (#269) entra ya con entrada de menú: Escape lo
+            // cierra, pero para abrirlo hay que poder encontrarlo.
+            "win.reading-mode",
             "win.focus-mode",
             "win.typewriter-mode",
             // El modo vault entra ya con su entrada de menú (#274): no se
