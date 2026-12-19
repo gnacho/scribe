@@ -752,7 +752,11 @@ impl ScribeWindow {
             .css_classes(vec!["flat".to_string()])
             .build();
 
-        let search_entry = gtk4::SearchEntry::builder()
+        // Nombre propio y distinto del de la barra de búsqueda del documento:
+        // los dos son `GtkSearchEntry`, así que cuando este se llamaba
+        // `search_entry` el otro lo tapaba y el filtro no filtraba nada,
+        // mientras que buscar en el documento recortaba los recientes (#275).
+        let sidebar_filter = gtk4::SearchEntry::builder()
             .placeholder_text(gettext("Filter recents…"))
             .margin_top(6)
             .margin_bottom(6)
@@ -781,7 +785,7 @@ impl ScribeWindow {
         };
 
         let sidebar_content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        sidebar_content.append(&search_entry);
+        sidebar_content.append(&sidebar_filter);
         sidebar_content.append(&section(&gettext("Recents")));
         sidebar_content.append(&recents_list);
         sidebar_content.append(&section(&gettext("Contents")));
@@ -2643,7 +2647,7 @@ impl ScribeWindow {
         }
         {
             let refresh_recents = refresh_recents.clone();
-            search_entry
+            sidebar_filter
                 .connect_search_changed(move |entry| refresh_recents(entry.text().as_str()));
         }
 
