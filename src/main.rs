@@ -168,6 +168,21 @@ fn main() -> glib::ExitCode {
             ("win.vault-today", &["<Ctrl><Shift>d"]),
             ("win.vault-inbox", &["<Ctrl><Shift>i"]),
             ("win.toggle-preview", &["<Ctrl><Shift>p"]),
+            // Modo lectura (#269): Ctrl+Shift+R por «reading», libre, y al
+            // lado de la vista dividida de la que es continuación. Escape es
+            // la salida y se gestiona en la ventana, no aquí: solo vale
+            // cuando el modo está puesto.
+            ("win.reading-mode", &["<Ctrl><Shift>r"]),
+            // La salida del modo lectura. El acelerador es global, pero la
+            // acción solo está habilitada mientras se lee, y una acción
+            // deshabilitada no consume la tecla: fuera del modo, Escape sigue
+            // siendo de los popovers y de la barra de búsqueda.
+            ("win.exit-reading", &["Escape"]),
+            // La salida del modo lectura. El acelerador es global, pero la
+            // acción solo está habilitada mientras se lee, y una acción
+            // deshabilitada no consume la tecla: fuera del modo, Escape
+            // sigue siendo de los popovers y de la barra de búsqueda.
+            ("win.exit-reading", &["Escape"]),
             ("win.focus-mode", &["<Ctrl><Shift>f"]),
             ("win.typewriter-mode", &["<Ctrl><Shift>t"]),
             (
