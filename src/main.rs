@@ -158,6 +158,10 @@ fn main() -> glib::ExitCode {
             // texto plano y no hay nada que quitarle, así que el hueco está
             // libre y queda al lado de las demás alternancias de vista.
             ("win.toggle-vault", &["<Ctrl><Shift>v"]),
+            // Seguir el wikilink del cursor (#278). Ctrl+Intro estaba libre y
+            // en el editor no compite con nada: Intro a secas sigue siendo
+            // párrafo nuevo.
+            ("win.follow-link", &["<Ctrl>Return", "<Ctrl>KP_Enter"]),
             ("win.toggle-preview", &["<Ctrl><Shift>p"]),
             ("win.focus-mode", &["<Ctrl><Shift>f"]),
             ("win.typewriter-mode", &["<Ctrl><Shift>t"]),
