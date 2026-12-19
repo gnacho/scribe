@@ -1,10 +1,19 @@
 //! Smoke test headless del modelo de pestañas (AdwTabView): crea una ventana
-//! bajo xvfb y ejercita el ciclo de vida completo —apertura vía acciones,
+//! bajo xvfb y ejercita el ciclo de vida completo - apertura vía acciones,
 //! deduplicación por ruta canónica, cierre sin cambios, refresco del título
 //! al cambiar de pestaña, punto «• » al modificar, guardado, y la regla D5
 //! (al cerrar la última pestaña queda una en blanco).
 //!
-//! Ejecutar: xvfb-run -a cargo test --test tabs_smoke -- --ignored --nocapture
+//! 🔥 UNO POR EJECUCIÓN: cada test de este fichero llama a `gtk4::init()`, que
+//! solo puede correr una vez por proceso, así que lanzarlos juntos cuelga el
+//! binario. Van siempre con filtro:
+//!
+//!   dbus-run-session -- xvfb-run -a cargo test --test tabs_smoke <filtro> \
+//!       -- --ignored --test-threads=1
+//!
+//! `dbus-run-session` tampoco es opcional: heredando el bus de la sesión del
+//! escritorio, `app.register` puede quedarse esperando hasta expirar
+//! (g-io-error-quark 24) y el test muere antes de abrir la ventana.
 
 // Los módulos de la app se incluyen vía #[path] y el harness solo ejercita
 // parte de su API: el resto aparece como código muerto aunque la app sí lo
@@ -354,9 +363,38 @@ fn busca_split_button(w: &gtk4::Widget) -> Option<libadwaita::SplitButton> {
     None
 }
 
+/// Primera `GtkLabel` del árbol de `w` con texto.
+fn busca_etiqueta(w: &gtk4::Widget) -> Option<String> {
+    if let Ok(label) = w.clone().downcast::<gtk4::Label>() {
+        let texto = label.label().to_string();
+        if !texto.is_empty() {
+            return Some(texto);
+        }
+    }
+    let mut child = w.first_child();
+    while let Some(c) = child {
+        if let Some(found) = busca_etiqueta(&c) {
+            return Some(found);
+        }
+        child = c.next_sibling();
+    }
+    None
+}
+
+/// El desplegable del botón «Abrir» nunca se abre en blanco (issue #110), ni
+/// con una fila de menú muerta cuando no hay recientes (issue #131): con cero
+/// recientes lleva un `GtkPopover` con una etiqueta, y con recientes un
+/// `GtkPopoverMenu` con sus entradas. `refresh_recents` intercambia los dos.
+///
+/// El test anterior a #131 pedía `menu_model()` en los dos casos y fallaba
+/// desde entonces sin que nadie lo viera, por ser `#[ignore]` (issue #267).
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test tabs_smoke recientes -- --ignored --nocapture"]
+#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test tabs_smoke recientes -- --ignored --test-threads=1"]
 fn menu_recientes_nunca_vacio() {
+    // Los ajustes de este test no pueden tocar el dconf de quien lo ejecuta:
+    // escribe en recent-files, que es una lista que el usuario ve.
+    std::env::set_var("GSETTINGS_BACKEND", "memory");
+
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
 
@@ -364,36 +402,68 @@ fn menu_recientes_nunca_vacio() {
         .application_id("io.github.gnacho.Scribe.RecentSmoke")
         .build();
     app.register(gtk4::gio::Cancellable::NONE)
-        .expect("registrar la app de test");
+        .expect("registrar la app de test; ejecuta bajo dbus-run-session");
 
     let settings = Rc::new(AppSettings::new());
+    let ctx = gtk4::glib::MainContext::default();
+
+    // ---- sin recientes ----
+    settings.clear_recent_files();
     let win = ScribeWindow::new(&app, &settings);
     win.present();
-    let ctx = gtk4::glib::MainContext::default();
     pump(&ctx, 300);
 
     let split = busca_split_button(&win.window.clone().upcast())
         .expect("el SplitButton «Abrir» existe en la cabecera");
-    let menu = split.menu_model().expect("el SplitButton tiene menu_model");
+    let popover = split
+        .popover()
+        .expect("el SplitButton siempre tiene desplegable (issue #110)");
+    assert!(
+        popover.clone().downcast::<gtk4::PopoverMenu>().is_err(),
+        "sin recientes el desplegable es la etiqueta, no un menú (issue #131)"
+    );
+    assert!(
+        busca_etiqueta(&popover.clone().upcast()).is_some_and(|t| !t.trim().is_empty()),
+        "el desplegable sin recientes tiene que explicar que no hay nada"
+    );
+    win.window.close();
+    pump(&ctx, 100);
+
+    // ---- con recientes ----
+    // Un fichero de verdad: un reciente que ya no está en disco se enseña
+    // como «Not found» y no entra en el menú.
+    let dir = std::env::temp_dir().join("scribe-recent-smoke");
+    std::fs::create_dir_all(&dir).expect("crear el directorio del test");
+    let doc = dir.join("reciente.md");
+    std::fs::write(&doc, "# Reciente\n").expect("escribir el documento");
+    settings.push_recent_file(&gtk4::gio::File::for_path(&doc).uri());
+    if settings.recent_files().is_empty() {
+        // Sin el esquema GSettings instalado, AppSettings trabaja con los
+        // valores por defecto y no guarda nada: este medio test no se puede
+        // montar, y decirlo es mejor que dar por bueno lo que no se probó.
+        eprintln!("sin esquema GSettings: no se prueba el caso con recientes");
+        return;
+    }
+    let win = ScribeWindow::new(&app, &settings);
+    win.present();
+    pump(&ctx, 300);
+
+    let split = busca_split_button(&win.window.clone().upcast())
+        .expect("el SplitButton «Abrir» existe en la cabecera");
+    // Por el popover y no por `split.menu_model()`: la ventana le pone un
+    // `GtkPopoverMenu` ya construido con `set_popover`, así que la propiedad
+    // `menu-model` del AdwSplitButton se queda vacía. Pedirla era lo que
+    // hacía fallar este test (#267).
+    let menu = split
+        .popover()
+        .and_then(|p| p.downcast::<gtk4::PopoverMenu>().ok())
+        .and_then(|p| p.menu_model())
+        .expect("con recientes el desplegable es un menú");
     assert!(
         menu.n_items() >= 1,
-        "el menú de recientes nunca debe quedar vacío (issue #110)"
+        "el menú de recientes no puede quedar vacío habiendo recientes"
     );
-    if menu.n_items() == 1 {
-        // Recientes vacíos: el único ítem es el placeholder deshabilitado.
-        let it = menu.iterate_item_attributes(0);
-        let mut sensitive = None;
-        while let Some((name, value)) = it.next() {
-            if name.as_str() == "sensitive" {
-                sensitive = value.get::<bool>();
-            }
-        }
-        assert_eq!(
-            sensitive,
-            Some(false),
-            "el placeholder sin recientes debe estar deshabilitado"
-        );
-    }
+    std::fs::remove_dir_all(&dir).ok();
 
     win.window.close();
     pump(&ctx, 100);
