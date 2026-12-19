@@ -1697,7 +1697,7 @@ impl ScribeWindow {
                         _ => None,
                     }
                 };
-                if let Some(doc) = pristine {
+                let doc = if let Some(doc) = pristine {
                     doc.editor.set_text(&texto);
                     doc.editor
                         .set_base_dir(fichero.as_ref().and_then(base_dir_de));
@@ -1706,13 +1706,21 @@ impl ScribeWindow {
                         None => gettext("Untitled"),
                     };
                     *doc.current_file.borrow_mut() = fichero.clone();
-                    doc.is_modified.set(true);
                     atar_monitor(&doc);
                     tab_view.set_selected_page(&doc.page);
+                    doc
                 } else {
-                    let doc = create_document(texto, fichero.clone());
-                    doc.is_modified.set(true);
-                }
+                    create_document(texto, fichero.clone())
+                };
+                doc.is_modified.set(true);
+                // Snapshot nuevo YA, no cuando venza el debounce de edición
+                // (issue #256). Quien recupera borra a continuación los
+                // snapshots del proceso muerto, así que entre la recuperación
+                // y la primera escritura no hay copia de nada; y el documento
+                // que nace en `create_document` no la tendría nunca, porque
+                // ahí el texto se fija antes de cablear `connect_changed` y el
+                // handler que programa el snapshot no llega a dispararse.
+                doc.escribir_snapshot();
                 refresh_tabs();
             })
         };
