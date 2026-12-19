@@ -13,10 +13,11 @@
 //! Desde la fase 5 de #250 la entrada y la salida son asíncronas. Con un
 //! documento local daba igual, pero un servidor que tarda o que ha dejado de
 //! responder congelaba la ventana entera, y el tiempo de espera de una
-//! conexión muerta se cuenta en decenas de segundos. Las funciones síncronas
-//! siguen existiendo porque son lo que prueban el pacto de bytes y los tests
-//! contra un montaje real: comparten con las asíncronas la conversión de
-//! bytes, que es lo que el pacto protege.
+//! conexión muerta se cuenta en decenas de segundos. Las versiones síncronas
+//! se borraron en vez de guardarlas para los tests: una copia que solo
+//! ejecutan los tests acaba divergiendo de la que ejecuta la aplicación, y lo
+//! que el pacto de bytes protege (`bytes_a_escribir`) es puro y lo comparten
+//! las dos.
 
 use gettextrs::gettext;
 use gio::prelude::*;
@@ -85,7 +86,21 @@ pub fn escribir_texto_async<F: FnOnce(Result<(), String>) + 'static>(
     cancelable: Option<&gio::Cancellable>,
     al_terminar: F,
 ) {
-    let bytes = bytes_a_escribir(texto);
+    escribir_bytes_async(file, bytes_a_escribir(texto), cancelable, al_terminar);
+}
+
+/// Escribe `bytes` tal cual, sin bloquear el hilo de la interfaz.
+///
+/// Es el cuerpo que usa `escribir_texto_async`, compartido porque guardar la
+/// copia de una imagen junto al documento (#261) tiene exactamente el mismo
+/// problema: el destino puede estar en la red, y ahí la trampa del `etag` de
+/// `replace_contents_async` que se explica arriba mata el proceso igual.
+pub fn escribir_bytes_async<F: FnOnce(Result<(), String>) + 'static>(
+    file: &gio::File,
+    bytes: Vec<u8>,
+    cancelable: Option<&gio::Cancellable>,
+    al_terminar: F,
+) {
     let cancelable_escritura = cancelable.cloned();
     file.replace_async(
         None,
@@ -130,6 +145,23 @@ pub fn escribir_texto_async<F: FnOnce(Result<(), String>) + 'static>(
             );
         },
     );
+}
+
+/// Lee un fichero completo como bytes, sin bloquear el hilo de la interfaz.
+///
+/// A diferencia de `leer_texto_async` no interpreta nada: se usa para la
+/// imagen que se suelta sobre el editor, que puede venir de un sitio tan poco
+/// local como el documento (#261).
+pub fn leer_bytes_async<F: FnOnce(Result<Vec<u8>, String>) + 'static>(
+    file: &gio::File,
+    al_terminar: F,
+) {
+    file.load_contents_async(gio::Cancellable::NONE, move |resultado| {
+        al_terminar(match resultado {
+            Ok((bytes, _etag)) => Ok(bytes.to_vec()),
+            Err(e) => Err(e.message().to_string()),
+        });
+    });
 }
 
 /// ¿Existe el documento? Pregunta sin bloquear el hilo de la interfaz.

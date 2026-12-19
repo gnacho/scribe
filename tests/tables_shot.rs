@@ -13,6 +13,8 @@ mod tema;
 
 #[path = "../src/editor.rs"]
 mod editor;
+#[path = "../src/guardado.rs"]
+mod guardado;
 #[path = "../src/markdown_render.rs"]
 mod markdown_render;
 #[path = "../src/markdown_view.rs"]

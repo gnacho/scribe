@@ -8,6 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::guardado;
 use crate::markdown_render::{
     analyze, canvas_layout, ornaments_for, pad_units, rewrite_image_alt, ImageAlign, ImageOptions,
     LinkRef, Ornament, Span, SpanKind, UnclosedFence, CANVAS_ROW_PAD, IMAGE_GAP_HEIGHT,
@@ -15,7 +16,7 @@ use crate::markdown_render::{
 };
 use crate::markdown_view::{MarkdownView, OrnamentPalette, BLOCK_PADDING};
 use crate::settings::{gtk_hides_invisible_safely, FontFamily, MarkupVisibility};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 type ChangedCallback = Rc<RefCell<Option<Box<dyn Fn(&str)>>>>;
 /// Aviso transitorio (toast) que la ventana muestra; lo conecta `window` al
@@ -733,14 +734,21 @@ fn resolve_image_dest(dest: &str, base_dir: &Option<gio::File>) -> String {
         return dest.to_string();
     }
     match base_dir {
-        Some(dir) => {
-            let destino = dir.resolve_relative_path(dest);
-            match destino.path() {
-                Some(p) if destino.is_native() => p.to_string_lossy().into_owned(),
-                _ => destino.uri().to_string(),
-            }
-        }
+        Some(dir) => clave_de_imagen(&dir.resolve_relative_path(dest)),
         None => dest.to_string(),
+    }
+}
+
+/// Cómo se nombra un fichero de imagen para el cargador de texturas: ruta si
+/// vive en el disco local, URI si no.
+///
+/// Es la clave con la que la caché de texturas lo guarda, así que invalidar
+/// una imagen recién escrita tiene que usar exactamente esto y no una ruta
+/// construida por otro camino, o se invalida una entrada que no existe.
+fn clave_de_imagen(file: &gio::File) -> String {
+    match file.path() {
+        Some(p) if file.is_native() => p.to_string_lossy().into_owned(),
+        _ => file.uri().to_string(),
     }
 }
 
@@ -1608,16 +1616,59 @@ fn linea_sangrada(line: &str, desindentar: bool) -> Option<String> {
 // enlace relativo `![](images/…)`. Las funciones de nombre, ruta y escala son
 // puras para poder probarlas en unit tests.
 
-/// Ruta disponible para una imagen `base.png` dentro de `dir`, añadiendo
-/// sufijo `-2`, `-3`… si ya existe (evita sobrescribir una imagen anterior).
-fn nombre_disponible(dir: &Path, base: &str) -> PathBuf {
-    let mut candidato = dir.join(format!("{base}.png"));
-    let mut n = 2;
-    while candidato.exists() {
-        candidato = dir.join(format!("{base}-{n}.png"));
-        n += 1;
+/// Nombre de fichero para la enésima copia de una imagen: `base.png`,
+/// `base-2.png`, `base-3.png`… Pura para poder probar la numeración sin tocar
+/// ningún disco.
+fn nombre_numerado(base: &str, n: u32) -> String {
+    if n <= 1 {
+        format!("{base}.png")
+    } else {
+        format!("{base}-{n}.png")
     }
-    candidato
+}
+
+/// Cuántos nombres se prueban antes de rendirse y escribir sobre el último.
+/// Cada intento es un viaje de ida y vuelta al servidor cuando la carpeta
+/// está en la red, así que la cuenta no puede ser infinita como lo era
+/// mientras esto se resolvía con `Path::exists`.
+const MAX_INTENTOS_NOMBRE: u32 = 50;
+
+/// Fichero disponible para una imagen `base.png` dentro de `carpeta`,
+/// añadiendo sufijo `-2`, `-3`… si ya existe.
+///
+/// Pregunta sin bloquear: la carpeta puede estar en un disco de red, y
+/// `Path::exists` ni siquiera la alcanzaría (#261).
+fn nombre_disponible_async<F: FnOnce(gio::File) + 'static>(
+    carpeta: &gio::File,
+    base: &str,
+    al_terminar: F,
+) {
+    probar_nombre(
+        carpeta.clone(),
+        base.to_string(),
+        1,
+        Box::new(al_terminar) as Box<dyn FnOnce(gio::File)>,
+    );
+}
+
+fn probar_nombre(
+    carpeta: gio::File,
+    base: String,
+    n: u32,
+    al_terminar: Box<dyn FnOnce(gio::File)>,
+) {
+    let candidato = carpeta.child(nombre_numerado(&base, n));
+    if n >= MAX_INTENTOS_NOMBRE {
+        al_terminar(candidato);
+        return;
+    }
+    guardado::existe_async(&candidato.clone(), move |existe| {
+        if existe {
+            probar_nombre(carpeta, base, n + 1, al_terminar);
+        } else {
+            al_terminar(candidato);
+        }
+    });
 }
 
 /// Dimensiones de una imagen reescalada para que su lado mayor no supere
@@ -1632,32 +1683,6 @@ fn dimensiones_objeto(ancho: u32, alto: u32, max: u32) -> (u32, u32) {
     let nuevo_ancho = ((ancho as f64) * factor).round() as u32;
     let nuevo_alto = ((alto as f64) * factor).round() as u32;
     (nuevo_ancho.max(1), nuevo_alto.max(1))
-}
-
-/// Ruta relativa de `hacia_imagen` desde el directorio `desde_doc`. Se usa
-/// para escribir el enlace: misma carpeta -> `images/x.png`; si el documento
-/// vive en una subcarpeta -> `../images/x.png`.
-fn ruta_relativa(desde_doc: &Path, hacia_imagen: &Path) -> String {
-    let desde: Vec<_> = desde_doc.components().collect();
-    let hacia: Vec<_> = hacia_imagen.components().collect();
-    let mut comun = 0;
-    while comun < desde.len() && comun < hacia.len() && desde[comun] == hacia[comun] {
-        comun += 1;
-    }
-    let mut partes: Vec<String> = Vec::new();
-    for _ in comun..desde.len() {
-        partes.push("..".to_string());
-    }
-    for componente in &hacia[comun..] {
-        if let std::path::Component::Normal(nombre) = componente {
-            partes.push(nombre.to_string_lossy().into_owned());
-        }
-    }
-    if partes.is_empty() {
-        ".".to_string()
-    } else {
-        partes.join("/")
-    }
 }
 
 /// Decodifica `bytes` con gdk-pixbuf, reescala si el lado mayor supera
@@ -1742,14 +1767,21 @@ fn emit_toast(on_toast: &ToastCallback, mensaje: &str) {
 /// Inserta `![](relativa)` en el cursor (o en `objetivo` si se da), con el
 /// cursor colocado sobre el texto alternativo, entre `![` y `]`. Es una sola
 /// acción de usuario: se deshace de golpe con Ctrl+Z.
+///
+/// El punto de inserción es una marca y no un `TextIter` porque entre que se
+/// suelta la imagen y se escribe su copia puede pasar un rato largo si el
+/// destino está en la red (#261): un iterador queda invalidado en cuanto el
+/// buffer cambia, y el usuario puede seguir escribiendo mientras tanto. Una
+/// marca se mueve con el texto y el enlace cae donde se soltó la imagen.
 fn insertar_enlace_imagen(
     buffer: &gtksourceview5::Buffer,
     view: &MarkdownView,
     relativa: &str,
-    objetivo: Option<gtk4::TextIter>,
+    objetivo: Option<&gtk4::TextMark>,
 ) {
-    if let Some(iter) = objetivo.as_ref() {
-        buffer.place_cursor(iter);
+    if let Some(marca) = objetivo {
+        let iter = buffer.iter_at_mark(marca);
+        buffer.place_cursor(&iter);
     }
     let (mut inicio, mut fin) = match buffer.selection_bounds() {
         Some(limites) => limites,
@@ -1772,7 +1804,11 @@ fn insertar_enlace_imagen(
 
 /// Guarda `bytes` (reescalados a PNG) en `images/` junto al documento y enlaza
 /// el fichero en el cursor (o en `objetivo` si se da). `tallo` es el nombre
-/// base sin extensión. Devuelve `true` si se insertó.
+/// base sin extensión.
+///
+/// Todo el camino pasa por GIO y es asíncrono, así que el documento puede
+/// vivir donde sea (#261). `al_terminar` recibe si se llegó a insertar el
+/// enlace, que es lo que encadena el soltado de varias imágenes de golpe.
 #[allow(clippy::too_many_arguments)]
 fn guardar_e_insertar_imagen(
     buffer: &gtksourceview5::Buffer,
@@ -1782,43 +1818,57 @@ fn guardar_e_insertar_imagen(
     bytes: &[u8],
     tallo: &str,
     aviso_sin_fichero: &str,
-    objetivo: Option<gtk4::TextIter>,
-) -> bool {
+    objetivo: Option<gtk4::TextMark>,
+    al_terminar: impl FnOnce(bool) + 'static,
+) {
     let base = base_dir.borrow().clone();
     let Some(base) = base else {
         emit_toast(on_toast, aviso_sin_fichero);
-        return false;
-    };
-    // Guardar la imagen sigue siendo cosa de `std::fs`, así que por ahora
-    // solo se puede sobre un documento del disco local. Se dice con claridad
-    // en vez de pedir que se guarde un documento que ya está guardado.
-    let Some(dir) = base.path().filter(|_| base.is_native()) else {
-        emit_toast(
-            on_toast,
-            &gettext("Images can only be added to documents stored on this computer"),
-        );
-        return false;
+        al_terminar(false);
+        return;
     };
     let Ok(png) = bytes_a_png(bytes) else {
         emit_toast(on_toast, &gettext("Could not save the image"));
-        return false;
+        al_terminar(false);
+        return;
     };
-    let carpeta = dir.join("images");
-    if std::fs::create_dir_all(&carpeta).is_err() {
-        emit_toast(on_toast, &gettext("Could not save the image"));
-        return false;
-    }
-    let destino = nombre_disponible(&carpeta, tallo);
-    if std::fs::write(&destino, &png).is_err() {
-        emit_toast(on_toast, &gettext("Could not save the image"));
-        return false;
-    }
-    // La ruta recién escrita puede estar cacheada como fallo; se olvida para
-    // que la siguiente decoración la cargue y la imagen aparezca al momento.
-    view.invalidate_texture(&destino.to_string_lossy());
-    let relativa = ruta_relativa(&dir, &destino);
-    insertar_enlace_imagen(buffer, view, &relativa, objetivo);
-    true
+    let carpeta = base.child("images");
+    let buffer = buffer.clone();
+    let view = view.clone();
+    let on_toast = on_toast.clone();
+    let tallo = tallo.to_string();
+    // Crear la carpeta antes de buscar nombre. Que ya exista no es un fallo,
+    // y es el caso corriente: solo la primera imagen del documento la crea.
+    carpeta.clone().make_directory_async(
+        glib::Priority::DEFAULT,
+        gio::Cancellable::NONE,
+        move |creada| {
+            if let Err(e) = creada {
+                if e.kind::<gio::IOErrorEnum>() != Some(gio::IOErrorEnum::Exists) {
+                    emit_toast(&on_toast, &gettext("Could not save the image"));
+                    al_terminar(false);
+                    return;
+                }
+            }
+            nombre_disponible_async(&carpeta, &tallo, move |destino| {
+                let nombre = destino.basename().unwrap_or_default();
+                guardado::escribir_bytes_async(&destino.clone(), png, None, move |escrito| {
+                    if escrito.is_err() {
+                        emit_toast(&on_toast, &gettext("Could not save the image"));
+                        al_terminar(false);
+                        return;
+                    }
+                    // El destino recién escrito puede estar cacheado como
+                    // fallo; se olvida para que la siguiente decoración lo
+                    // cargue y la imagen aparezca al momento.
+                    view.invalidate_texture(&clave_de_imagen(&destino));
+                    let relativa = format!("images/{}", nombre.to_string_lossy());
+                    insertar_enlace_imagen(&buffer, &view, &relativa, objetivo.as_ref());
+                    al_terminar(true);
+                });
+            });
+        },
+    );
 }
 
 /// Lee el portapapeles como textura y, si trae una imagen, la guarda e
@@ -1852,6 +1902,7 @@ fn pegar_desde_portapapeles(
                 &tallo_temporal(),
                 &gettext("Save the document before pasting images"),
                 None,
+                |_| {},
             );
         });
 }
@@ -1875,24 +1926,32 @@ fn soltar_sobre_editor(
         );
         return false;
     };
-    // Soltar ficheros copia o enlaza con `std::fs`, así que de momento pide
-    // un documento del disco local. El aviso lo da
-    // `guardar_e_insertar_imagen` para los dos casos; aquí hace falta la
-    // carpeta para comparar rutas.
-    let Some(dir) = base.path().filter(|_| base.is_native()) else {
-        emit_toast(
-            on_toast,
-            &gettext("Images can only be added to documents stored on this computer"),
-        );
-        return false;
+    // El punto donde se soltó se guarda como marca, no como iterador: la
+    // escritura de la copia es asíncrona y un iterador no sobrevive a que el
+    // buffer cambie mientras tanto. Gravedad a la derecha para que, soltando
+    // varias imágenes, cada enlace caiga detrás del anterior y no dentro de él.
+    //
+    // Las coordenadas del soltado son del widget y hay que pasarlas a las del
+    // buffer: con el documento desplazado no son lo mismo. Si aun así no cae
+    // sobre ningún carácter (ventana sin mapear, soltado bajo la última línea)
+    // se ancla en el cursor, porque sin marca la segunda imagen se insertaría
+    // donde quedó el cursor de la primera, es decir dentro de su enlace.
+    let objetivo = {
+        let (bx, by) =
+            view.window_to_buffer_coords(gtk4::TextWindowType::Widget, x as i32, y as i32);
+        let iter = view
+            .iter_at_location(bx, by)
+            .unwrap_or_else(|| buffer.iter_at_offset(buffer.cursor_position()));
+        Some(buffer.create_mark(None, &iter, false))
     };
-    let objetivo = view.iter_at_location(x as i32, y as i32);
 
     // Textura soltada (p. ej. arrastrada desde el navegador): se trata como
     // un pegado, con tallo temporal.
     if let Ok(textura) = value.get::<gdk4::Texture>() {
         let bytes = textura.save_to_png_bytes();
-        return guardar_e_insertar_imagen(
+        let buffer_fin = buffer.clone();
+        let marca_fin = objetivo.clone();
+        guardar_e_insertar_imagen(
             buffer,
             view,
             base_dir,
@@ -1901,53 +1960,134 @@ fn soltar_sobre_editor(
             &tallo_temporal(),
             &gettext("Save the document before dropping images"),
             objetivo,
+            move |_| {
+                if let Some(marca) = marca_fin {
+                    buffer_fin.delete_mark(&marca);
+                }
+            },
         );
+        // Se acepta el soltado aquí y no cuando termine la escritura: lo que
+        // GTK pregunta es si nos hacemos cargo, no si ya está en disco. Un
+        // fallo posterior se cuenta con un aviso.
+        return true;
     }
 
     // Ficheros soltados desde el gestor de archivos.
     if let Ok(ficheros) = value.get::<gdk4::FileList>() {
-        let mut insertado = false;
-        for fichero in ficheros.files() {
-            let Some(ruta) = fichero.path() else {
-                continue;
-            };
-            if !es_imagen(&ruta) {
-                continue;
+        let imagenes: Vec<gio::File> = ficheros
+            .files()
+            .into_iter()
+            // Por el nombre, no por la ruta: un fichero remoto puede no
+            // tenerla y la extensión está igualmente en el basename.
+            .filter(|f| f.basename().is_some_and(|n| es_imagen(&n)))
+            .collect();
+        if imagenes.is_empty() {
+            if let Some(marca) = objetivo {
+                buffer.delete_mark(&marca);
             }
-            // Ya dentro de la carpeta del documento: se enlaza tal cual, sin
-            // copiar ni reescalar (se respeta el fichero del usuario).
-            if ruta.starts_with(&dir) {
-                let relativa = ruta_relativa(&dir, &ruta);
-                insertar_enlace_imagen(buffer, view, &relativa, objetivo);
-                insertado = true;
-                continue;
-            }
-            // Desde fuera: se copia a images/ con la misma regla de reescalado
-            // que el pegado, conservando el nombre original.
-            let Ok(bytes) = std::fs::read(&ruta) else {
-                continue;
-            };
-            let tallo = ruta
-                .file_stem()
-                .map(|s| s.to_string_lossy().into_owned())
-                .unwrap_or_else(|| "imagen".to_string());
-            if guardar_e_insertar_imagen(
-                buffer,
-                view,
-                base_dir,
-                on_toast,
-                &bytes,
-                &tallo,
-                &gettext("Save the document before dropping images"),
-                objetivo,
-            ) {
-                insertado = true;
-            }
+            return false;
         }
-        return insertado;
+        soltar_ficheros(
+            Cadena {
+                buffer: buffer.clone(),
+                view: view.clone(),
+                base_dir: base_dir.clone(),
+                on_toast: on_toast.clone(),
+                carpeta: base,
+                objetivo,
+            },
+            imagenes,
+            0,
+        );
+        return true;
     }
 
+    if let Some(marca) = objetivo {
+        buffer.delete_mark(&marca);
+    }
     false
+}
+
+/// Lo que hace falta para seguir insertando imágenes soltadas después de que
+/// termine la escritura de la anterior. Va en una estructura porque la cadena
+/// se pasa a sí misma por los callbacks y una tira de siete argumentos
+/// clonados en cada salto no la lee nadie.
+struct Cadena {
+    buffer: gtksourceview5::Buffer,
+    view: MarkdownView,
+    base_dir: Rc<RefCell<Option<gio::File>>>,
+    on_toast: ToastCallback,
+    /// Carpeta del documento, para saber si la imagen ya vive dentro.
+    carpeta: gio::File,
+    objetivo: Option<gtk4::TextMark>,
+}
+
+/// Inserta `imagenes[i]` y, cuando acaba, sigue con la siguiente.
+///
+/// Se encadena en vez de lanzarlas todas a la vez porque cada una termina
+/// cuando el servidor quiera: en paralelo, el orden de los enlaces en el
+/// documento sería el de las respuestas y no el del soltado.
+fn soltar_ficheros(cadena: Cadena, imagenes: Vec<gio::File>, i: usize) {
+    let Some(fichero) = imagenes.get(i).cloned() else {
+        if let Some(marca) = &cadena.objetivo {
+            cadena.buffer.delete_mark(marca);
+        }
+        return;
+    };
+    let siguiente = move |cadena: Cadena| soltar_ficheros(cadena, imagenes, i + 1);
+
+    // Ya dentro de la carpeta del documento: se enlaza tal cual, sin copiar
+    // ni reescalar (se respeta el fichero del usuario). `relative_path` lo
+    // resuelve para cualquier ubicación y devuelve `None` si no es
+    // descendiente, así que responde a la vez a "¿está dentro?" y "¿con qué
+    // nombre se escribe?".
+    if let Some(relativa) = cadena.carpeta.relative_path(&fichero) {
+        insertar_enlace_imagen(
+            &cadena.buffer,
+            &cadena.view,
+            &relativa.to_string_lossy(),
+            cadena.objetivo.as_ref(),
+        );
+        siguiente(cadena);
+        return;
+    }
+
+    // Desde fuera: se copia a images/ con la misma regla de reescalado que el
+    // pegado, conservando el nombre original. La lectura también es
+    // asíncrona: lo que se suelta puede venir de otro disco de red.
+    let tallo = tallo_de_fichero(&fichero);
+    guardado::leer_bytes_async(&fichero, move |leido| {
+        let Ok(bytes) = leido else {
+            siguiente(cadena);
+            return;
+        };
+        let buffer = cadena.buffer.clone();
+        let view = cadena.view.clone();
+        let base_dir = cadena.base_dir.clone();
+        let on_toast = cadena.on_toast.clone();
+        let objetivo = cadena.objetivo.clone();
+        guardar_e_insertar_imagen(
+            &buffer,
+            &view,
+            &base_dir,
+            &on_toast,
+            &bytes,
+            &tallo,
+            &gettext("Save the document before dropping images"),
+            objetivo,
+            move |_| siguiente(cadena),
+        );
+    });
+}
+
+/// Nombre sin extensión con el que se guarda la copia de una imagen soltada.
+fn tallo_de_fichero(fichero: &gio::File) -> String {
+    fichero
+        .basename()
+        .as_deref()
+        .and_then(Path::file_stem)
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "imagen".to_string())
 }
 
 /// Salta a la coincidencia siguiente (o anterior) de un contexto: selecciona
@@ -2876,6 +3016,27 @@ impl Editor {
     /// Directorio del documento, contra el que se resuelven las rutas
     /// relativas de las imágenes. `None` = documento sin fichero: no se
     /// resuelven y se pinta el placeholder. Programa una redecoración.
+    /// Suelta `value` sobre el editor como si viniera de un arrastre, en la
+    /// posición `(x, y)`. Devuelve si se aceptó.
+    ///
+    /// Existe para los tests: un arrastre de verdad necesita otro proceso que
+    /// lo inicie y un gestor de ventanas, y lo que hay que comprobar no es el
+    /// gesto sino qué se escribe y dónde (#261).
+    ///
+    /// La aplicación no lo llama: el arrastre entra por el `DropTarget`.
+    #[allow(dead_code)]
+    pub fn soltar_para_prueba(&self, value: &glib::Value, x: f64, y: f64) -> bool {
+        soltar_sobre_editor(
+            &self.view,
+            &self.buffer,
+            &self.base_dir,
+            &self.on_toast,
+            value,
+            x,
+            y,
+        )
+    }
+
     pub fn set_base_dir(&self, dir: Option<gio::File>) {
         *self.base_dir.borrow_mut() = dir;
         self.refresh();
@@ -3347,16 +3508,22 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
 
         let base = "imagen-20261007-203045";
-        let primero = nombre_disponible(&dir, base);
+        let carpeta = gio::File::for_path(&dir);
+        let pedir = || {
+            let carpeta = carpeta.clone();
+            guardado::prueba::esperar(move |listo| nombre_disponible_async(&carpeta, base, listo))
+        };
+
+        let primero = pedir();
         assert_eq!(
-            primero.file_name().and_then(|n| n.to_str()),
+            primero.basename().as_deref().and_then(|n| n.to_str()),
             Some("imagen-20261007-203045.png")
         );
-        std::fs::write(&primero, b"x").unwrap();
+        std::fs::write(primero.path().unwrap(), b"x").unwrap();
 
-        let segundo = nombre_disponible(&dir, base);
+        let segundo = pedir();
         assert_eq!(
-            segundo.file_name().and_then(|n| n.to_str()),
+            segundo.basename().as_deref().and_then(|n| n.to_str()),
             Some("imagen-20261007-203045-2.png")
         );
 
@@ -3372,19 +3539,12 @@ mod tests {
         assert_eq!(dimensiones_objeto(800, 600, 2560), (800, 600));
     }
 
-    /// La imagen en la misma carpeta se enlaza como `images/x.png`.
+    /// El primer intento va sin sufijo y la numeración empieza en el segundo,
+    /// que es lo que espera `probar_nombre` al arrancar en 1.
     #[test]
-    fn ruta_relativa_imagen_misma_carpeta() {
-        let desde = Path::new("/tmp/doc");
-        let hacia = Path::new("/tmp/doc/images/x.png");
-        assert_eq!(ruta_relativa(desde, hacia), "images/x.png");
-    }
-
-    /// Desde una subcarpeta del documento, la imagen sube con `../`.
-    #[test]
-    fn ruta_relativa_imagen_desde_subcarpeta() {
-        let desde = Path::new("/tmp/docs/sub");
-        let hacia = Path::new("/tmp/docs/images/x.png");
-        assert_eq!(ruta_relativa(desde, hacia), "../images/x.png");
+    fn nombre_numerado_empieza_sin_sufijo() {
+        assert_eq!(nombre_numerado("foto", 1), "foto.png");
+        assert_eq!(nombre_numerado("foto", 2), "foto-2.png");
+        assert_eq!(nombre_numerado("foto", 7), "foto-7.png");
     }
 }
