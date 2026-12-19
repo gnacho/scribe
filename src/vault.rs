@@ -597,6 +597,58 @@ impl Vault {
         best
     }
 
+    /// The note that lives at this path, if it belongs to the vault. Used to
+    /// know whether the document being edited is a note of this vault, and
+    /// which one, so its backlinks can be looked up.
+    pub fn note_at(&self, path: &Path) -> Option<&Note> {
+        if let Some(note) = self.notes.iter().find(|n| n.path == path) {
+            return Some(note);
+        }
+        // The same file can be reached by more than one path: a symlink, a
+        // `..` in the middle. Canonicalising settles it, but only once the
+        // path is known to be inside the vault, so looking at a document from
+        // somewhere else does not hit the disk once per note.
+        let canon = fs::canonicalize(path).ok()?;
+        let root = fs::canonicalize(&self.root).ok()?;
+        if !canon.starts_with(&root) {
+            return None;
+        }
+        self.notes
+            .iter()
+            .find(|n| fs::canonicalize(&n.path).ok().as_deref() == Some(canon.as_path()))
+    }
+
+    /// Re-read one note from disk, so what it links to is up to date without
+    /// walking the whole vault again. Adds it if it is new, drops it if it is
+    /// gone, and reports whether anything changed.
+    pub fn refresh_note(&mut self, path: &Path) -> bool {
+        let position = self.notes.iter().position(|n| n.path == path);
+        let fresh = if path.starts_with(&self.root) {
+            Self::read_note(&self.root, path)
+        } else {
+            None
+        };
+        match (position, fresh) {
+            (Some(i), Some(note)) => {
+                if self.notes[i] == note {
+                    return false;
+                }
+                self.notes[i] = note;
+                true
+            }
+            (Some(i), None) => {
+                self.notes.remove(i);
+                true
+            }
+            (None, Some(note)) => {
+                self.notes.push(note);
+                self.notes.sort_by_key(|n| n.rel.to_lowercase());
+                true
+            }
+            (None, None) => false,
+        }
+    }
+
     /// Notes that link to `rel`, with the line and context of each link.
     pub fn backlinks(&self, rel: &str) -> Vec<(&Note, &LinkRef)> {
         let target_rel = norm(rel);
@@ -733,6 +785,95 @@ mod tests {
         let path = dir.join(rel);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, body).unwrap();
+    }
+
+    #[test]
+    fn note_at_encuentra_la_nota_de_un_fichero_del_vault_y_no_la_de_fuera() {
+        let dir = temp_dir("note-at");
+        write(&dir, "index.md", "# Index\n");
+        write(&dir, "projects/plan.md", "# Plan\n");
+        let vault = Vault::scan(&dir).unwrap();
+
+        assert_eq!(
+            vault.note_at(&dir.join("projects/plan.md")).map(|n| &n.rel),
+            Some(&"projects/plan".to_string())
+        );
+        // Un fichero de fuera no es una nota de este vault, aunque exista.
+        let fuera = temp_dir("note-at-fuera");
+        write(&fuera, "otra.md", "# Otra\n");
+        assert!(vault.note_at(&fuera.join("otra.md")).is_none());
+        assert!(vault.note_at(&dir.join("no-existe.md")).is_none());
+
+        fs::remove_dir_all(&dir).ok();
+        fs::remove_dir_all(&fuera).ok();
+    }
+
+    #[test]
+    fn note_at_resuelve_el_mismo_fichero_escrito_con_un_rodeo() {
+        let dir = temp_dir("note-at-rodeo");
+        write(&dir, "projects/plan.md", "# Plan\n");
+        let vault = Vault::scan(&dir).unwrap();
+
+        // La misma nota, nombrada dando un rodeo por el padre. Sin
+        // canonicalizar, la comparación de rutas diría que no es ninguna.
+        let rodeo = dir.join("projects/../projects/plan.md");
+        assert_eq!(
+            vault.note_at(&rodeo).map(|n| &n.rel),
+            Some(&"projects/plan".to_string())
+        );
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn refresh_note_actualiza_los_enlaces_de_una_nota_sin_releer_el_vault() {
+        let dir = temp_dir("refresh-note");
+        write(&dir, "index.md", "# Index\n");
+        write(&dir, "notes.md", "# Notes\n");
+        let mut vault = Vault::scan(&dir).unwrap();
+        assert!(vault.backlinks("notes").is_empty());
+
+        // Se enlaza desde el índice: hasta que no se relee, el vault sigue
+        // creyendo que nadie apunta a «notes».
+        write(&dir, "index.md", "# Index\n\nGoes to [[notes]].\n");
+        assert!(vault.backlinks("notes").is_empty());
+
+        assert!(vault.refresh_note(&dir.join("index.md")));
+        let refs = vault.backlinks("notes");
+        assert_eq!(refs.len(), 1);
+        assert_eq!(refs[0].0.rel, "index");
+        assert_eq!(refs[0].1.line, 3);
+        // Releer sin cambios no miente diciendo que cambió algo.
+        assert!(!vault.refresh_note(&dir.join("index.md")));
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn refresh_note_anade_la_nota_nueva_y_quita_la_que_ya_no_esta() {
+        let dir = temp_dir("refresh-note-alta-baja");
+        write(&dir, "index.md", "# Index\n");
+        let mut vault = Vault::scan(&dir).unwrap();
+        assert_eq!(vault.notes.len(), 1);
+
+        write(&dir, "nueva.md", "# Nueva\n");
+        assert!(vault.refresh_note(&dir.join("nueva.md")));
+        assert_eq!(vault.notes.len(), 2);
+        assert!(vault.resolve("nueva").is_some());
+
+        fs::remove_file(dir.join("nueva.md")).unwrap();
+        assert!(vault.refresh_note(&dir.join("nueva.md")));
+        assert_eq!(vault.notes.len(), 1);
+        assert!(vault.resolve("nueva").is_none());
+
+        // Un fichero de fuera del vault no entra por esta puerta.
+        let fuera = temp_dir("refresh-note-fuera");
+        write(&fuera, "ajena.md", "# Ajena\n");
+        assert!(!vault.refresh_note(&fuera.join("ajena.md")));
+        assert_eq!(vault.notes.len(), 1);
+
+        fs::remove_dir_all(&dir).ok();
+        fs::remove_dir_all(&fuera).ok();
     }
 
     #[test]
