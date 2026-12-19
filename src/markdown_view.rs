@@ -1810,6 +1810,13 @@ impl MarkdownView {
         crate::markdown_render::is_openable_link(&link.dest).then(|| link.dest.clone())
     }
 
+    /// Posición en el texto, en caracteres, de un punto del widget. La usa el
+    /// editor para saber sobre qué `[[wikilink]]` está el puntero (#278), que
+    /// no son enlaces de Markdown y por eso no están en `links`.
+    pub fn offset_at_position(&self, x: f64, y: f64) -> Option<usize> {
+        self.imp().offset_at(x, y)
+    }
+
     /// URL del vídeo cuya tarjeta contiene un punto del widget.
     pub fn card_at_position(&self, x: f64, y: f64) -> Option<String> {
         let (bx, by) =

@@ -169,6 +169,12 @@
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes">Follow Link</property>
+                <property name="accelerator">&lt;Control&gt;Return</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
                 <property name="title" translatable="yes">Split View</property>
                 <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;p</property>
               </object>

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 14:35+0100\n"
+"POT-Creation-Date: 2026-12-19 14:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,23 +17,23 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.rs:301
+#: src/main.rs:305
 msgid "Recover unsaved documents?"
 msgstr ""
 
-#: src/main.rs:304
+#: src/main.rs:308
 msgid "_Recover All"
 msgstr ""
 
-#: src/main.rs:305
+#: src/main.rs:309
 msgid "_Discard All"
 msgstr ""
 
-#: src/main.rs:306
+#: src/main.rs:310
 msgid "Decide Later"
 msgstr ""
 
-#: src/window.rs:143 src/window.rs:645 src/window.rs:2801
+#: src/window.rs:143 src/window.rs:645 src/window.rs:2918
 msgid "_Save"
 msgstr ""
 
@@ -61,15 +61,15 @@ msgstr ""
 msgid "Vault"
 msgstr ""
 
-#: src/window.rs:165 src/shortcuts.ui:172
+#: src/window.rs:165 src/shortcuts.ui:178
 msgid "Split View"
 msgstr ""
 
-#: src/window.rs:166 src/shortcuts.ui:178
+#: src/window.rs:166 src/shortcuts.ui:184
 msgid "Focus Mode"
 msgstr ""
 
-#: src/window.rs:168 src/shortcuts.ui:184
+#: src/window.rs:168 src/shortcuts.ui:190
 msgid "Typewriter Mode"
 msgstr ""
 
@@ -95,7 +95,7 @@ msgid "Could not reload: {e}"
 msgstr ""
 
 #: src/window.rs:455 src/window.rs:503 src/window.rs:1012 src/window.rs:1481
-#: src/window.rs:1903
+#: src/window.rs:2003
 msgid "Untitled"
 msgstr ""
 
@@ -107,24 +107,24 @@ msgstr ""
 msgid "Unsaved draft"
 msgstr ""
 
-#: src/window.rs:638 src/window.rs:2794
+#: src/window.rs:638 src/window.rs:2911
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr ""
 
-#: src/window.rs:640 src/window.rs:2796
+#: src/window.rs:640 src/window.rs:2913
 msgid "If you close without saving, you will lose what you have written."
 msgstr ""
 
-#: src/window.rs:643 src/window.rs:1276 src/window.rs:2799
+#: src/window.rs:643 src/window.rs:1276 src/window.rs:2916
 msgid "_Cancel"
 msgstr ""
 
-#: src/window.rs:644 src/window.rs:2800
+#: src/window.rs:644 src/window.rs:2917
 msgid "_Discard"
 msgstr ""
 
-#: src/window.rs:685 src/window.rs:721 src/window.rs:2838 src/window.rs:2866
+#: src/window.rs:685 src/window.rs:721 src/window.rs:2955 src/window.rs:2983
 #, rust-format
 msgid "Could not save: {e}"
 msgstr ""
@@ -256,93 +256,97 @@ msgstr ""
 msgid "No notes in this vault"
 msgstr ""
 
-#: src/window.rs:2103
+#: src/window.rs:1881
+msgid "The note could not be created"
+msgstr ""
+
+#: src/window.rs:2220
 msgid "Code fences closed"
 msgstr ""
 
-#: src/window.rs:2105
+#: src/window.rs:2222
 msgid "No unclosed fences"
 msgstr ""
 
-#: src/window.rs:2286
+#: src/window.rs:2403
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr ""
 
-#: src/window.rs:2334
+#: src/window.rs:2451
 msgid "That file is already open in another tab"
 msgstr ""
 
-#: src/window.rs:2453
+#: src/window.rs:2570
 msgid "A vault has to be a folder on this computer"
 msgstr ""
 
-#: src/window.rs:2539
+#: src/window.rs:2656
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr ""
 
-#: src/window.rs:2986
+#: src/window.rs:3113
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr ""
 
-#: src/editor.rs:1741 src/editor.rs:1758 src/editor.rs:1767
+#: src/editor.rs:1817 src/editor.rs:1834 src/editor.rs:1843
 msgid "Could not save the image"
 msgstr ""
 
-#: src/editor.rs:1813
+#: src/editor.rs:1889
 msgid "Save the document before pasting images"
 msgstr ""
 
-#: src/editor.rs:1835 src/editor.rs:1871 src/editor.rs:1986
+#: src/editor.rs:1911 src/editor.rs:1947 src/editor.rs:2062
 msgid "Save the document before dropping images"
 msgstr ""
 
-#: src/editor.rs:2510
+#: src/editor.rs:2603
 msgid "Small"
 msgstr ""
 
-#: src/editor.rs:2511
+#: src/editor.rs:2604
 msgid "Medium"
 msgstr ""
 
-#: src/editor.rs:2512
+#: src/editor.rs:2605
 msgid "Large"
 msgstr ""
 
-#: src/editor.rs:2522
+#: src/editor.rs:2615
 msgid "Original size"
 msgstr ""
 
-#: src/editor.rs:2528
+#: src/editor.rs:2621
 msgid "Image size"
 msgstr ""
 
-#: src/editor.rs:2532
+#: src/editor.rs:2625
 msgid "Align left"
 msgstr ""
 
-#: src/editor.rs:2533
+#: src/editor.rs:2626
 msgid "Align centre"
 msgstr ""
 
-#: src/editor.rs:2534
+#: src/editor.rs:2627
 msgid "Align right"
 msgstr ""
 
-#: src/editor.rs:2543
+#: src/editor.rs:2636
 msgid "Alignment"
 msgstr ""
 
-#: src/editor.rs:2571
+#: src/editor.rs:2664
 msgid "Ignore word"
 msgstr ""
 
-#: src/editor.rs:2578
+#: src/editor.rs:2671
 msgid "Add to dictionary"
 msgstr ""
 
-#: src/editor.rs:2605
+#: src/editor.rs:2698
 #, rust-format
 msgid "Ctrl+click to open {url}"
 msgstr ""
@@ -843,10 +847,14 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: src/shortcuts.ui:190
-msgid "Zoom In or Out"
+#: src/shortcuts.ui:172
+msgid "Follow Link"
 msgstr ""
 
 #: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr ""
+
+#: src/shortcuts.ui:202
 msgid "Preferences"
 msgstr ""

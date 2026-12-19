@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
-use crate::editor::Editor;
+use crate::editor::{Editor, VaultLinks};
 use crate::export_pdf;
 use crate::file_manager::{FileManager, OpenOutcome, Outcome};
 use crate::preferences;
@@ -24,6 +24,9 @@ type NewDocument = Rc<dyn Fn()>;
 /// Factoría de documentos: texto inicial y fichero asociado (si lo hay).
 /// Devuelve el documento creado, ya insertado en el TabView y seleccionado.
 type CreateDocument = Rc<dyn Fn(String, Option<gio::File>) -> Rc<Document>>;
+/// Hueco donde la ventana deja, ya montado el vault, cómo conectar un
+/// documento recién creado con él (#278).
+type ConectarVault = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
 /// Un documento abierto: su editor, su estado de guardado y su pestaña.
 /// La ventana guarda `RefCell<Vec<Rc<Document>>>` y localiza cada documento
@@ -1428,8 +1431,15 @@ impl ScribeWindow {
         // cablea sus señales. Todo closure registrado en el editor o en la
         // ventana captura Weak del Document o de la lista (R3); los timeouts
         // one-shot acotados pueden capturar en fuerte.
+        // Hueco para conectar cada documento recién creado con el vault. La
+        // pieza que lo hace necesita el índice y la forma de abrir una nota,
+        // que se montan más abajo, así que la factoría se queda con el hueco
+        // y este se rellena en cuanto existe (#278).
+        let conectar_vault: ConectarVault = Rc::new(RefCell::new(None));
+
         let create_document: CreateDocument = {
             let settings = settings.clone();
+            let conectar_vault = conectar_vault.clone();
             let documents = Rc::downgrade(&documents);
             // Debil: finish_close (que lo captura) vive en una senal del
             // propio TabView; en fuerte seria un ciclo (R3).
@@ -1581,6 +1591,15 @@ impl ScribeWindow {
                 }
                 if let Some(docs) = documents.upgrade() {
                     docs.borrow_mut().push(doc.clone());
+                }
+                // Conectar el documento nuevo con el vault va aquí y no en
+                // `page_attached`: la señal se emite al añadir la página, que
+                // es antes de que el documento entre en la lista, así que allí
+                // no habría a quién conectar (#278). El hueco se rellena más
+                // abajo, cuando existen el índice y la forma de abrir notas.
+                let conectar = conectar_vault.borrow().clone();
+                if let Some(conectar) = conectar {
+                    conectar();
                 }
                 tab_view.set_selected_page(&doc.page);
                 refresh_tabs();
@@ -1808,11 +1827,12 @@ impl ScribeWindow {
 
         // Relee la carpeta y repinta. Con el modo apagado suelta el índice y
         // no toca el disco, que es la condición con la que entró el modo.
-        let refresh_vault: Rc<dyn Fn()> = {
+        // Relee la carpeta. Con el modo apagado suelta el índice y no toca el
+        // disco, que es la condición con la que entró el modo.
+        let rescan_vault: Rc<dyn Fn()> = {
             let settings = settings.clone();
             let vault_index = vault_index.clone();
             let vault_root = vault_root.clone();
-            let paint_vault = paint_vault.clone();
             Rc::new(move || {
                 let index = if settings.vault_mode() {
                     match vault_root().map(vault::Vault::scan) {
@@ -1827,7 +1847,108 @@ impl ScribeWindow {
                     None
                 };
                 *vault_index.borrow_mut() = index;
+            })
+        };
+
+        // Repinta los documentos abiertos. Hace falta cuando cambia lo que
+        // resuelve un `[[enlace]]`: crear una nota no toca el texto de la
+        // nota que enlazaba a ella, pero sí cambia su color (#278).
+        let repaint_editors: Rc<dyn Fn()> = {
+            let documents = Rc::downgrade(&documents);
+            Rc::new(move || {
+                if let Some(docs) = documents.upgrade() {
+                    for doc in docs.borrow().iter() {
+                        doc.editor.refresh();
+                    }
+                }
+            })
+        };
+
+        // Seguir un `[[enlace]]`: abre la nota, y si no existe la crea. Ese es
+        // el motivo de tener wikilinks: se escribe el enlace primero y la nota
+        // después. La nota nueva cambia el índice, así que se reindexa y se
+        // repinta antes de abrirla.
+        let follow_wikilink: Rc<dyn Fn(&str)> = {
+            let vault_index = vault_index.clone();
+            let rescan_vault = rescan_vault.clone();
+            let paint_vault = paint_vault.clone();
+            let repaint_editors = repaint_editors.clone();
+            let open_path_at = open_path_at.clone();
+            let toast = toast.clone();
+            Rc::new(move |target: &str| {
+                // El índice se suelta antes de reindexar: `rescan_vault` lo
+                // reemplaza y tenerlo prestado aquí sería un panic.
+                let resultado = {
+                    let guard = vault_index.borrow();
+                    let Some(index) = guard.as_ref() else {
+                        return;
+                    };
+                    let existia = index.resolve(target).is_some();
+                    index.open_or_create(target).map(|path| (path, existia))
+                };
+                match resultado {
+                    Ok((path, existia)) => {
+                        if !existia {
+                            rescan_vault();
+                            paint_vault();
+                            repaint_editors();
+                        }
+                        open_path_at(&gio::File::for_path(&path), 1, 1);
+                    }
+                    Err(e) => toast(&format!(
+                        "{}: {e}",
+                        gettext("The note could not be created")
+                    )),
+                }
+            })
+        };
+
+        // Conecta cada documento abierto con el vault, o lo desconecta con el
+        // modo apagado. El editor no sabe nada de vaults: recibe cómo se
+        // resuelve un destino y qué hacer al seguirlo.
+        let apply_vault_links: Rc<dyn Fn()> = {
+            let settings = settings.clone();
+            let documents = Rc::downgrade(&documents);
+            let vault_index = vault_index.clone();
+            let follow_wikilink = follow_wikilink.clone();
+            // Consulta el índice vivo, así que sigue valiendo después de
+            // reindexar y no hay que rearmar el puente por eso.
+            let resolves: Rc<dyn Fn(&str) -> bool> = {
+                let vault_index = vault_index.clone();
+                Rc::new(move |target: &str| {
+                    vault_index
+                        .borrow()
+                        .as_ref()
+                        .is_some_and(|index| index.resolve(target).is_some())
+                })
+            };
+            Rc::new(move || {
+                let Some(docs) = documents.upgrade() else {
+                    return;
+                };
+                // Sin carpeta legible no hay con qué resolver, así que los
+                // enlaces se quedan como texto en vez de salir todos rotos.
+                let activo = settings.vault_mode() && vault_index.borrow().is_some();
+                for doc in docs.borrow().iter() {
+                    let links = activo.then(|| VaultLinks {
+                        resolves: resolves.clone(),
+                        follow: follow_wikilink.clone(),
+                    });
+                    doc.editor.set_vault_links(links);
+                }
+            })
+        };
+
+        *conectar_vault.borrow_mut() = Some(apply_vault_links.clone());
+
+        let refresh_vault: Rc<dyn Fn()> = {
+            let rescan_vault = rescan_vault.clone();
+            let paint_vault = paint_vault.clone();
+            let apply_vault_links = apply_vault_links.clone();
+            Rc::new(move || {
+                rescan_vault();
                 paint_vault();
+                apply_vault_links();
             })
         };
         refresh_vault();
@@ -2026,6 +2147,9 @@ impl ScribeWindow {
             &settings.vault_mode().to_variant(),
         );
         let action_open_vault = gio::SimpleAction::new("open-vault", None);
+        // Seguir el `[[wikilink]]` del cursor (#278): el equivalente de
+        // teclado del Ctrl+clic, para quien escribe sin soltar las manos.
+        let action_follow_link = gio::SimpleAction::new("follow-link", None);
 
         for a in [
             &action_open,
@@ -2063,6 +2187,20 @@ impl ScribeWindow {
         window.add_action(&action_typewriter);
         window.add_action(&action_vault);
         window.add_action(&action_open_vault);
+        window.add_action(&action_follow_link);
+
+        {
+            // Sin vault conectado o sin enlace bajo el cursor no hace nada:
+            // el atajo no es de edición, así que callar es mejor que avisar.
+            let active_document = active_document.clone();
+            action_follow_link.connect_activate(move |_, _| {
+                if let Some(doc) = active_document() {
+                    if let Some(target) = doc.editor.wikilink_at_cursor() {
+                        doc.editor.follow_vault_link(&target);
+                    }
+                }
+            });
+        }
 
         // ---- formato: siempre sobre la pestaña activa, resuelta al vuelo ----
         for (action, marker) in [
@@ -3150,6 +3288,17 @@ impl ScribeWindow {
     #[allow(dead_code)]
     pub fn refresh_vault(&self) {
         (self.refresh_vault)();
+    }
+
+    /// ¿Los documentos abiertos están conectados al vault? Con el modo
+    /// apagado ninguno lo está y un `[[enlace]]` es texto normal (#278).
+    #[allow(dead_code)]
+    pub fn documents_with_vault_links(&self) -> usize {
+        self.documents
+            .borrow()
+            .iter()
+            .filter(|d| d.editor.has_vault_links())
+            .count()
     }
 
     /// Número de documentos vivos en la lista interna (smoke tests).
