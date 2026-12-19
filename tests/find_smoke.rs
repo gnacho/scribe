@@ -17,6 +17,8 @@ mod tema;
 mod editor;
 #[path = "../src/guardado.rs"]
 mod guardado;
+#[path = "../src/linediff.rs"]
+mod linediff;
 #[path = "../src/markdown_render.rs"]
 mod markdown_render;
 #[path = "../src/markdown_view.rs"]

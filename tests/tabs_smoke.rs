@@ -28,6 +28,8 @@ mod file_manager;
 mod guardado;
 #[path = "../src/identidad.rs"]
 mod identidad;
+#[path = "../src/linediff.rs"]
+mod linediff;
 #[path = "../src/markdown_render.rs"]
 mod markdown_render;
 #[path = "../src/markdown_view.rs"]
