@@ -175,6 +175,18 @@
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes">Today's Note</property>
+                <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;d</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes">New Note in Inbox</property>
+                <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;i</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
                 <property name="title" translatable="yes">Split View</property>
                 <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;p</property>
               </object>

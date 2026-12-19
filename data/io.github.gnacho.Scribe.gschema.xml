@@ -154,6 +154,14 @@
       <summary>Folded sidebar sections</summary>
     </key>
 
+    <!-- How the note list is ordered: "name" or "recent". Anything else
+         reads as "name", so a value written by a future version does not
+         leave the list in a state this one cannot explain (#282). -->
+    <key name="vault-sort" type="s">
+      <default>'name'</default>
+      <summary>Order of the note list</summary>
+    </key>
+
     <!-- Vault mode (#271). Off by default: with it off the editor behaves
          exactly as it did before the mode existed, and no folder is read. -->
     <key name="vault-mode" type="b">
