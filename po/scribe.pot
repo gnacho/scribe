@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 16:48+0100\n"
+"POT-Creation-Date: 2026-12-19 17:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,291 +33,295 @@ msgstr ""
 msgid "Decide Later"
 msgstr ""
 
-#: src/window.rs:214 src/window.rs:747 src/window.rs:3493
+#: src/window.rs:216 src/window.rs:756 src/window.rs:3594
 msgid "_Save"
 msgstr ""
 
-#: src/window.rs:215
+#: src/window.rs:217
 msgid "Save _As…"
 msgstr ""
 
-#: src/window.rs:216
+#: src/window.rs:218
 msgid "Export to _PDF…"
 msgstr ""
 
-#: src/window.rs:217
+#: src/window.rs:219
 msgid "Print Pre_view…"
 msgstr ""
 
-#: src/window.rs:219
+#: src/window.rs:221
 msgid "Open Folder as _Vault…"
 msgstr ""
 
-#: src/window.rs:225 src/window.rs:955 src/shortcuts.ui:184
+#: src/window.rs:227 src/window.rs:969 src/shortcuts.ui:184
 msgid "Today's Note"
 msgstr ""
 
-#: src/window.rs:226 src/window.rs:960 src/shortcuts.ui:190
+#: src/window.rs:228 src/window.rs:974 src/shortcuts.ui:190
 msgid "New Note in Inbox"
 msgstr ""
 
-#: src/window.rs:230 src/shortcuts.ui:160
+#: src/window.rs:232 src/shortcuts.ui:160
 msgid "Sidebar"
 msgstr ""
 
-#: src/window.rs:234 src/window.rs:976 src/shortcuts.ui:166
+#: src/window.rs:236 src/window.rs:990 src/shortcuts.ui:166
 msgid "Vault"
 msgstr ""
 
-#: src/window.rs:236
+#: src/window.rs:238
 msgid "Sort Notes by Last Edited"
 msgstr ""
 
-#: src/window.rs:245 src/shortcuts.ui:196
+#: src/window.rs:247 src/shortcuts.ui:196
 msgid "Split View"
 msgstr ""
 
-#: src/window.rs:248 src/shortcuts.ui:178
+#: src/window.rs:250 src/shortcuts.ui:178
 msgid "Reading Mode"
 msgstr ""
 
-#: src/window.rs:249 src/shortcuts.ui:202
+#: src/window.rs:253
+msgid "Sync Scrolling"
+msgstr ""
+
+#: src/window.rs:254 src/shortcuts.ui:202
 msgid "Focus Mode"
 msgstr ""
 
-#: src/window.rs:251 src/shortcuts.ui:208
+#: src/window.rs:256 src/shortcuts.ui:208
 msgid "Typewriter Mode"
 msgstr ""
 
-#: src/window.rs:257
+#: src/window.rs:262
 msgid "_Preferences"
 msgstr ""
 
-#: src/window.rs:259
+#: src/window.rs:264
 msgid "_Keyboard Shortcuts"
 msgstr ""
 
-#: src/window.rs:262
+#: src/window.rs:267
 msgid "_About Scribe"
 msgstr ""
 
-#: src/window.rs:452 src/window.rs:1396
+#: src/window.rs:457 src/window.rs:1436
 msgid "File deleted on disk; save to recreate it"
 msgstr ""
 
-#: src/window.rs:454 src/window.rs:1388
+#: src/window.rs:459 src/window.rs:1428
 #, rust-format
 msgid "Could not reload: {e}"
 msgstr ""
 
-#: src/window.rs:557 src/window.rs:605 src/window.rs:1193 src/window.rs:1669
-#: src/window.rs:2366
+#: src/window.rs:566 src/window.rs:614 src/window.rs:1207 src/window.rs:1748
+#: src/window.rs:2445
 msgid "Untitled"
 msgstr ""
 
-#: src/window.rs:646
+#: src/window.rs:655
 msgid "Draft"
 msgstr ""
 
-#: src/window.rs:650
+#: src/window.rs:659
 msgid "Unsaved draft"
 msgstr ""
 
-#: src/window.rs:740 src/window.rs:3486
+#: src/window.rs:749 src/window.rs:3587
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr ""
 
-#: src/window.rs:742 src/window.rs:3488
+#: src/window.rs:751 src/window.rs:3589
 msgid "If you close without saving, you will lose what you have written."
 msgstr ""
 
-#: src/window.rs:745 src/window.rs:1457 src/window.rs:3491
+#: src/window.rs:754 src/window.rs:1497 src/window.rs:3592
 msgid "_Cancel"
 msgstr ""
 
-#: src/window.rs:746 src/window.rs:3492
+#: src/window.rs:755 src/window.rs:3593
 msgid "_Discard"
 msgstr ""
 
-#: src/window.rs:787 src/window.rs:823 src/window.rs:3533 src/window.rs:3562
+#: src/window.rs:796 src/window.rs:832 src/window.rs:3634 src/window.rs:3663
 #, rust-format
 msgid "Could not save: {e}"
 msgstr ""
 
-#: src/window.rs:871
+#: src/window.rs:885
 msgid "Documents"
 msgstr ""
 
-#: src/window.rs:881 src/window.rs:1947
+#: src/window.rs:895 src/window.rs:2026
 msgid "Filter recents…"
 msgstr ""
 
-#: src/window.rs:965
+#: src/window.rs:979
 msgid "Sort by Last Edited"
 msgstr ""
 
-#: src/window.rs:987
+#: src/window.rs:1001
 msgid "Backlinks"
 msgstr ""
 
-#: src/window.rs:998
+#: src/window.rs:1012
 msgid "Recents"
 msgstr ""
 
-#: src/window.rs:1003
+#: src/window.rs:1017
 msgid "Contents"
 msgstr ""
 
-#: src/window.rs:1063
+#: src/window.rs:1077
 msgid "Search"
 msgstr ""
 
-#: src/window.rs:1070
+#: src/window.rs:1084
 msgid "Match Case"
 msgstr ""
 
-#: src/window.rs:1074
+#: src/window.rs:1088
 msgid "Regular Expression"
 msgstr ""
 
-#: src/window.rs:1081 src/shortcuts.ui:114
+#: src/window.rs:1095 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr ""
 
-#: src/window.rs:1086 src/shortcuts.ui:108
+#: src/window.rs:1100 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr ""
 
-#: src/window.rs:1093
+#: src/window.rs:1107
 msgid "Search & Replace"
 msgstr ""
 
-#: src/window.rs:1107 src/shortcuts.ui:102
+#: src/window.rs:1121 src/shortcuts.ui:102
 msgid "Replace"
 msgstr ""
 
-#: src/window.rs:1111
+#: src/window.rs:1125
 msgid "_Replace"
 msgstr ""
 
-#: src/window.rs:1115
+#: src/window.rs:1129
 msgid "Replace _All"
 msgstr ""
 
-#: src/window.rs:1170 src/window.rs:1536
+#: src/window.rs:1184 src/window.rs:1576
 msgid "No recent documents"
 msgstr ""
 
-#: src/window.rs:1185
+#: src/window.rs:1199
 msgid "_Open"
 msgstr ""
 
-#: src/window.rs:1187
+#: src/window.rs:1201
 msgid "Open a document (Ctrl+O)"
 msgstr ""
 
-#: src/window.rs:1201
+#: src/window.rs:1215
 msgid "New Tab (Ctrl+N)"
 msgstr ""
 
-#: src/window.rs:1209
+#: src/window.rs:1223
 msgid "Main menu"
 msgstr ""
 
-#: src/window.rs:1217
+#: src/window.rs:1231
 msgid "Find in the document (Ctrl+F)"
 msgstr ""
 
-#: src/window.rs:1231
+#: src/window.rs:1245
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr ""
 
-#: src/window.rs:1310
+#: src/window.rs:1350
 #, rust-format
 msgid "{0} of {1}"
 msgstr ""
 
-#: src/window.rs:1428
+#: src/window.rs:1468
 msgid "This document is not linked to a file"
 msgstr ""
 
-#: src/window.rs:1452
+#: src/window.rs:1492
 #, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr ""
 
-#: src/window.rs:1454
+#: src/window.rs:1494
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr ""
 
-#: src/window.rs:1458
+#: src/window.rs:1498
 msgid "_Reload"
 msgstr ""
 
-#: src/window.rs:1517
+#: src/window.rs:1557
 msgid "Not found"
 msgstr ""
 
-#: src/window.rs:1538 src/window.rs:2011
+#: src/window.rs:1578 src/window.rs:2090
 msgid "No results"
 msgstr ""
 
-#: src/window.rs:1888
+#: src/window.rs:1967
 #, rust-format
 msgid "Could not open: {e}"
 msgstr ""
 
-#: src/window.rs:1955
+#: src/window.rs:2034
 msgid "Filter notes and recents…"
 msgstr ""
 
-#: src/window.rs:1983
+#: src/window.rs:2062
 msgid "Choose a folder…"
 msgstr ""
 
-#: src/window.rs:2009
+#: src/window.rs:2088
 msgid "No notes in this vault"
 msgstr ""
 
-#: src/window.rs:2108 src/window.rs:2595
+#: src/window.rs:2187 src/window.rs:2682
 msgid "The note could not be created"
 msgstr ""
 
-#: src/window.rs:2196
+#: src/window.rs:2275
 msgid "No notes link here"
 msgstr ""
 
-#: src/window.rs:2603
+#: src/window.rs:2690
 msgid "Open a folder as a vault first"
 msgstr ""
 
-#: src/window.rs:2691
+#: src/window.rs:2778
 msgid "Code fences closed"
 msgstr ""
 
-#: src/window.rs:2693
+#: src/window.rs:2780
 msgid "No unclosed fences"
 msgstr ""
 
-#: src/window.rs:2875
+#: src/window.rs:2965
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr ""
 
-#: src/window.rs:2924
+#: src/window.rs:3014
 msgid "That file is already open in another tab"
 msgstr ""
 
-#: src/window.rs:3116
+#: src/window.rs:3206
 msgid "A vault has to be a folder on this computer"
 msgstr ""
 
-#: src/window.rs:3202
+#: src/window.rs:3292
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr ""
 
-#: src/window.rs:3704
+#: src/window.rs:3805
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr ""
@@ -391,7 +395,7 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
-#: src/preferences.rs:59 src/preferences.rs:489
+#: src/preferences.rs:59 src/preferences.rs:500
 msgid "Color scheme"
 msgstr ""
 
@@ -399,15 +403,15 @@ msgstr ""
 msgid "Follows the system unless you force one"
 msgstr ""
 
-#: src/preferences.rs:61 src/preferences.rs:492
+#: src/preferences.rs:61 src/preferences.rs:503
 msgid "System"
 msgstr ""
 
-#: src/preferences.rs:61 src/preferences.rs:493
+#: src/preferences.rs:61 src/preferences.rs:504
 msgid "Light"
 msgstr ""
 
-#: src/preferences.rs:61 src/preferences.rs:494
+#: src/preferences.rs:61 src/preferences.rs:505
 msgid "Dark"
 msgstr ""
 
@@ -443,23 +447,23 @@ msgstr ""
 msgid "Code and tables always use a monospaced font"
 msgstr ""
 
-#: src/preferences.rs:149 src/preferences.rs:500
+#: src/preferences.rs:149 src/preferences.rs:511
 msgid "Font family"
 msgstr ""
 
-#: src/preferences.rs:150 src/preferences.rs:501
+#: src/preferences.rs:150 src/preferences.rs:512
 msgid "Document body"
 msgstr ""
 
-#: src/preferences.rs:152 src/preferences.rs:503
+#: src/preferences.rs:152 src/preferences.rs:514
 msgid "Sans (Cantarell)"
 msgstr ""
 
-#: src/preferences.rs:153 src/preferences.rs:504
+#: src/preferences.rs:153 src/preferences.rs:515
 msgid "Serif"
 msgstr ""
 
-#: src/preferences.rs:154 src/preferences.rs:505
+#: src/preferences.rs:154 src/preferences.rs:516
 msgid "Monospace"
 msgstr ""
 
@@ -558,208 +562,216 @@ msgid "Keeps the cursor line vertically centered"
 msgstr ""
 
 #: src/preferences.rs:320
-msgid "Spell checking"
+msgid "Sync scrolling"
 msgstr ""
 
 #: src/preferences.rs:322
-msgid "Underlines misspelt words; right-click offers fixes"
+msgid "In the split view, moving one side moves the other"
 msgstr ""
 
 #: src/preferences.rs:327
+msgid "Spell checking"
+msgstr ""
+
+#: src/preferences.rs:329
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr ""
+
+#: src/preferences.rs:334
 msgid "Tab width"
 msgstr ""
 
-#: src/preferences.rs:328
+#: src/preferences.rs:335
 msgid "Spaces per indent level"
 msgstr ""
 
-#: src/preferences.rs:339
+#: src/preferences.rs:346
 msgid "Saving"
 msgstr ""
 
-#: src/preferences.rs:342
+#: src/preferences.rs:349
 msgid "Autosave"
 msgstr ""
 
-#: src/preferences.rs:343
+#: src/preferences.rs:350
 msgid "Only when the document already has a file"
 msgstr ""
 
-#: src/preferences.rs:347
+#: src/preferences.rs:354
 msgid "Interval"
 msgstr ""
 
-#: src/preferences.rs:348
+#: src/preferences.rs:355
 msgid "Seconds between saves"
 msgstr ""
 
-#: src/preferences.rs:365
+#: src/preferences.rs:372
 msgid "History"
 msgstr ""
 
-#: src/preferences.rs:368
+#: src/preferences.rs:375
 msgid "Clear"
 msgstr ""
 
-#: src/preferences.rs:373
+#: src/preferences.rs:380
 msgid "Recent documents"
 msgstr ""
 
-#: src/preferences.rs:374
+#: src/preferences.rs:381
 msgid "Clears the list shown in the sidebar"
 msgstr ""
 
-#: src/preferences.rs:453 src/preferences.rs:549
+#: src/preferences.rs:464 src/preferences.rs:560
 msgid "None"
 msgstr ""
 
-#: src/preferences.rs:465
+#: src/preferences.rs:476
 msgid "Export"
 msgstr ""
 
-#: src/preferences.rs:470
+#: src/preferences.rs:481
 msgid "PDF"
 msgstr ""
 
-#: src/preferences.rs:472
+#: src/preferences.rs:483
 msgid "These settings apply to PDF export only, not to the editor view"
 msgstr ""
 
-#: src/preferences.rs:477
+#: src/preferences.rs:488
 msgid "Template"
 msgstr ""
 
-#: src/preferences.rs:478
+#: src/preferences.rs:489
 msgid "Page layout preset; Custom uses the settings below"
 msgstr ""
 
-#: src/preferences.rs:480
+#: src/preferences.rs:491
 msgid "Custom"
 msgstr ""
 
-#: src/preferences.rs:481
+#: src/preferences.rs:492
 msgid "Article"
 msgstr ""
 
-#: src/preferences.rs:482
+#: src/preferences.rs:493
 msgid "Manuscript"
 msgstr ""
 
-#: src/preferences.rs:483
+#: src/preferences.rs:494
 msgid "Letter"
 msgstr ""
 
-#: src/preferences.rs:484
+#: src/preferences.rs:495
 msgid "Compact"
 msgstr ""
 
-#: src/preferences.rs:490
+#: src/preferences.rs:501
 msgid "Monochrome prints everything in black on white"
 msgstr ""
 
-#: src/preferences.rs:495
+#: src/preferences.rs:506
 msgid "Monochrome"
 msgstr ""
 
-#: src/preferences.rs:510
+#: src/preferences.rs:521
 msgid "Font size"
 msgstr ""
 
-#: src/preferences.rs:511
+#: src/preferences.rs:522
 msgid "Points"
 msgstr ""
 
-#: src/preferences.rs:516
+#: src/preferences.rs:527
 msgid "Monospace font"
 msgstr ""
 
-#: src/preferences.rs:517
+#: src/preferences.rs:528
 msgid "Used for code blocks and tables"
 msgstr ""
 
-#: src/preferences.rs:526
+#: src/preferences.rs:537
 msgid "Page size"
 msgstr ""
 
-#: src/preferences.rs:527
+#: src/preferences.rs:538
 msgid "Paper"
 msgstr ""
 
-#: src/preferences.rs:532
+#: src/preferences.rs:543
 msgid "Orientation"
 msgstr ""
 
-#: src/preferences.rs:533
+#: src/preferences.rs:544
 msgid "Paper orientation"
 msgstr ""
 
-#: src/preferences.rs:534
+#: src/preferences.rs:545
 msgid "Portrait"
 msgstr ""
 
-#: src/preferences.rs:534
+#: src/preferences.rs:545
 msgid "Landscape"
 msgstr ""
 
-#: src/preferences.rs:538 src/export_pdf.rs:2172
+#: src/preferences.rs:549 src/export_pdf.rs:2172
 msgid "Table of contents"
 msgstr ""
 
-#: src/preferences.rs:540
+#: src/preferences.rs:551
 msgid "Starts the PDF with the headings and the page where each one falls"
 msgstr ""
 
-#: src/preferences.rs:546
+#: src/preferences.rs:557
 msgid "PDF theme"
 msgstr ""
 
-#: src/preferences.rs:547
+#: src/preferences.rs:558
 msgid "Typography and colours on top of the template"
 msgstr ""
 
-#: src/preferences.rs:550
+#: src/preferences.rs:561
 msgid "Sepia"
 msgstr ""
 
-#: src/preferences.rs:551
+#: src/preferences.rs:562
 msgid "High contrast"
 msgstr ""
 
-#: src/preferences.rs:552
+#: src/preferences.rs:563
 msgid "Technical"
 msgstr ""
 
-#: src/preferences.rs:553
+#: src/preferences.rs:564
 msgid "Academic"
 msgstr ""
 
-#: src/preferences.rs:558
+#: src/preferences.rs:569
 msgid "Stylesheet"
 msgstr ""
 
-#: src/preferences.rs:562
+#: src/preferences.rs:573
 msgid "Load…"
 msgstr ""
 
-#: src/preferences.rs:567
+#: src/preferences.rs:578
 msgid "Use the template as is"
 msgstr ""
 
-#: src/preferences.rs:600
+#: src/preferences.rs:611
 msgid "Typography and colour"
 msgstr ""
 
-#: src/preferences.rs:602
+#: src/preferences.rs:613
 msgid ""
 "A theme changes type and colours on top of the template. Your own stylesheet "
 "is applied last, so it wins over both"
 msgstr ""
 
-#: src/preferences.rs:694
+#: src/preferences.rs:705
 msgid "CSS stylesheets"
 msgstr ""
 
-#: src/preferences.rs:699
+#: src/preferences.rs:710
 msgid "Choose a stylesheet"
 msgstr ""
 

@@ -3110,6 +3110,32 @@ impl Editor {
         (iter.line() + 1, iter.line_offset() + 1)
     }
 
+    /// Lleva una línea arriba del todo SIN tocar el cursor ni el foco (#270).
+    ///
+    /// `scroll_to_line` mueve el cursor y se lleva el foco, que es lo que se
+    /// quiere al saltar desde el índice; seguir al panel mientras se lee no
+    /// puede hacer ninguna de las dos cosas: movería el punto de escritura de
+    /// quien no ha tocado el editor.
+    pub fn scroll_view_to_line(&self, line: u32) {
+        let Some(iter) = self.buffer.iter_at_line(line as i32) else {
+            return;
+        };
+        let (y, _) = self.view.line_yrange(&iter);
+        let (_, wy) = self
+            .view
+            .buffer_to_window_coords(gtk4::TextWindowType::Widget, 0, y);
+        let adj = self.widget.vadjustment();
+        let techo = (adj.upper() - adj.page_size()).max(adj.lower());
+        adj.set_value((adj.value() + wy as f64).clamp(adj.lower(), techo));
+    }
+
+    /// Línea de la fuente (desde 0) que asoma por arriba (#270).
+    pub fn top_line(&self) -> u32 {
+        let rect = self.view.visible_rect();
+        let (iter, _) = self.view.line_at_y(rect.y());
+        iter.line().max(0) as u32
+    }
+
     pub fn scroll_to_line(&self, line: i32) {
         if let Some(mut iter) = self.buffer.iter_at_line(line) {
             self.buffer.place_cursor(&iter);
