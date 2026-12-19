@@ -42,6 +42,8 @@ mod recovery;
 mod settings;
 #[path = "../src/vault.rs"]
 mod vault;
+#[path = "../src/vault_report.rs"]
+mod vault_report;
 #[path = "../src/window.rs"]
 mod window;
 
