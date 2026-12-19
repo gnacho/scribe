@@ -637,6 +637,21 @@ impl AppSettings {
         });
     }
 
+    /// Orden de la lista de notas del vault: por nombre o por última
+    /// edición. Un valor desconocido se lee como «por nombre» (#282).
+    pub fn vault_sort_recent(&self) -> bool {
+        self.get(false, |s| s.string("vault-sort") == "recent")
+    }
+
+    pub fn set_vault_sort_recent(&self, recent: bool) {
+        let nick = if recent { "recent" } else { "name" };
+        self.set(|s| {
+            if let Err(e) = s.set_string("vault-sort", nick) {
+                log_set_error("vault-sort", e);
+            }
+        });
+    }
+
     /// Secciones de la barra lateral que el usuario ha plegado, por id. Una
     /// lista y no una clave por sección: las secciones crecen con el vault, y
     /// un id que ya no exista aquí simplemente se ignora (#280).
