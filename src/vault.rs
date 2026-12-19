@@ -1,9 +1,12 @@
 //! Vault model: a plain folder of Markdown files, Obsidian style.
 //!
-//! Phase 1 of #271, brought in from the `scribe-vault` prototype. The module
-//! is pure Rust on purpose: no GTK, no I/O beyond reading the folder, so the
-//! whole indexing layer is unit tested without a display. The mode that uses
-//! it arrives in phase 2, so everything here is dead code until then.
+//! Brought in from the `scribe-vault` prototype for #271. The module is pure
+//! Rust on purpose: no GTK, no I/O beyond reading the folder, so the whole
+//! indexing layer is unit tested without a display.
+//!
+//! The window uses the scan and the note list since phase 2 (#274). The rest
+//! (links, backlinks, search, daily notes, folder styles) is waiting for the
+//! phases that show it, so the module keeps `allow(dead_code)` until then.
 #![allow(dead_code)]
 
 use std::collections::HashMap;

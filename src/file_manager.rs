@@ -98,6 +98,34 @@ impl FileManager {
         });
     }
 
+    /// Elige una carpeta para abrirla como vault (#271).
+    ///
+    /// Entrega la carpeta y nada más: el escaneo no se hace aquí porque el
+    /// índice del vault no depende de GTK y la ventana quiere decidir qué
+    /// hacer con una carpeta que no se pueda indexar.
+    pub fn select_vault<F: FnOnce(Outcome) + 'static>(
+        &self,
+        parent: &impl IsA<gtk4::Window>,
+        current: Option<&gio::File>,
+        callback: F,
+    ) {
+        let dialog = gtk4::FileDialog::builder()
+            .title(gettext("Open Folder as Vault"))
+            .accept_label(gettext("Open as Vault"))
+            .build();
+        if let Some(actual) = current {
+            dialog.set_initial_folder(Some(actual));
+        }
+
+        dialog.select_folder(Some(parent), gio::Cancellable::NONE, move |result| {
+            callback(match result {
+                Ok(folder) => Outcome::Ok(folder),
+                Err(e) if is_cancelled(&e) => Outcome::Cancelled,
+                Err(e) => Outcome::Error(e.to_string()),
+            });
+        });
+    }
+
     pub fn save<F: FnOnce(Outcome) + 'static>(
         &self,
         parent: &impl IsA<gtk4::Window>,

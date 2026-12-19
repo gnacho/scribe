@@ -488,6 +488,10 @@ impl AppSettings {
         false
     );
     prop!(show_sidebar, set_show_sidebar, "show-sidebar", bool, false);
+    // Modo vault (#271). Apagado de serie: mientras lo esté, la ventana no
+    // lee ninguna carpeta y se comporta como antes de que el modo existiera.
+    prop!(vault_mode, set_vault_mode, "vault-mode", bool, false);
+    prop!(vault_uri, set_vault_uri, "vault-uri", String, "");
     prop!(show_preview, set_show_preview, "show-preview", bool, false);
     prop!(font_size, set_font_size, "font-size", i32, 16);
     prop!(line_spacing, set_line_spacing, "line-spacing", f64, 1.7);

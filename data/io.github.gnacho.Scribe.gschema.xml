@@ -145,6 +145,20 @@
       <summary>Recent files</summary>
     </key>
 
+    <!-- Vault mode (#271). Off by default: with it off the editor behaves
+         exactly as it did before the mode existed, and no folder is read. -->
+    <key name="vault-mode" type="b">
+      <default>false</default>
+      <summary>Show the vault in the sidebar</summary>
+    </key>
+    <!-- A URI, like recent-files since #250, and empty when no vault has
+         been chosen. The index walks the folder with std::fs, so a vault
+         only works where GIO can give a local path for it. -->
+    <key name="vault-uri" type="s">
+      <default>''</default>
+      <summary>Folder opened as a vault</summary>
+    </key>
+
     <key name="export-color-scheme" enum="io.github.gnacho.Scribe.ExportColorScheme">
       <default>'light'</default>
       <summary>PDF export color scheme</summary>

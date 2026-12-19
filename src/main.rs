@@ -153,6 +153,11 @@ fn main() -> glib::ExitCode {
             ("win.close-fences", &["<Ctrl><Alt>f"]),
             ("win.export-pdf", &["<Ctrl>p"]),
             ("win.toggle-sidebar", &["F9"]),
+            // El vault (#274) va en Ctrl+Shift+V: en otras aplicaciones esa
+            // combinación pega sin formato, pero aquí el texto pegado ya es
+            // texto plano y no hay nada que quitarle, así que el hueco está
+            // libre y queda al lado de las demás alternancias de vista.
+            ("win.toggle-vault", &["<Ctrl><Shift>v"]),
             ("win.toggle-preview", &["<Ctrl><Shift>p"]),
             ("win.focus-mode", &["<Ctrl><Shift>f"]),
             ("win.typewriter-mode", &["<Ctrl><Shift>t"]),

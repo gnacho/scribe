@@ -3,7 +3,7 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use std::cell::{Cell, RefCell};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -14,6 +14,7 @@ use crate::preferences;
 use crate::preview::PreviewPanel;
 use crate::recovery;
 use crate::settings::AppSettings;
+use crate::vault;
 
 const SHORTCUTS_UI: &str = include_str!("shortcuts.ui");
 
@@ -143,10 +144,18 @@ fn construir_menu_principal() -> gio::Menu {
     file_section.append(Some(&gettext("Save _As…")), Some("win.save-as"));
     file_section.append(Some(&gettext("Export to _PDF…")), Some("win.export-pdf"));
     file_section.append(Some(&gettext("Print Pre_view…")), Some("win.preview-pdf"));
+    file_section.append(
+        Some(&gettext("Open Folder as _Vault…")),
+        Some("win.open-vault"),
+    );
     menu.append_section(None, &file_section);
 
     let view_section = gio::Menu::new();
     view_section.append(Some(&gettext("Sidebar")), Some("win.toggle-sidebar"));
+    // Alternancia con estado, así que sale marcada con el modo encendido
+    // (#274). Está en el menú desde el primer día a propósito: un modo que
+    // solo se alcanza por atajo es un modo que nadie encuentra (#249).
+    view_section.append(Some(&gettext("Vault")), Some("win.toggle-vault"));
     // La vista dividida perdió su botón en la cabecera cuando el modo máquina
     // de escribir ocupó ese hueco (#151) y se quedó solo en Ctrl+Shift+P, es
     // decir, invisible para quien no abra la ventana de atajos (#249). La
@@ -405,6 +414,16 @@ pub struct ScribeWindow {
     /// Superficie del test de la barra de pestañas (issue #26).
     #[allow(dead_code)]
     tab_bar: adw::TabBar,
+    /// Índice del vault, vacío mientras el modo está apagado (#274). Lo leen
+    /// las fases siguientes (enlaces y backlinks) y, por ahora, los tests del
+    /// interruptor del modo.
+    #[allow(dead_code)]
+    vault_index: Rc<RefCell<Option<vault::Vault>>>,
+    /// Vuelve a leer la carpeta del vault y repinta su sección. Superficie de
+    /// los tests: el modo se enciende desde los ajustes y hay que repintar sin
+    /// pasar por la acción de la ventana.
+    #[allow(dead_code)]
+    refresh_vault: Rc<dyn Fn()>,
 }
 
 impl ScribeWindow {
@@ -784,8 +803,22 @@ impl ScribeWindow {
                 .build()
         };
 
+        // Modo vault (#271/#274): una sección más de la barra lateral, con
+        // las notas de la carpeta abierta como vault. Los dos widgets nacen
+        // ocultos y solo `refresh_vault` los enseña, así que con el modo
+        // apagado la barra lateral es exactamente la de siempre.
+        let vault_heading = section(&gettext("Vault"));
+        vault_heading.set_visible(false);
+        let vault_list = gtk4::ListBox::builder()
+            .selection_mode(gtk4::SelectionMode::None)
+            .css_classes(vec!["navigation-sidebar".to_string()])
+            .visible(false)
+            .build();
+
         let sidebar_content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         sidebar_content.append(&sidebar_filter);
+        sidebar_content.append(&vault_heading);
+        sidebar_content.append(&vault_list);
         sidebar_content.append(&section(&gettext("Recents")));
         sidebar_content.append(&recents_list);
         sidebar_content.append(&section(&gettext("Contents")));
@@ -1658,6 +1691,147 @@ impl ScribeWindow {
             })
         };
 
+        // ============================ MODO VAULT ==============================
+        // Fase 2 de #271. El índice vive aquí, en la ventana, y se rellena
+        // SOLO cuando el modo está encendido: con el modo apagado no se lee
+        // ninguna carpeta, que es la condición con la que entró el modo.
+        let vault_index: Rc<RefCell<Option<vault::Vault>>> = Rc::new(RefCell::new(None));
+        // Ruta de cada fila pintada, por posición. La activación se atiende en
+        // el ListBox y no en la fila: `AdwActionRow::activated` solo salta con
+        // un widget activable detrás, y con un clic normal no se emitía.
+        // Mismo patrón que la lista de contenidos.
+        let vault_paths: Rc<RefCell<Vec<Option<PathBuf>>>> = Rc::new(RefCell::new(Vec::new()));
+
+        // Carpeta del vault configurada, si hay y si se puede indexar. El
+        // índice recorre el disco con `std::fs`, así que un vault sin ruta
+        // local (un recurso remoto de gvfs) no se puede abrir: se trata como
+        // «no hay vault» en vez de fingir que está vacío.
+        let vault_root: Rc<dyn Fn() -> Option<PathBuf>> = {
+            let settings = settings.clone();
+            Rc::new(move || {
+                let uri = settings.vault_uri();
+                if uri.is_empty() {
+                    return None;
+                }
+                gio::File::for_uri(&uri).path()
+            })
+        };
+
+        // Pintar la lista y leer la carpeta son dos cosas distintas, y se
+        // separan porque el filtro de la barra lateral repinta en cada tecla:
+        // reindexar ahí haría un recorrido del disco por pulsación.
+        let paint_vault: Rc<dyn Fn()> = {
+            let settings = settings.clone();
+            let vault_index = vault_index.clone();
+            let vault_heading = vault_heading.clone();
+            let vault_list = vault_list.clone();
+            let vault_paths = vault_paths.clone();
+            // El filtro se lee de la entrada y no llega como argumento: así no
+            // hay dos ideas de lo que el usuario escribió, venga el repintado
+            // de donde venga.
+            let sidebar_filter = sidebar_filter.clone();
+            Rc::new(move || {
+                while let Some(child) = vault_list.first_child() {
+                    vault_list.remove(&child);
+                }
+                vault_paths.borrow_mut().clear();
+
+                if !settings.vault_mode() {
+                    vault_heading.set_visible(false);
+                    vault_list.set_visible(false);
+                    sidebar_filter.set_placeholder_text(Some(&gettext("Filter recents…")));
+                    return;
+                }
+
+                vault_heading.set_visible(true);
+                vault_list.set_visible(true);
+                // Con el vault encendido la entrada filtra las dos listas, y
+                // el texto lo dice: prometer solo los recientes mientras se
+                // recortan las notas confunde.
+                sidebar_filter.set_placeholder_text(Some(&gettext("Filter notes and recents…")));
+
+                // Las filas que no son una nota (elegir carpeta, vault
+                // vacío, sin resultados) también ocupan una posición, así que
+                // entran en la lista de rutas sin ruta.
+                let fila_suelta = |texto: &str, accion: Option<&str>| {
+                    let row = adw::ActionRow::builder()
+                        .title(texto)
+                        .activatable(accion.is_some())
+                        .build();
+                    if let Some(accion) = accion {
+                        // Esta sí es activable por acción, que GtkListBox
+                        // dispara en la fila sin pasar por «activated».
+                        row.set_action_name(Some(accion));
+                        row.add_prefix(&gtk4::Image::from_icon_name("folder-open-symbolic"));
+                    } else {
+                        row.add_css_class("dim-label");
+                    }
+                    vault_paths.borrow_mut().push(None);
+                    row
+                };
+
+                let guard = vault_index.borrow();
+                let Some(index) = guard.as_ref() else {
+                    // Encendido pero sin índice: o no hay carpeta elegida
+                    // todavía, o la que hay no se pudo leer. La fila es el
+                    // sitio donde elegir una.
+                    vault_list.append(&fila_suelta(
+                        &gettext("Choose a folder…"),
+                        Some("win.open-vault"),
+                    ));
+                    return;
+                };
+
+                let needle = sidebar_filter.text().to_string();
+                let shown: Vec<&vault::Note> = if needle.trim().is_empty() {
+                    index.notes.iter().collect()
+                } else {
+                    index.filter(&needle)
+                };
+
+                if index.notes.is_empty() {
+                    vault_list.append(&fila_suelta(&gettext("No notes in this vault"), None));
+                } else if shown.is_empty() {
+                    vault_list.append(&fila_suelta(&gettext("No results"), None));
+                }
+                for note in shown {
+                    let row = adw::ActionRow::builder()
+                        .title(note.display_name())
+                        .subtitle(note.folder())
+                        .activatable(true)
+                        .build();
+                    vault_paths.borrow_mut().push(Some(note.path.clone()));
+                    vault_list.append(&row);
+                }
+            })
+        };
+
+        // Relee la carpeta y repinta. Con el modo apagado suelta el índice y
+        // no toca el disco, que es la condición con la que entró el modo.
+        let refresh_vault: Rc<dyn Fn()> = {
+            let settings = settings.clone();
+            let vault_index = vault_index.clone();
+            let vault_root = vault_root.clone();
+            let paint_vault = paint_vault.clone();
+            Rc::new(move || {
+                let index = if settings.vault_mode() {
+                    match vault_root().map(vault::Vault::scan) {
+                        Some(Ok(index)) => Some(index),
+                        Some(Err(e)) => {
+                            eprintln!("scribe: no se pudo leer el vault: {e}");
+                            None
+                        }
+                        None => None,
+                    }
+                } else {
+                    None
+                };
+                *vault_index.borrow_mut() = index;
+                paint_vault();
+            })
+        };
+        refresh_vault();
+
         // Abre texto (stdin) como documento sin título, marcado sin guardar
         // para que «Guardar» abra «Guardar como». Reutiliza la pestaña virgen
         // si es la única, igual que `open_loaded`.
@@ -1844,6 +2018,14 @@ impl ScribeWindow {
             None,
             &settings.typewriter_mode().to_variant(),
         );
+        // Modo vault (#274): con estado, como las demás alternancias, para
+        // que el menú enseñe la marca cuando está encendido.
+        let action_vault = gio::SimpleAction::new_stateful(
+            "toggle-vault",
+            None,
+            &settings.vault_mode().to_variant(),
+        );
+        let action_open_vault = gio::SimpleAction::new("open-vault", None);
 
         for a in [
             &action_open,
@@ -1879,6 +2061,8 @@ impl ScribeWindow {
         window.add_action(&action_preview);
         window.add_action(&action_focus);
         window.add_action(&action_typewriter);
+        window.add_action(&action_vault);
+        window.add_action(&action_open_vault);
 
         // ---- formato: siempre sobre la pestaña activa, resuelta al vuelo ----
         for (action, marker) in [
@@ -2212,6 +2396,76 @@ impl ScribeWindow {
                 }
                 action.set_state(&next.to_variant());
                 settings.set_show_preview(next);
+            });
+        }
+        {
+            // Modo vault (#274). Encenderlo abre la barra lateral: el modo se
+            // ve ahí, y encenderlo sin que la barra esté abierta no enseñaría
+            // nada y parecería que la orden no hace nada. Apagarlo no la
+            // cierra, porque la barra tiene sus propias secciones.
+            let split_view = split_view.clone();
+            let settings = settings.clone();
+            let refresh_vault = refresh_vault.clone();
+            let action_sidebar = action_sidebar.clone();
+            action_vault.connect_activate(move |action, _| {
+                let next = !settings.vault_mode();
+                settings.set_vault_mode(next);
+                action.set_state(&next.to_variant());
+                if next && !split_view.shows_sidebar() {
+                    split_view.set_show_sidebar(true);
+                    action_sidebar.set_state(&true.to_variant());
+                    settings.set_show_sidebar(true);
+                }
+                refresh_vault();
+            });
+        }
+        {
+            // Elegir carpeta enciende el modo: quien elige un vault quiere
+            // verlo, y dejarlo elegido pero apagado no se entendería.
+            let window = window.downgrade();
+            let file_manager = file_manager.clone();
+            let settings = settings.clone();
+            let refresh_vault = refresh_vault.clone();
+            let action_vault = action_vault.clone();
+            let split_view = split_view.clone();
+            let action_sidebar = action_sidebar.clone();
+            let toast = toast.clone();
+            action_open_vault.connect_activate(move |_, _| {
+                let Some(window) = window.upgrade() else {
+                    return;
+                };
+                let settings = settings.clone();
+                let refresh_vault = refresh_vault.clone();
+                let action_vault = action_vault.clone();
+                let split_view = split_view.clone();
+                let action_sidebar = action_sidebar.clone();
+                let toast = toast.clone();
+                let actual = {
+                    let uri = settings.vault_uri();
+                    (!uri.is_empty()).then(|| gio::File::for_uri(&uri))
+                };
+                file_manager.select_vault(&window, actual.as_ref(), move |outcome| match outcome {
+                    Outcome::Ok(folder) => {
+                        if folder.path().is_none() {
+                            // El índice recorre el disco con `std::fs`: una
+                            // carpeta sin ruta local no se puede indexar, y
+                            // decirlo es mejor que enseñar un vault vacío.
+                            toast(&gettext("A vault has to be a folder on this computer"));
+                            return;
+                        }
+                        settings.set_vault_uri(&folder.uri());
+                        settings.set_vault_mode(true);
+                        action_vault.set_state(&true.to_variant());
+                        if !split_view.shows_sidebar() {
+                            split_view.set_show_sidebar(true);
+                            action_sidebar.set_state(&true.to_variant());
+                            settings.set_show_sidebar(true);
+                        }
+                        refresh_vault();
+                    }
+                    Outcome::Error(e) => toast(&e),
+                    Outcome::Cancelled => {}
+                });
             });
         }
 
@@ -2636,6 +2890,23 @@ impl ScribeWindow {
         }
 
         {
+            // La nota se abre por el mismo camino que cualquier otro documento
+            // (`open_path_at`), así que conserva recuperación, recientes,
+            // deduplicación por ruta y marca de modificado.
+            let vault_paths = vault_paths.clone();
+            let open_path_at = open_path_at.clone();
+            vault_list.connect_row_activated(move |_, row| {
+                let path = vault_paths
+                    .borrow()
+                    .get(row.index() as usize)
+                    .cloned()
+                    .flatten();
+                if let Some(path) = path {
+                    open_path_at(&gio::File::for_path(&path), 1, 1);
+                }
+            });
+        }
+        {
             let toc_lines = toc_lines.clone();
             let active_document = active_document.clone();
             toc_list.connect_row_activated(move |_, row| {
@@ -2647,8 +2918,13 @@ impl ScribeWindow {
         }
         {
             let refresh_recents = refresh_recents.clone();
-            sidebar_filter
-                .connect_search_changed(move |entry| refresh_recents(entry.text().as_str()));
+            let paint_vault = paint_vault.clone();
+            sidebar_filter.connect_search_changed(move |entry| {
+                refresh_recents(entry.text().as_str());
+                // Repintar, no reindexar: el vault lee el filtro de la propia
+                // entrada y filtrar no cambia lo que hay en disco.
+                paint_vault();
+            });
         }
 
         // ---- autoguardado (D4/R1): UN temporizador de ventana que itera
@@ -2816,6 +3092,8 @@ impl ScribeWindow {
             documents,
             tab_view,
             tab_bar,
+            vault_index,
+            refresh_vault,
         }
     }
 
@@ -2859,6 +3137,19 @@ impl ScribeWindow {
     #[allow(dead_code)]
     pub fn page_count(&self) -> i32 {
         self.tab_view.n_pages()
+    }
+
+    /// Notas indexadas del vault, y `None` con el modo apagado, que es la
+    /// diferencia que importa: apagado no se lee ninguna carpeta (#274).
+    #[allow(dead_code)]
+    pub fn vault_note_count(&self) -> Option<usize> {
+        self.vault_index.borrow().as_ref().map(|v| v.notes.len())
+    }
+
+    /// Repinta la sección del vault tras cambiar los ajustes (smoke tests).
+    #[allow(dead_code)]
+    pub fn refresh_vault(&self) {
+        (self.refresh_vault)();
     }
 
     /// Número de documentos vivos en la lista interna (smoke tests).
@@ -3033,6 +3324,10 @@ mod tests {
             "win.toggle-preview",
             "win.focus-mode",
             "win.typewriter-mode",
+            // El modo vault entra ya con su entrada de menú (#274): no se
+            // repite el error de dejar una orden solo en un atajo.
+            "win.toggle-vault",
+            "win.open-vault",
         ] {
             assert!(
                 acciones.iter().any(|a| a == esperada),
