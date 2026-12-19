@@ -131,6 +131,48 @@ fn pestanas_invertidas() -> bool {
     layout_invierte_pestanas(&layout)
 }
 
+/// El menú del botón hamburguesa. Aparte de la ventana porque es el único
+/// inventario de lo que la aplicación ofrece con el ratón: una función que se
+/// puede leer entera, y mirar en un test, evita que una orden vuelva a quedar
+/// solo en un atajo (#249).
+fn construir_menu_principal() -> gio::Menu {
+    let menu = gio::Menu::new();
+
+    let file_section = gio::Menu::new();
+    file_section.append(Some(&gettext("_Save")), Some("win.save"));
+    file_section.append(Some(&gettext("Save _As…")), Some("win.save-as"));
+    file_section.append(Some(&gettext("Export to _PDF…")), Some("win.export-pdf"));
+    file_section.append(Some(&gettext("Print Pre_view…")), Some("win.preview-pdf"));
+    menu.append_section(None, &file_section);
+
+    let view_section = gio::Menu::new();
+    view_section.append(Some(&gettext("Sidebar")), Some("win.toggle-sidebar"));
+    // La vista dividida perdió su botón en la cabecera cuando el modo máquina
+    // de escribir ocupó ese hueco (#151) y se quedó solo en Ctrl+Shift+P, es
+    // decir, invisible para quien no abra la ventana de atajos (#249). La
+    // acción ya es con estado, así que la entrada sale marcada cuando el panel
+    // está abierto. Mismo texto que la ventana de atajos, para que la orden se
+    // llame igual en los dos sitios.
+    view_section.append(Some(&gettext("Split View")), Some("win.toggle-preview"));
+    view_section.append(Some(&gettext("Focus Mode")), Some("win.focus-mode"));
+    view_section.append(
+        Some(&gettext("Typewriter Mode")),
+        Some("win.typewriter-mode"),
+    );
+    menu.append_section(None, &view_section);
+
+    let app_section = gio::Menu::new();
+    app_section.append(Some(&gettext("_Preferences")), Some("win.preferences"));
+    app_section.append(
+        Some(&gettext("_Keyboard Shortcuts")),
+        Some("win.show-help-overlay"),
+    );
+    app_section.append(Some(&gettext("_About Scribe")), Some("win.about"));
+    menu.append_section(None, &app_section);
+
+    menu
+}
+
 impl Document {
     /// El fichero del documento, venga de donde venga.
     ///
@@ -974,32 +1016,7 @@ impl ScribeWindow {
         header.pack_end(&typewriter_button);
 
         // ---- menú principal ----
-        let menu = gio::Menu::new();
-
-        let file_section = gio::Menu::new();
-        file_section.append(Some(&gettext("_Save")), Some("win.save"));
-        file_section.append(Some(&gettext("Save _As…")), Some("win.save-as"));
-        file_section.append(Some(&gettext("Export to _PDF…")), Some("win.export-pdf"));
-        file_section.append(Some(&gettext("Print Pre_view…")), Some("win.preview-pdf"));
-        menu.append_section(None, &file_section);
-
-        let view_section = gio::Menu::new();
-        view_section.append(Some(&gettext("Sidebar")), Some("win.toggle-sidebar"));
-        view_section.append(Some(&gettext("Focus Mode")), Some("win.focus-mode"));
-        view_section.append(
-            Some(&gettext("Typewriter Mode")),
-            Some("win.typewriter-mode"),
-        );
-        menu.append_section(None, &view_section);
-
-        let app_section = gio::Menu::new();
-        app_section.append(Some(&gettext("_Preferences")), Some("win.preferences"));
-        app_section.append(
-            Some(&gettext("_Keyboard Shortcuts")),
-            Some("win.show-help-overlay"),
-        );
-        app_section.append(Some(&gettext("_About Scribe")), Some("win.about"));
-        menu.append_section(None, &app_section);
+        let menu = construir_menu_principal();
 
         let popover = gtk4::PopoverMenu::from_model(Some(&menu));
         menu_button.set_popover(Some(&popover));
@@ -2977,5 +2994,44 @@ mod tests {
         assert!(requiere_confirmacion_cierre(true, true, false));
         assert!(!requiere_confirmacion_cierre(false, true, true));
         assert!(!requiere_confirmacion_cierre(false, true, false));
+    }
+
+    /// Acciones de un modelo de menú, bajando por las secciones. Mira la
+    /// acción y no la etiqueta: el texto depende del idioma, el nombre de la
+    /// acción es el que conecta el menú con la ventana.
+    fn acciones_del_menu(modelo: &gio::MenuModel) -> Vec<String> {
+        let mut acciones = Vec::new();
+        for i in 0..modelo.n_items() {
+            if let Some(accion) = modelo
+                .item_attribute_value(i, gio::MENU_ATTRIBUTE_ACTION, Some(glib::VariantTy::STRING))
+                .and_then(|v| v.get::<String>())
+            {
+                acciones.push(accion);
+            }
+            if let Some(seccion) = modelo.item_link(i, gio::MENU_LINK_SECTION) {
+                acciones.extend(acciones_del_menu(&seccion));
+            }
+        }
+        acciones
+    }
+
+    #[test]
+    fn el_menu_ofrece_la_vista_dividida() {
+        // #249: la vista dividida solo se alcanzaba con Ctrl+Shift+P desde que
+        // perdió su botón en la cabecera (#151), así que quien no abriera la
+        // ventana de atajos no podía saber que existe. Tiene que estar en el
+        // menú, junto a las demás alternancias de vista.
+        let acciones = acciones_del_menu(construir_menu_principal().upcast_ref());
+        for esperada in [
+            "win.toggle-sidebar",
+            "win.toggle-preview",
+            "win.focus-mode",
+            "win.typewriter-mode",
+        ] {
+            assert!(
+                acciones.iter().any(|a| a == esperada),
+                "{esperada} tiene que estar en el menú; hay {acciones:?}"
+            );
+        }
     }
 }
