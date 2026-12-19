@@ -17,6 +17,9 @@ pub struct PreviewPanel {
     pub(crate) view: gtk4::TextView,
     buffer: gtk4::TextBuffer,
     tags: gtk4::TextTagTable,
+    /// De qué línea de la fuente salió cada línea de lo que se ve (#270). Se
+    /// rehace en cada `update`, que es cuando el texto cambia.
+    line_map: std::cell::RefCell<Vec<u32>>,
 }
 
 fn heading_tag(level: HeadingLevel) -> &'static str {
@@ -47,10 +50,55 @@ struct Doc {
     list_stack: Vec<Option<u64>>,
     in_code_block: bool,
     suppress_gap: bool,
+    /// Por cada línea del texto renderizado, la línea de la fuente de la que
+    /// salió, contando desde 0 (#270). Las dos caras no comparten número de
+    /// líneas: el renderizado se come las líneas en blanco, convierte el
+    /// subrayado de una cabecera en parte de ella y se traga los marcadores
+    /// de lista, así que seguir el scroll por proporción se desviaría en
+    /// cuanto el documento tuviera estructura.
+    line_map: Vec<u32>,
+    /// Qué líneas del mapa ya las fijó texto de verdad. Un salto de línea
+    /// cierra la línea anterior y abre la siguiente, pero lo hace con el
+    /// evento que iba acabando: la línea nueva no sabe aún de dónde viene, y
+    /// se queda esperando al primer texto que la llene.
+    line_claimed: Vec<bool>,
+    /// Línea de la fuente del evento que se está procesando.
+    src_line: u32,
 }
 
 impl Doc {
     fn push(&mut self, s: &str) {
+        // La primera línea del renderizado nace con el primer texto que
+        // entra; a partir de ahí, cada salto abre una línea más. Cada línea
+        // se queda con la línea de la fuente del PRIMER texto que la llena, y
+        // no con la del salto que la abrió: ese salto suele venir del bloque
+        // que termina, no del que empieza.
+        if self.line_map.is_empty() {
+            self.line_map.push(self.src_line);
+            self.line_claimed.push(false);
+        }
+        for (i, parte) in s.split('\n').enumerate() {
+            if i > 0 {
+                // Dentro de un bloque de código el texto va literal: cada
+                // salto que se escribe es un salto que también está en la
+                // fuente, así que la correspondencia es de una a una. Sin
+                // esto, un bloque largo entero apuntaría a su primera línea y
+                // el panel no se movería mientras se recorre por dentro.
+                if self.in_code_block {
+                    self.src_line += 1;
+                }
+                self.line_map.push(self.src_line);
+                self.line_claimed.push(false);
+            }
+            if parte.is_empty() {
+                continue;
+            }
+            let ultima = self.line_map.len() - 1;
+            if !self.line_claimed[ultima] {
+                self.line_map[ultima] = self.src_line;
+                self.line_claimed[ultima] = true;
+            }
+        }
         self.text.push_str(s);
         self.chars += s.chars().count() as i32;
     }
@@ -79,7 +127,31 @@ impl Doc {
     }
 }
 
-pub(crate) fn render(markdown: &str) -> (String, Vec<(i32, i32, &'static str)>) {
+/// Lo que sale de renderizar: el texto, los tramos con su etiqueta, y de qué
+/// línea de la fuente salió cada línea del texto (#270).
+pub(crate) type Rendered = (String, Vec<(i32, i32, &'static str)>, Vec<u32>);
+
+/// Offsets de byte donde empieza cada línea, para poder traducir el rango
+/// que da pulldown a un número de línea sin recorrer la fuente cada vez.
+fn line_byte_starts(markdown: &str) -> Vec<usize> {
+    let mut starts = vec![0];
+    starts.extend(markdown.match_indices('\n').map(|(i, _)| i + 1));
+    starts
+}
+
+/// Línea (desde 0) en la que cae un offset de byte.
+fn line_at_byte(starts: &[usize], offset: usize) -> u32 {
+    match starts.binary_search(&offset) {
+        Ok(i) => i as u32,
+        // `binary_search` devuelve dónde habría que insertarlo, así que la
+        // línea que lo contiene es la anterior.
+        Err(i) => i.saturating_sub(1) as u32,
+    }
+}
+
+/// Renderiza el Markdown y, de paso, dice de qué línea de la fuente salió
+/// cada línea del resultado (#270).
+pub(crate) fn render(markdown: &str) -> Rendered {
     // Un BOM inicial no es espacio para pulldown: sin quitarlo, el primer
     // bloque sale como párrafo también en la vista previa (#208).
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
@@ -95,7 +167,11 @@ pub(crate) fn render(markdown: &str) -> (String, Vec<(i32, i32, &'static str)>) 
     // el editor, que no lo toma por cabecera (#200).
     let mut degradada: Option<char> = None;
 
+    let line_starts = line_byte_starts(markdown);
     for (event, range) in Parser::new_ext(markdown, opts).into_offset_iter() {
+        // Se fija antes del match para que la separación entre bloques cuente
+        // ya como parte del bloque que empieza, no como cola del anterior.
+        d.src_line = line_at_byte(&line_starts, range.start);
         match event {
             Event::Start(tag) => match tag {
                 Tag::Paragraph => d.block_gap(),
@@ -261,7 +337,16 @@ pub(crate) fn render(markdown: &str) -> (String, Vec<(i32, i32, &'static str)>) 
         }
     }
 
-    (std::mem::take(&mut d.text), std::mem::take(&mut d.spans))
+    // Un documento vacío sigue teniendo una línea, y quien consulte el mapa
+    // no tiene por qué comprobar si está vacío antes de preguntar.
+    if d.line_map.is_empty() {
+        d.line_map.push(0);
+    }
+    (
+        std::mem::take(&mut d.text),
+        std::mem::take(&mut d.spans),
+        std::mem::take(&mut d.line_map),
+    )
 }
 
 impl PreviewPanel {
@@ -362,6 +447,7 @@ impl PreviewPanel {
             view,
             buffer,
             tags,
+            line_map: std::cell::RefCell::new(vec![0]),
         };
         panel.apply_theme();
 
@@ -391,7 +477,8 @@ impl PreviewPanel {
     /// one paragraph now rewrites that paragraph instead of the whole
     /// document.
     pub fn update(&self, markdown: &str) {
-        let (text, spans) = render(markdown);
+        let (text, spans, line_map) = render(markdown);
+        *self.line_map.borrow_mut() = line_map;
         self.replace_changed_lines(&text);
         // The tag offsets come from the new text as a whole, so the old tags
         // go first. Tags are not marks: removing and applying them does not
@@ -403,6 +490,64 @@ impl PreviewPanel {
             let e = self.buffer.iter_at_offset(end);
             self.buffer.apply_tag_by_name(name, &s, &e);
         }
+    }
+
+    /// Rendered line that shows source line `src`, for following the editor
+    /// (#270).
+    ///
+    /// The two sides do not share a line count, so this is a lookup in the
+    /// map built while rendering, not a ratio. When the source line produced
+    /// nothing visible, which is what a blank line or a setext underline
+    /// does, the answer is the first rendered line that came from further
+    /// down: scrolling to the next thing you can see beats refusing to move.
+    pub fn rendered_line_for(&self, src: u32) -> i32 {
+        let map = self.line_map.borrow();
+        match map.iter().position(|&l| l >= src) {
+            Some(i) => i as i32,
+            // Past the end of the map: the end of the document.
+            None => map.len().saturating_sub(1) as i32,
+        }
+    }
+
+    /// Source line that rendered line `line` came from, for the other
+    /// direction (#270).
+    pub fn source_line_for(&self, line: i32) -> u32 {
+        let map = self.line_map.borrow();
+        if map.is_empty() {
+            return 0;
+        }
+        let i = (line.max(0) as usize).min(map.len() - 1);
+        map[i]
+    }
+
+    /// Puts the line that shows source line `src` at the top (#270).
+    ///
+    /// Sets the adjustment directly instead of calling `scroll_to_iter`: that
+    /// one can defer to an idle handler, and a scroll that lands later lands
+    /// after the latch that stops the two sides from pushing each other has
+    /// already been dropped.
+    pub fn scroll_to_source_line(&self, src: u32) {
+        let line = self.rendered_line_for(src);
+        let Some(iter) = self.buffer.iter_at_line(line) else {
+            return;
+        };
+        let (y, _) = self.view.line_yrange(&iter);
+        // Where that line sits right now, measured from the top of the
+        // widget: adding it to the current value brings it to the top, and it
+        // is the one sum that does not have to know about margins.
+        let (_, wy) = self
+            .view
+            .buffer_to_window_coords(gtk4::TextWindowType::Widget, 0, y);
+        let adj = self.widget.vadjustment();
+        let techo = (adj.upper() - adj.page_size()).max(adj.lower());
+        adj.set_value((adj.value() + wy as f64).clamp(adj.lower(), techo));
+    }
+
+    /// Source line of whatever is showing at the top (#270).
+    pub fn top_source_line(&self) -> u32 {
+        let rect = self.view.visible_rect();
+        let (iter, _) = self.view.line_at_y(rect.y());
+        self.source_line_for(iter.line())
     }
 
     /// Shows another document from its beginning.
@@ -516,5 +661,105 @@ mod tests {
         assert!(tags.contains(&"h1"), "tags: {tags:?}");
         // Y el BOM no se cuela en el texto pintado.
         assert_eq!(render("\u{feff}# Título\n").0, "Título\n");
+    }
+}
+
+#[cfg(test)]
+mod tests_line_map {
+    use super::render;
+
+    /// `(línea renderizada, texto de esa línea, línea de la fuente)`, que es
+    /// lo que hace falta leer para juzgar el mapa de un vistazo.
+    fn mapa(fuente: &str) -> Vec<(usize, String, u32)> {
+        let (texto, _, mapa) = render(fuente);
+        texto
+            .split('\n')
+            .enumerate()
+            .map(|(i, linea)| (i, linea.to_string(), mapa.get(i).copied().unwrap_or(0)))
+            .collect()
+    }
+
+    // #270: las dos caras no comparten número de líneas, que es justo lo que
+    // impide sincronizar el scroll por proporción.
+    #[test]
+    fn el_mapa_senala_la_linea_de_la_fuente_de_cada_linea_renderizada() {
+        // Las líneas en blanco de la fuente no salen en el renderizado, así
+        // que el tercer párrafo está en la línea 4 de la fuente y en la 2 de
+        // lo que se ve.
+        let fuente = "Uno\n\nDos\n\nTres\n";
+        let m = mapa(fuente);
+        assert_eq!(m[0].1, "Uno");
+        assert_eq!(m[0].2, 0);
+        assert_eq!(m[1].1, "Dos");
+        assert_eq!(m[1].2, 2, "«Dos» está en la línea 2 de la fuente");
+        assert_eq!(m[2].1, "Tres");
+        assert_eq!(m[2].2, 4, "y «Tres» en la 4: el desfase ya es de dos");
+    }
+
+    #[test]
+    fn una_cabecera_con_subrayado_apunta_a_donde_empieza_la_cabecera() {
+        // El subrayado desaparece al renderizar: las dos líneas de la fuente
+        // se vuelven una sola, y la que queda es la de arriba.
+        let (_, _, m) = render("Titulo\n======\n\nCuerpo\n");
+        assert_eq!(m[0], 0, "el título sale de su primera línea");
+        assert_eq!(
+            m[1], 3,
+            "y la línea siguiente de lo que se ve ya es el cuerpo, tres \
+             líneas más abajo en la fuente"
+        );
+    }
+
+    #[test]
+    fn una_lista_mantiene_una_linea_por_punto() {
+        // Los marcadores se los come el renderizado, pero el número de líneas
+        // no cambia: aquí el mapa es la identidad y sirve de control.
+        let (_, _, m) = render("- uno\n- dos\n- tres\n");
+        assert_eq!(&m[..3], &[0, 1, 2]);
+    }
+
+    #[test]
+    fn un_bloque_de_codigo_conserva_sus_lineas_descontando_las_vallas() {
+        let (_, _, m) = render("Antes\n\n```\nuna\ndos\n```\n\nDespues\n");
+        // La valla de apertura no se ve, así que la primera línea del bloque
+        // que se ve es «una», que en la fuente está en la 3.
+        assert!(
+            m.contains(&3) && m.contains(&4),
+            "las dos líneas del código apuntan a sus líneas de la fuente; \
+             mapa: {m:?}"
+        );
+        assert!(
+            m.iter().any(|&l| l >= 7),
+            "y lo que va después de la valla apunta más abajo; mapa: {m:?}"
+        );
+    }
+
+    #[test]
+    fn el_mapa_cubre_todas_las_lineas_del_texto_y_nunca_retrocede() {
+        // Dos invariantes de los que depende la búsqueda del panel: hay una
+        // entrada por línea, y están ordenadas. Si el mapa retrocediera,
+        // seguir el scroll daría saltos hacia atrás.
+        let fuente = "# T\n\nParrafo con *algo*.\n\n- a\n- b\n\n> cita\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nFin\n";
+        let (texto, _, m) = render(fuente);
+        assert_eq!(
+            m.len(),
+            texto.split('\n').count(),
+            "una entrada por línea del renderizado"
+        );
+        assert!(
+            m.windows(2).all(|w| w[0] <= w[1]),
+            "el mapa no retrocede: {m:?}"
+        );
+        assert!(
+            m.iter().all(|&l| (l as usize) < fuente.split('\n').count()),
+            "ninguna entrada apunta fuera de la fuente: {m:?}"
+        );
+    }
+
+    #[test]
+    fn un_documento_vacio_tiene_mapa_de_una_linea() {
+        // Quien consulte el mapa no tiene por qué comprobar antes si está
+        // vacío.
+        let (_, _, m) = render("");
+        assert_eq!(m, vec![0]);
     }
 }

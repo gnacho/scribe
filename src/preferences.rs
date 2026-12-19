@@ -316,6 +316,13 @@ fn editor_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
         .subtitle(gettext("Keeps the cursor line vertically centered"))
         .active(settings.typewriter_mode())
         .build();
+    let sync_scroll = adw::SwitchRow::builder()
+        .title(gettext("Sync scrolling"))
+        .subtitle(gettext(
+            "In the split view, moving one side moves the other",
+        ))
+        .active(settings.sync_scroll())
+        .build();
     let spellcheck = adw::SwitchRow::builder()
         .title(gettext("Spell checking"))
         .subtitle(gettext(
@@ -329,7 +336,7 @@ fn editor_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
         &gtk4::Adjustment::new(settings.tab_width() as f64, 2.0, 8.0, 1.0, 1.0, 0.0),
         0,
     );
-    for row in [&lists, &focus, &typewriter, &spellcheck] {
+    for row in [&lists, &focus, &typewriter, &sync_scroll, &spellcheck] {
         writing_group.add(row);
     }
     writing_group.add(&tabs);
@@ -401,6 +408,10 @@ fn editor_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
         (
             &typewriter,
             Box::new(|s: &AppSettings, v: bool| s.set_typewriter_mode(v)),
+        ),
+        (
+            &sync_scroll,
+            Box::new(|s: &AppSettings, v: bool| s.set_sync_scroll(v)),
         ),
         (
             &spellcheck,

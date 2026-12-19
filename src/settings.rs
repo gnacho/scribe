@@ -637,6 +637,19 @@ impl AppSettings {
         });
     }
 
+    /// Si el panel sigue al editor al desplazarse, y al revés (#270).
+    pub fn sync_scroll(&self) -> bool {
+        self.get(true, |s| s.boolean("sync-scroll"))
+    }
+
+    pub fn set_sync_scroll(&self, on: bool) {
+        self.set(|s| {
+            if let Err(e) = s.set_boolean("sync-scroll", on) {
+                log_set_error("sync-scroll", e);
+            }
+        });
+    }
+
     /// Orden de la lista de notas del vault: por nombre o por última
     /// edición. Un valor desconocido se lee como «por nombre» (#282).
     pub fn vault_sort_recent(&self) -> bool {

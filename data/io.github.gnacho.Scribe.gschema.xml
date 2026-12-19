@@ -154,6 +154,14 @@
       <summary>Folded sidebar sections</summary>
     </key>
 
+    <!-- With the split view open, scrolling one side moves the other (#270).
+         On by default: it is what the split view is for. Someone reading one
+         part while writing in another turns it off. -->
+    <key name="sync-scroll" type="b">
+      <default>true</default>
+      <summary>Follow the editor in the rendered panel, and the other way round</summary>
+    </key>
+
     <!-- How the note list is ordered: "name" or "recent". Anything else
          reads as "name", so a value written by a future version does not
          leave the list in a state this one cannot explain (#282). -->

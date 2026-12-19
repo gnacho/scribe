@@ -92,9 +92,11 @@ type NewDocument = Rc<dyn Fn()>;
 /// Factoría de documentos: texto inicial y fichero asociado (si lo hay).
 /// Devuelve el documento creado, ya insertado en el TabView y seleccionado.
 type CreateDocument = Rc<dyn Fn(String, Option<gio::File>) -> Rc<Document>>;
-/// Hueco donde la ventana deja, ya montado el vault, cómo conectar un
-/// documento recién creado con él (#278).
-type ConectarVault = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+/// Hueco donde la ventana deja cómo enganchar un documento recién creado a
+/// lo que vive fuera de él: el vault (#278) y el scroll sincronizado (#270).
+/// La factoría no puede hacerlo ella misma porque esas piezas se montan
+/// después, así que se queda con el hueco y lo invoca cuando ya está lleno.
+type ConectarDocumento = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
 /// Un documento abierto: su editor, su estado de guardado y su pestaña.
 /// La ventana guarda `RefCell<Vec<Rc<Document>>>` y localiza cada documento
@@ -246,6 +248,9 @@ fn construir_menu_principal() -> gio::Menu {
     // Modo lectura (#269). Va justo detrás de la vista dividida porque es su
     // continuación: el mismo panel, sin el editor al lado.
     view_section.append(Some(&gettext("Reading Mode")), Some("win.reading-mode"));
+    // Solo hace algo con la vista dividida abierta, así que va pegada a ella
+    // (#270).
+    view_section.append(Some(&gettext("Sync Scrolling")), Some("win.sync-scroll"));
     view_section.append(Some(&gettext("Focus Mode")), Some("win.focus-mode"));
     view_section.append(
         Some(&gettext("Typewriter Mode")),
@@ -524,6 +529,10 @@ pub struct ScribeWindow {
     /// modo lectura (#269).
     #[allow(dead_code)]
     paned: gtk4::Paned,
+    /// El panel renderizado, para preguntarle en los tests por dónde va
+    /// (#270).
+    #[allow(dead_code)]
+    preview: Rc<PreviewPanel>,
     #[allow(dead_code)]
     editor_pane: gtk4::Box,
 }
@@ -865,6 +874,11 @@ impl ScribeWindow {
         // de todas las pestañas, no dentro de ninguna página.
         let preview = Rc::new(PreviewPanel::new());
         let preview_visible = Rc::new(Cell::new(settings.show_preview()));
+        // Scroll sincronizado (#270). Mover un lado mueve el otro, y mover el
+        // otro movería el primero: sin un pestillo los dos se pelean y el
+        // documento tiembla. Quien empieza el movimiento lo echa, y el que
+        // llega detrás se calla.
+        let sincronizando = Rc::new(Cell::new(false));
 
         // ============================ BARRA LATERAL ============================
         let sidebar_header = adw::HeaderBar::builder()
@@ -1289,6 +1303,32 @@ impl ScribeWindow {
             })
         };
 
+        // Scroll sincronizado, lado panel (#270). Va aquí y no en la factoría
+        // porque el panel es uno por ventana: se conecta una vez y siempre
+        // arrastra al documento que se esté mirando.
+        {
+            let active_document = active_document.clone();
+            let preview_debil = Rc::downgrade(&preview);
+            let preview_visible = preview_visible.clone();
+            let settings = settings.clone();
+            let sincronizando = sincronizando.clone();
+            preview
+                .widget
+                .vadjustment()
+                .connect_value_changed(move |_| {
+                    if sincronizando.get() || !settings.sync_scroll() || !preview_visible.get() {
+                        return;
+                    }
+                    let (Some(preview), Some(doc)) = (preview_debil.upgrade(), active_document())
+                    else {
+                        return;
+                    };
+                    sincronizando.set(true);
+                    doc.editor.scroll_view_to_line(preview.top_source_line());
+                    sincronizando.set(false);
+                });
+        }
+
         // ---- búsqueda del documento activo (issue #37) ----
         // La barra es única por ventana y siempre apunta a la pestaña activa;
         // cada documento conserva su propio contexto, así que cambiar de
@@ -1613,11 +1653,11 @@ impl ScribeWindow {
         // pieza que lo hace necesita el índice y la forma de abrir una nota,
         // que se montan más abajo, así que la factoría se queda con el hueco
         // y este se rellena en cuanto existe (#278).
-        let conectar_vault: ConectarVault = Rc::new(RefCell::new(None));
+        let conectar_documento: ConectarDocumento = Rc::new(RefCell::new(None));
 
         let create_document: CreateDocument = {
             let settings = settings.clone();
-            let conectar_vault = conectar_vault.clone();
+            let conectar_documento = conectar_documento.clone();
             let documents = Rc::downgrade(&documents);
             // Debil: finish_close (que lo captura) vive en una senal del
             // propio TabView; en fuerte seria un ciclo (R3).
@@ -1664,6 +1704,45 @@ impl ScribeWindow {
                 }
 
                 let page = tab_view.append(&editor.widget);
+
+                // Scroll sincronizado, lado editor (#270). Se conecta aquí, al
+                // nacer el documento, y no al cambiar de pestaña: así no hay
+                // que acordarse de desconectar al anterior.
+                {
+                    let preview = preview.clone();
+                    let preview_visible = preview_visible.clone();
+                    let settings = settings.clone();
+                    let sincronizando = sincronizando.clone();
+                    // Debil: la señal vive en un widget del propio editor;
+                    // en fuerte sería un ciclo (R3).
+                    let editor_debil = Rc::downgrade(&editor);
+                    let tab_view_debil = tab_view.downgrade();
+                    let page_debil = page.downgrade();
+                    editor.widget.vadjustment().connect_value_changed(move |_| {
+                        if sincronizando.get() || !settings.sync_scroll() || !preview_visible.get()
+                        {
+                            return;
+                        }
+                        // Solo manda la pestaña que se está mirando: un
+                        // documento de otra pestaña moviéndose solo (una
+                        // recarga, una búsqueda) no tiene por qué arrastrar
+                        // el panel de lo que se está leyendo.
+                        let mirando = match (tab_view_debil.upgrade(), page_debil.upgrade()) {
+                            (Some(tv), Some(p)) => tv.selected_page().as_ref() == Some(&p),
+                            _ => false,
+                        };
+                        if !mirando {
+                            return;
+                        }
+                        let Some(editor) = editor_debil.upgrade() else {
+                            return;
+                        };
+                        sincronizando.set(true);
+                        preview.scroll_to_source_line(editor.top_line());
+                        sincronizando.set(false);
+                    });
+                }
+
                 let display_name = match &file {
                     Some(f) => nombre_de(f),
                     None => gettext("Untitled"),
@@ -1775,7 +1854,7 @@ impl ScribeWindow {
                 // es antes de que el documento entre en la lista, así que allí
                 // no habría a quién conectar (#278). El hueco se rellena más
                 // abajo, cuando existen el índice y la forma de abrir notas.
-                let conectar = conectar_vault.borrow().clone();
+                let conectar = conectar_documento.borrow().clone();
                 if let Some(conectar) = conectar {
                     conectar();
                 }
@@ -1796,7 +1875,7 @@ impl ScribeWindow {
         // reutiliza la pestaña virgen si es la única y crea pestaña nueva en
         // cualquier otro caso.
         let open_loaded: Rc<dyn Fn(gio::File, String)> = {
-            let conectar_vault = conectar_vault.clone();
+            let conectar_documento = conectar_documento.clone();
             let documents = Rc::downgrade(&documents);
             let tab_view = tab_view.clone();
             let settings = settings.clone();
@@ -1858,7 +1937,7 @@ impl ScribeWindow {
                 // vacía, se reutiliza. Sin esto, arrancar Scribe con una nota
                 // del vault no enseñaba sus backlinks hasta tocar otra
                 // pestaña (#280).
-                let conectar = conectar_vault.borrow().clone();
+                let conectar = conectar_documento.borrow().clone();
                 if let Some(conectar) = conectar {
                     conectar();
                 }
@@ -2272,7 +2351,7 @@ impl ScribeWindow {
         // Lo que hay que rehacer cuando aparece o cambia un documento: darle
         // el puente del vault y repintar los backlinks, que son los de la
         // nota activa (#278, #280).
-        *conectar_vault.borrow_mut() = Some(Rc::new({
+        *conectar_documento.borrow_mut() = Some(Rc::new({
             let apply_vault_links = apply_vault_links.clone();
             let paint_backlinks = paint_backlinks.clone();
             move || {
@@ -2483,6 +2562,13 @@ impl ScribeWindow {
         // tecla no es nuestra.
         let action_exit_reading = gio::SimpleAction::new("exit-reading", None);
         action_exit_reading.set_enabled(false);
+        // Scroll sincronizado (#270). Con estado, como las demás alternancias,
+        // para que el menú enseñe la marca.
+        let action_sync_scroll = gio::SimpleAction::new_stateful(
+            "sync-scroll",
+            None,
+            &settings.sync_scroll().to_variant(),
+        );
         let action_focus = gio::SimpleAction::new_stateful(
             "focus-mode",
             None,
@@ -2551,6 +2637,7 @@ impl ScribeWindow {
         window.add_action(&action_preview);
         window.add_action(&action_reading);
         window.add_action(&action_exit_reading);
+        window.add_action(&action_sync_scroll);
         window.add_action(&action_focus);
         window.add_action(&action_typewriter);
         window.add_action(&action_vault);
@@ -2767,12 +2854,14 @@ impl ScribeWindow {
             let apply_settings = apply_settings.clone();
             let action_focus = action_focus.clone();
             let action_typewriter = action_typewriter.clone();
+            let action_sync_scroll = action_sync_scroll.clone();
             action_preferences.connect_activate(move |_, _| {
                 let Some(window_clone) = window_clone.upgrade() else {
                     return;
                 };
                 let action_focus = action_focus.clone();
                 let action_typewriter = action_typewriter.clone();
+                let action_sync_scroll = action_sync_scroll.clone();
                 let settings_inner = settings.clone();
                 let apply_inner = apply_settings.clone();
                 // Las preferencias y el menú comparten estado: hay que
@@ -2780,6 +2869,7 @@ impl ScribeWindow {
                 let sync: Rc<dyn Fn()> = Rc::new(move || {
                     action_focus.set_state(&settings_inner.focus_mode().to_variant());
                     action_typewriter.set_state(&settings_inner.typewriter_mode().to_variant());
+                    action_sync_scroll.set_state(&settings_inner.sync_scroll().to_variant());
                     apply_inner();
                 });
                 preferences::present(&window_clone, &settings, sync);
@@ -3322,6 +3412,17 @@ impl ScribeWindow {
                 search_entry.grab_focus();
             });
         }
+        {
+            let settings = settings.clone();
+            action_sync_scroll.connect_activate(move |action, _| {
+                let next = !action
+                    .state()
+                    .and_then(|s| s.get::<bool>())
+                    .unwrap_or(false);
+                action.set_state(&next.to_variant());
+                settings.set_sync_scroll(next);
+            });
+        }
         for (action, is_focus) in [(&action_focus, true), (&action_typewriter, false)] {
             // Débil: estos modos se aplican a todos los editores.
             let documents = Rc::downgrade(&documents);
@@ -3816,6 +3917,7 @@ impl ScribeWindow {
             backlinks_section,
             vault_list,
             paned,
+            preview,
             editor_pane,
         }
     }
@@ -3933,6 +4035,35 @@ impl ScribeWindow {
             child = c.next_sibling();
         }
         filas
+    }
+
+    /// Qué parte del documento enseña cada lado: la línea de la fuente que
+    /// asoma por arriba en el editor y la que asoma por arriba en el panel
+    /// (#270). Con el scroll sincronizado las dos tienen que ser la misma.
+    #[allow(dead_code)]
+    pub fn scroll_probe(&self) -> (u32, u32) {
+        let editor = self
+            .documents
+            .borrow()
+            .iter()
+            .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
+            .map(|d| d.editor.top_line())
+            .unwrap_or(0);
+        (editor, self.preview.top_source_line())
+    }
+
+    /// Los dos ajustes verticales, para que un test pueda desplazar un lado a
+    /// mano en vez de depender del código que precisamente está probando
+    /// (#270).
+    #[allow(dead_code)]
+    pub fn scroll_adjustments(&self) -> (Option<gtk4::Adjustment>, gtk4::Adjustment) {
+        let editor = self
+            .documents
+            .borrow()
+            .iter()
+            .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
+            .map(|d| d.editor.widget.vadjustment());
+        (editor, self.preview.widget.vadjustment())
     }
 
     /// Qué enseña la ventana: si el editor está a la vista y si el panel
@@ -4133,6 +4264,9 @@ mod tests {
             // El modo lectura (#269) entra ya con entrada de menú: Escape lo
             // cierra, pero para abrirlo hay que poder encontrarlo.
             "win.reading-mode",
+            // El scroll sincronizado (#270) se puede apagar, y apagarlo tiene
+            // que estar donde se nota, no solo enterrado en preferencias.
+            "win.sync-scroll",
             "win.focus-mode",
             "win.typewriter-mode",
             // El modo vault entra ya con su entrada de menú (#274): no se

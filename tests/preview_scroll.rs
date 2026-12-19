@@ -108,7 +108,7 @@ fn a_refresh_keeps_the_panel_on_its_text() {
     let shown = buffer
         .text(&buffer.start_iter(), &buffer.end_iter(), true)
         .to_string();
-    let (expected, _) = preview::render(&longer);
+    let (expected, _, _) = preview::render(&longer);
     assert_eq!(shown, expected, "the panel text drifted from the renderer");
 
     // Changing tab or opening a file shows another document, and that starts
