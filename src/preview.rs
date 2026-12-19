@@ -3,6 +3,7 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
+use crate::linediff::{changed_line_ranges, line_start_offsets, MAX_COPY_BYTES};
 use crate::markdown_render::subrayado_de_un_caracter;
 
 /// Panel de previsualización.
@@ -12,7 +13,8 @@ use crate::markdown_render::subrayado_de_un_caracter;
 /// pango_parse_markup fallaba con "Unknown tag 'style'" y el panel salía vacío.)
 pub struct PreviewPanel {
     pub widget: gtk4::ScrolledWindow,
-    view: gtk4::TextView,
+    /// Visible to the crate so a test can ask which line is on screen.
+    pub(crate) view: gtk4::TextView,
     buffer: gtk4::TextBuffer,
     tags: gtk4::TextTagTable,
 }
@@ -77,7 +79,7 @@ impl Doc {
     }
 }
 
-fn render(markdown: &str) -> (String, Vec<(i32, i32, &'static str)>) {
+pub(crate) fn render(markdown: &str) -> (String, Vec<(i32, i32, &'static str)>) {
     // Un BOM inicial no es espacio para pulldown: sin quitarlo, el primer
     // bloque sale como párrafo también en la vista previa (#208).
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
@@ -377,13 +379,72 @@ impl PreviewPanel {
         apply_theme_to(&self.tags, adw::StyleManager::default().is_dark());
     }
 
+    /// Shows `markdown` rendered, keeping the panel where the reader left it.
+    ///
+    /// The editor asks for this on every pause while typing. A `set_text` here
+    /// deleted the whole buffer, which moved every mark to the start,
+    /// including the one GTK anchors the view to: the panel jumped back to the
+    /// top of the document on each keystroke, so past the first screenful it
+    /// was unusable while editing (#265). Replacing only the lines that
+    /// changed leaves the marks and the line heights of the rest alone, and
+    /// GTK keeps the view on its text. It is also less work: an edit inside
+    /// one paragraph now rewrites that paragraph instead of the whole
+    /// document.
     pub fn update(&self, markdown: &str) {
         let (text, spans) = render(markdown);
-        self.buffer.set_text(&text);
+        self.replace_changed_lines(&text);
+        // The tag offsets come from the new text as a whole, so the old tags
+        // go first. Tags are not marks: removing and applying them does not
+        // move the view.
+        self.buffer
+            .remove_all_tags(&self.buffer.start_iter(), &self.buffer.end_iter());
         for (start, end, name) in spans {
             let s = self.buffer.iter_at_offset(start);
             let e = self.buffer.iter_at_offset(end);
             self.buffer.apply_tag_by_name(name, &s, &e);
+        }
+    }
+
+    /// Shows another document from its beginning.
+    ///
+    /// `update` keeps the view where it is, which is what a refresh while
+    /// typing needs and the wrong thing when the panel starts showing a
+    /// different document: opening a file or changing tab has to land at the
+    /// top, as a whole-buffer replace used to do by accident.
+    pub fn show_new_document(&self, markdown: &str) {
+        self.update(markdown);
+        // 0 is inside the range whatever the new height turns out to be, so
+        // this needs no validated layout.
+        self.widget.vadjustment().set_value(0.0);
+    }
+
+    /// Leaves `text` in the buffer, touching only the lines that differ from
+    /// what is already there.
+    fn replace_changed_lines(&self, text: &str) {
+        let old = self
+            .buffer
+            .text(&self.buffer.start_iter(), &self.buffer.end_iter(), true)
+            .to_string();
+        if old == text {
+            return;
+        }
+        // Lines keep their '\n', so joining a slice of them gives the exact
+        // text to insert.
+        let old_lines: Vec<&str> = old.split_inclusive('\n').collect();
+        let new_lines: Vec<&str> = text.split_inclusive('\n').collect();
+        let starts = line_start_offsets(&old_lines);
+        let mut ranges = changed_line_ranges(&old_lines, &new_lines);
+        if ranges.len() * old.len() > MAX_COPY_BYTES {
+            let (first, last) = (ranges[0], ranges[ranges.len() - 1]);
+            ranges = vec![(first.0, last.1, first.2, last.3)];
+        }
+        // Bottom to top, so the offsets of the remaining ranges stay valid.
+        for (start, end, new_start, new_end) in ranges.into_iter().rev() {
+            let mut from = self.buffer.iter_at_offset(starts[start]);
+            let mut to = self.buffer.iter_at_offset(starts[end]);
+            self.buffer.delete(&mut from, &mut to);
+            self.buffer
+                .insert(&mut from, &new_lines[new_start..new_end].concat());
         }
     }
 

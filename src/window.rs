@@ -1549,7 +1549,9 @@ impl ScribeWindow {
                 refresh_tabs();
                 let text = doc.editor.text();
                 if preview_visible.get() {
-                    preview.update(&text);
+                    // Otro documento del que el panel enseñaba: empieza por el
+                    // principio (#265).
+                    preview.show_new_document(&text);
                 }
                 rebuild_toc(&toc_list, &toc_lines, &text);
                 doc
@@ -2198,7 +2200,7 @@ impl ScribeWindow {
                 if next {
                     // Vista previa compartida: se alimenta de la activa.
                     if let Some(doc) = active_document() {
-                        preview.update(&doc.editor.text());
+                        preview.show_new_document(&doc.editor.text());
                     }
                     paned.set_end_child(Some(&preview.widget));
                 } else {
@@ -2452,7 +2454,7 @@ impl ScribeWindow {
                 };
                 let text = doc.editor.text();
                 if preview_visible.get() {
-                    preview.update(&text);
+                    preview.show_new_document(&text);
                 }
                 rebuild_toc(&toc_list, &toc_lines, &text);
                 // Con la barra de búsqueda abierta, el patrón se traslada a la

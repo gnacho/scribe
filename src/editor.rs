@@ -9,6 +9,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::guardado;
+use crate::linediff::{changed_line_ranges, line_start_offsets, MAX_COPY_BYTES};
 use crate::markdown_render::{
     analyze, canvas_layout, ornaments_for, pad_units, rewrite_image_alt, ImageAlign, ImageOptions,
     LinkRef, Ornament, Span, SpanKind, UnclosedFence, CANVAS_ROW_PAD, IMAGE_GAP_HEIGHT,
@@ -520,97 +521,6 @@ fn set_column_margins(tags: &gtk4::TextTagTable, base: i32) {
         tag.set_left_margin(base + 24);
         tag.set_right_margin(base + 24);
     }
-}
-
-/// Largest comparison table `changed_line_ranges` builds, in cells.
-///
-/// The table covers the block from the first to the last changed line. It
-/// has one cell for each pair of lines in that block (old × new), and a cell
-/// takes 4 bytes. 4,000,000 cells is about 16 MB, reached when the block holds
-/// about 2,000 lines, also when only two lines that far apart changed. Past
-/// this size the whole block is replaced as one range. The cost is that marks
-/// inside the block (the cursor, a click in progress, the line at the top of
-/// the view) move to its start, as they did before this change.
-const MAX_LINE_DIFF_CELLS: usize = 4_000_000;
-
-/// Largest amount of text, in bytes, that the change handlers may copy
-/// during one reload in `reload_text`.
-///
-/// Each replaced range runs the buffer's change handlers twice (delete and
-/// insert), and each run copies the whole text. Many ranges in a long file
-/// add up: 950 changed paragraphs in a 130 KB file froze the window for
-/// 1.2 s. Above this budget the ranges are merged into one block, which is
-/// what a whole-text replace did. 10 MB is about 75 ranges in a 130 KB file;
-/// 60 ranges there took 0.14 s.
-const MAX_RELOAD_COPY_BYTES: usize = 10_000_000;
-
-/// Ranges of lines that differ between `a` and `b`, in order: each is
-/// (start, end) in `a` and (start, end) in `b`, end excluded.
-///
-/// `reload_text` replaces only these ranges, so every line outside them stays
-/// in the buffer untouched. The lines both texts keep are found with the
-/// longest common subsequence of lines, the same idea `diff` uses.
-fn changed_line_ranges(a: &[&str], b: &[&str]) -> Vec<(usize, usize, usize, usize)> {
-    // Step 1: cut the lines both texts share at the start and at the end. Most
-    // edits touch a small part of the file, so this leaves a small middle
-    // block for the table below.
-    let pre = a.iter().zip(b).take_while(|(x, y)| x == y).count();
-    let suf = a[pre..]
-        .iter()
-        .rev()
-        .zip(b[pre..].iter().rev())
-        .take_while(|(x, y)| x == y)
-        .count();
-    let (a, b) = (&a[pre..a.len() - suf], &b[pre..b.len() - suf]);
-    let (n, m) = (a.len(), b.len());
-    if n * m > MAX_LINE_DIFF_CELLS {
-        return vec![(pre, pre + n, pre, pre + m)];
-    }
-    // Step 2: fill the table. lcs[i * (m + 1) + j] is the number of lines
-    // that a[i..] and b[j..] have in common, in the same order. It is filled
-    // from the end, so each cell can use the cells after it. The table is one
-    // flat vector with a row of m + 1 cells for each line of `a`.
-    let mut lcs = vec![0u32; (n + 1) * (m + 1)];
-    for i in (0..n).rev() {
-        for j in (0..m).rev() {
-            lcs[i * (m + 1) + j] = if a[i] == b[j] {
-                lcs[(i + 1) * (m + 1) + j + 1] + 1
-            } else {
-                lcs[(i + 1) * (m + 1) + j].max(lcs[i * (m + 1) + j + 1])
-            };
-        }
-    }
-    // Step 3: walk both texts from the start, following the table. Equal
-    // lines are kept. Any other line is part of a changed range: `open` holds
-    // where the current range started, and the range is closed at the next
-    // kept line. At a difference the walk skips the line, old or new, whose
-    // skipping keeps the most common lines ahead.
-    let mut ranges = Vec::new();
-    let mut open: Option<(usize, usize)> = None;
-    let (mut i, mut j) = (0, 0);
-    while i < n || j < m {
-        if i < n && j < m && a[i] == b[j] {
-            if let Some((ai, bj)) = open.take() {
-                ranges.push((pre + ai, pre + i, pre + bj, pre + j));
-            }
-            i += 1;
-            j += 1;
-        } else {
-            open.get_or_insert((i, j));
-            // Skip a new line (an insertion) when that keeps at least as many
-            // common lines ahead as skipping an old line (a deletion).
-            if j < m && (i == n || lcs[i * (m + 1) + j + 1] >= lcs[(i + 1) * (m + 1) + j]) {
-                j += 1;
-            } else {
-                i += 1;
-            }
-        }
-    }
-    // A range still open at the end runs to the end of the middle block.
-    if let Some((ai, bj)) = open {
-        ranges.push((pre + ai, pre + n, pre + bj, pre + m));
-    }
-    ranges
 }
 
 /// Límites del párrafo (bloque entre líneas en blanco) que contiene `line`.
@@ -3116,19 +3026,11 @@ impl Editor {
         // text to insert.
         let old_lines: Vec<&str> = old.split_inclusive('\n').collect();
         let new_lines: Vec<&str> = text.split_inclusive('\n').collect();
-        // Character offset where each old line starts, plus the end of the
-        // text. The buffer holds the same text, so these are buffer offsets.
-        // Buffer line numbers cannot be used: GTK also ends a line at a lone
-        // '\r' and at U+2029, so they can differ from the index in these lists.
-        let mut starts = Vec::with_capacity(old_lines.len() + 1);
-        starts.push(0);
-        for old_line in &old_lines {
-            starts.push(starts[starts.len() - 1] + old_line.chars().count() as i32);
-        }
+        let starts = line_start_offsets(&old_lines);
         // Like `set_text`: Ctrl+Z does not undo the reload.
         self.buffer.begin_irreversible_action();
         let mut ranges = changed_line_ranges(&old_lines, &new_lines);
-        if ranges.len() * old.len() > MAX_RELOAD_COPY_BYTES {
+        if ranges.len() * old.len() > MAX_COPY_BYTES {
             let (first, last) = (ranges[0], ranges[ranges.len() - 1]);
             ranges = vec![(first.0, last.1, first.2, last.3)];
         }
