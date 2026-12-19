@@ -491,6 +491,14 @@ impl AppSettings {
     // Modo vault (#271). Apagado de serie: mientras lo esté, la ventana no
     // lee ninguna carpeta y se comporta como antes de que el modo existiera.
     prop!(vault_mode, set_vault_mode, "vault-mode", bool, false);
+    // Aviso de beta (#288): se enseña una vez y no vuelve.
+    prop!(
+        vault_beta_seen,
+        set_vault_beta_seen,
+        "vault-beta-seen",
+        bool,
+        false
+    );
     prop!(vault_uri, set_vault_uri, "vault-uri", String, "");
     prop!(show_preview, set_show_preview, "show-preview", bool, false);
     prop!(font_size, set_font_size, "font-size", i32, 16);
