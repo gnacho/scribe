@@ -435,15 +435,6 @@ pub struct ScribeWindow {
     /// pasar por la acción de la ventana.
     #[allow(dead_code)]
     refresh_vault: Rc<dyn Fn()>,
-    /// La lista de backlinks de la barra lateral. La guarda el struct para
-    /// que los tests puedan leer lo que muestra sin ir a buscarla por el
-    /// árbol de widgets, donde es indistinguible de la del vault (#280).
-    #[allow(dead_code)]
-    backlinks_list: gtk4::ListBox,
-    /// La sección que la envuelve: es la que se enseña y se esconde, y la
-    /// que el usuario pliega.
-    #[allow(dead_code)]
-    backlinks_section: gtk4::Expander,
     /// El reparto editor/panel, para comprobar en los tests qué enseña el
     /// modo lectura (#269).
     #[allow(dead_code)]
@@ -827,74 +818,37 @@ impl ScribeWindow {
             .css_classes(vec!["navigation-sidebar".to_string()])
             .build();
 
-        // Cada sección de la barra lateral se pliega con un clic y recuerda
-        // si lo estaba (#280). Con el vault encendido son cuatro, y la
-        // siguiente fase trae más: sin poder plegar, la que te interesa acaba
-        // fuera de la pantalla. El estado va en una lista de ids en los
-        // ajustes, no en una clave por sección.
-        let section = {
-            let settings = settings.clone();
-            move |text: &str, id: &'static str, child: &gtk4::Widget| {
-                let title = gtk4::Label::builder()
-                    .label(text)
-                    .halign(gtk4::Align::Start)
-                    .css_classes(vec!["heading".to_string(), "dim-label".to_string()])
-                    .build();
-                let expander = gtk4::Expander::builder()
-                    .label_widget(&title)
-                    .child(child)
-                    .expanded(!settings.sidebar_collapsed().iter().any(|s| s == id))
-                    .margin_start(12)
-                    .margin_top(12)
-                    .margin_bottom(2)
-                    .build();
-                expander.connect_expanded_notify({
-                    let settings = settings.clone();
-                    move |e| settings.set_section_collapsed(id, !e.is_expanded())
-                });
-                expander
-            }
+        let section = |text: &str| {
+            gtk4::Label::builder()
+                .label(text)
+                .halign(gtk4::Align::Start)
+                .css_classes(vec!["heading".to_string(), "dim-label".to_string()])
+                .margin_start(12)
+                .margin_top(12)
+                .margin_bottom(2)
+                .build()
         };
 
         // Modo vault (#271/#274): una sección más de la barra lateral, con
-        // las notas de la carpeta abierta como vault. Nace oculta y solo
-        // `refresh_vault` la enseña, así que con el modo apagado la barra
-        // lateral es exactamente la de siempre.
+        // las notas de la carpeta abierta como vault. Los dos widgets nacen
+        // ocultos y solo `refresh_vault` los enseña, así que con el modo
+        // apagado la barra lateral es exactamente la de siempre.
+        let vault_heading = section(&gettext("Vault"));
+        vault_heading.set_visible(false);
         let vault_list = gtk4::ListBox::builder()
             .selection_mode(gtk4::SelectionMode::None)
             .css_classes(vec!["navigation-sidebar".to_string()])
+            .visible(false)
             .build();
-        let vault_section = section(&gettext("Vault"), "vault", &vault_list.clone().upcast());
-        vault_section.set_visible(false);
-
-        // Backlinks (#280): qué notas apuntan a la que se está editando. Va
-        // pegada a la del vault porque es la misma idea vista del revés, y
-        // nace oculta igual que ella: sin vault, no existe.
-        let backlinks_list = gtk4::ListBox::builder()
-            .selection_mode(gtk4::SelectionMode::None)
-            .css_classes(vec!["navigation-sidebar".to_string()])
-            .build();
-        let backlinks_section = section(
-            &gettext("Backlinks"),
-            "backlinks",
-            &backlinks_list.clone().upcast(),
-        );
-        backlinks_section.set_visible(false);
 
         let sidebar_content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         sidebar_content.append(&sidebar_filter);
-        sidebar_content.append(&vault_section);
-        sidebar_content.append(&backlinks_section);
-        sidebar_content.append(&section(
-            &gettext("Recents"),
-            "recents",
-            &recents_list.clone().upcast(),
-        ));
-        sidebar_content.append(&section(
-            &gettext("Contents"),
-            "contents",
-            &toc_list.clone().upcast(),
-        ));
+        sidebar_content.append(&vault_heading);
+        sidebar_content.append(&vault_list);
+        sidebar_content.append(&section(&gettext("Recents")));
+        sidebar_content.append(&recents_list);
+        sidebar_content.append(&section(&gettext("Contents")));
+        sidebar_content.append(&toc_list);
 
         let sidebar_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         sidebar_box.set_width_request(280);
@@ -1753,7 +1707,6 @@ impl ScribeWindow {
         // reutiliza la pestaña virgen si es la única y crea pestaña nueva en
         // cualquier otro caso.
         let open_loaded: Rc<dyn Fn(gio::File, String)> = {
-            let conectar_documento = conectar_documento.clone();
             let documents = Rc::downgrade(&documents);
             let tab_view = tab_view.clone();
             let settings = settings.clone();
@@ -1811,14 +1764,6 @@ impl ScribeWindow {
                 settings.push_recent_file(&file.uri());
                 refresh_recents("");
                 refresh_tabs();
-                // Abrir no siempre cambia de pestaña: la primera, que nace
-                // vacía, se reutiliza. Sin esto, arrancar Scribe con una nota
-                // del vault no enseñaba sus backlinks hasta tocar otra
-                // pestaña (#280).
-                let conectar = conectar_documento.borrow().clone();
-                if let Some(conectar) = conectar {
-                    conectar();
-                }
             })
         };
 
@@ -1886,7 +1831,7 @@ impl ScribeWindow {
         let paint_vault: Rc<dyn Fn()> = {
             let settings = settings.clone();
             let vault_index = vault_index.clone();
-            let vault_section = vault_section.clone();
+            let vault_heading = vault_heading.clone();
             let vault_list = vault_list.clone();
             let vault_paths = vault_paths.clone();
             // El filtro se lee de la entrada y no llega como argumento: así no
@@ -1900,12 +1845,14 @@ impl ScribeWindow {
                 vault_paths.borrow_mut().clear();
 
                 if !settings.vault_mode() {
-                    vault_section.set_visible(false);
+                    vault_heading.set_visible(false);
+                    vault_list.set_visible(false);
                     sidebar_filter.set_placeholder_text(Some(&gettext("Filter recents…")));
                     return;
                 }
 
-                vault_section.set_visible(true);
+                vault_heading.set_visible(true);
+                vault_list.set_visible(true);
                 // Con el vault encendido la entrada filtra las dos listas, y
                 // el texto lo dice: prometer solo los recientes mientras se
                 // recortan las notas confunde.
@@ -2081,150 +2028,16 @@ impl ScribeWindow {
             })
         };
 
-        // Backlinks de la nota activa (#280). Se pinta desde el índice, que
-        // es de la última lectura del disco: lo que se acaba de teclear no
-        // está ahí todavía, y por eso la sección se refresca al guardar.
-        let backlinks_targets: Rc<RefCell<Vec<(PathBuf, u32)>>> = Rc::new(RefCell::new(Vec::new()));
-        let paint_backlinks: Rc<dyn Fn()> = {
-            let settings = settings.clone();
-            let vault_index = vault_index.clone();
-            let active_document = active_document.clone();
-            let backlinks_section = backlinks_section.clone();
-            let backlinks_list = backlinks_list.clone();
-            let backlinks_targets = backlinks_targets.clone();
-            Rc::new(move || {
-                while let Some(child) = backlinks_list.first_child() {
-                    backlinks_list.remove(&child);
-                }
-                backlinks_targets.borrow_mut().clear();
-
-                let ocultar = || backlinks_section.set_visible(false);
-                if !settings.vault_mode() {
-                    ocultar();
-                    return;
-                }
-                let guard = vault_index.borrow();
-                let Some(index) = guard.as_ref() else {
-                    ocultar();
-                    return;
-                };
-                // Un documento que no es una nota de este vault no tiene
-                // backlinks por definición: la sección se calla entera en vez
-                // de enseñar un encabezado vacío.
-                let Some(nota) = active_document()
-                    .and_then(|doc| doc.fichero())
-                    .and_then(|file| file.path())
-                    .and_then(|path| index.note_at(&path))
-                else {
-                    ocultar();
-                    return;
-                };
-
-                backlinks_section.set_visible(true);
-
-                let refs = index.backlinks(&nota.rel);
-                if refs.is_empty() {
-                    // Que una nota no tenga backlinks es información, no un
-                    // error: se dice, en vez de dejar un hueco mudo.
-                    let row = adw::ActionRow::builder()
-                        .title(gettext("No notes link here"))
-                        .build();
-                    row.add_css_class("dim-label");
-                    backlinks_list.append(&row);
-                    return;
-                }
-                for (origen, link) in refs {
-                    let row = adw::ActionRow::builder()
-                        .title(origen.display_name())
-                        // La línea entera como contexto: ver desde dónde
-                        // enlaza evita abrir la nota para averiguarlo.
-                        .subtitle(&link.context)
-                        .activatable(true)
-                        .build();
-                    backlinks_targets
-                        .borrow_mut()
-                        .push((origen.path.clone(), link.line as u32));
-                    backlinks_list.append(&row);
-                }
-            })
-        };
-
-        // Una nota acaba de llegar al disco. El índice se pone al día leyendo
-        // SOLO ese fichero: reescanear la carpeta entera en cada guardado
-        // (y el autoguardado es frecuente) sería recorrer el vault cada pocos
-        // segundos. Lo que se repinta depende de lo que haya cambiado, que es
-        // la diferencia entre un panel que se actualiza y uno que repinta la
-        // barra lateral mientras escribes (#280).
-        let note_saved: Rc<dyn Fn(&gio::File)> = {
-            let settings = settings.clone();
-            let vault_index = vault_index.clone();
-            let paint_vault = paint_vault.clone();
-            let paint_backlinks = paint_backlinks.clone();
-            let repaint_editors = repaint_editors.clone();
-            Rc::new(move |file: &gio::File| {
-                if !settings.vault_mode() {
-                    return;
-                }
-                let Some(path) = file.path() else {
-                    return;
-                };
-                let (cambio, antes, despues) = {
-                    let mut guard = vault_index.borrow_mut();
-                    let Some(index) = guard.as_mut() else {
-                        return;
-                    };
-                    let antes = (
-                        index.notes.len(),
-                        index.note_at(&path).map(|n| n.display_name().to_string()),
-                    );
-                    let cambio = index.refresh_note(&path);
-                    let despues = (
-                        index.notes.len(),
-                        index.note_at(&path).map(|n| n.display_name().to_string()),
-                    );
-                    (cambio, antes, despues)
-                };
-                if !cambio {
-                    return;
-                }
-                // Los backlinks dependen de los enlaces que acaban de
-                // guardarse, así que se repintan siempre; son pocas filas.
-                paint_backlinks();
-                if antes != despues {
-                    paint_vault();
-                }
-                // Que un wikilink resuelva o no solo cambia si aparece o
-                // desaparece una nota; editar el cuerpo de otra no mueve
-                // ningún color, y repintar los editores en cada guardado se
-                // notaría al escribir.
-                if antes.0 != despues.0 {
-                    repaint_editors();
-                }
-            })
-        };
-
-        // Lo que hay que rehacer cuando aparece o cambia un documento: darle
-        // el puente del vault y repintar los backlinks, que son los de la
-        // nota activa (#278, #280).
-        *conectar_documento.borrow_mut() = Some(Rc::new({
-            let apply_vault_links = apply_vault_links.clone();
-            let paint_backlinks = paint_backlinks.clone();
-            move || {
-                apply_vault_links();
-                paint_backlinks();
-            }
-        }));
+        *conectar_vault.borrow_mut() = Some(apply_vault_links.clone());
 
         let refresh_vault: Rc<dyn Fn()> = {
             let rescan_vault = rescan_vault.clone();
             let paint_vault = paint_vault.clone();
             let apply_vault_links = apply_vault_links.clone();
-            let paint_backlinks = paint_backlinks.clone();
             Rc::new(move || {
                 rescan_vault();
                 paint_vault();
                 apply_vault_links();
-                paint_backlinks();
             })
         };
         refresh_vault();
@@ -2694,7 +2507,6 @@ impl ScribeWindow {
             let refresh_recents = refresh_recents.clone();
             let refresh_tabs = refresh_tabs.clone();
             let toast = toast.clone();
-            let note_saved = note_saved.clone();
             move |_: &gio::SimpleAction, _: Option<&glib::Variant>| {
                 let Some(window) = window.upgrade() else {
                     return;
@@ -2724,7 +2536,6 @@ impl ScribeWindow {
                 // mover lo capturado por este closure Fn).
                 let documents = documents.clone();
                 let tab_view = tab_view.clone();
-                let note_saved = note_saved.clone();
                 file_manager.save(
                     &window,
                     path.as_ref(),
@@ -2781,10 +2592,6 @@ impl ScribeWindow {
                             refresh_recents("");
                             // Actualiza título y tooltip (ruta) de la pestaña.
                             refresh_tabs();
-                            // Lo que se acaba de escribir es lo que el índice
-                            // del vault no sabía: sus enlaces y su título
-                            // entran ahora (#280).
-                            note_saved(&p);
                             // Issue #132: sin toast tras guardar; el feedback
                             // ya está en la pestaña y el texto era literal
                             // en español.
@@ -3236,15 +3043,8 @@ impl ScribeWindow {
             let search_bar = search_bar.clone();
             let apply_find = apply_find.clone();
             let update_find_count = update_find_count.clone();
-            let paint_backlinks = paint_backlinks.clone();
             tab_view.connect_selected_page_notify(move |tv| {
                 refresh_tabs();
-                // Los backlinks son los de la nota activa, así que cambian
-                // con la pestaña igual que el índice de contenidos. Va antes
-                // de las salidas de abajo: al cerrar la última pestaña hay
-                // que vaciar la sección, no dejar los de la nota que ya no
-                // está (#280).
-                paint_backlinks();
                 let (Some(docs), Some(page)) = (documents.upgrade(), tv.selected_page()) else {
                     return;
                 };
@@ -3296,7 +3096,6 @@ impl ScribeWindow {
             let file_manager = file_manager.clone();
             let finish_close = finish_close.clone();
             let toast = toast.clone();
-            let note_saved = note_saved.clone();
             tab_view.connect_close_page(move |_, page| {
                 // Veto siempre (Stop): el cierre y su limpieza los rematamos
                 // nosotros con close_page_finish. Solo se deja pasar el
@@ -3354,7 +3153,6 @@ impl ScribeWindow {
                 let finish_close = finish_close.clone();
                 let toast = toast.clone();
                 let file_manager = file_manager.clone();
-                let note_saved = note_saved.clone();
                 dialog.choose(gio::Cancellable::NONE, move |response| {
                     match response.as_str() {
                         "discard" => finish_close(&page, true),
@@ -3363,7 +3161,6 @@ impl ScribeWindow {
                             match path {
                                 Some(p) => {
                                     let texto = doc.editor.text();
-                                    let p2 = p.clone();
                                     crate::guardado::escribir_texto_async(
                                         &p,
                                         &texto,
@@ -3372,7 +3169,6 @@ impl ScribeWindow {
                                             Ok(()) => {
                                                 doc.is_modified.set(false);
                                                 doc.borrar_snapshot();
-                                                note_saved(&p2);
                                                 finish_close(&page, true);
                                             }
                                             // Un guardado fallido aborta el
@@ -3401,10 +3197,9 @@ impl ScribeWindow {
                                         move |outcome| match outcome {
                                             Outcome::Ok(p) => {
                                                 doc.editor.set_base_dir(base_dir_de(&p));
-                                                *doc.current_file.borrow_mut() = Some(p.clone());
+                                                *doc.current_file.borrow_mut() = Some(p);
                                                 doc.is_modified.set(false);
                                                 doc.borrar_snapshot();
-                                                note_saved(&p);
                                                 finish_close(&page, true);
                                             }
                                             Outcome::Error(e) => {
@@ -3435,21 +3230,6 @@ impl ScribeWindow {
             });
         }
 
-        {
-            // Un backlink abre la nota que enlaza, en la línea del enlace:
-            // llegar al párrafo exacto es la mitad de la utilidad del panel.
-            let backlinks_targets = backlinks_targets.clone();
-            let open_path_at = open_path_at.clone();
-            backlinks_list.connect_row_activated(move |_, row| {
-                let destino = backlinks_targets
-                    .borrow()
-                    .get(row.index() as usize)
-                    .cloned();
-                if let Some((path, line)) = destino {
-                    open_path_at(&gio::File::for_path(&path), line, 1);
-                }
-            });
-        }
         {
             // La nota se abre por el mismo camino que cualquier otro documento
             // (`open_path_at`), así que conserva recuperación, recientes,
@@ -3499,7 +3279,6 @@ impl ScribeWindow {
             let refresh_tabs = refresh_tabs.clone();
             let toast = toast.clone();
             let alive = alive.clone();
-            let note_saved = note_saved.clone();
             glib::timeout_add_seconds_local(5, move || {
                 if !alive.get() {
                     return glib::ControlFlow::Break;
@@ -3529,8 +3308,6 @@ impl ScribeWindow {
                     let doc = doc.clone();
                     let refresh_tabs = refresh_tabs.clone();
                     let toast = toast.clone();
-                    let note_saved = note_saved.clone();
-                    let guardado = file.clone();
                     let texto = doc.editor.text();
                     crate::guardado::escribir_texto_async(&file, &texto, None, move |escrito| {
                         match escrito {
@@ -3542,10 +3319,6 @@ impl ScribeWindow {
                                 // pestañas no activas (D4).
                                 refresh_tabs();
                                 doc.autosave_failed.set(false);
-                                // El autoguardado también mueve el disco: el
-                                // índice del vault se entera por aquí sin
-                                // releer la carpeta entera (#280).
-                                note_saved(&guardado);
                             }
                             // Sin este aviso el usuario confía en una copia
                             // automática que no existe.
@@ -3662,8 +3435,6 @@ impl ScribeWindow {
             tab_bar,
             vault_index,
             refresh_vault,
-            backlinks_list,
-            backlinks_section,
             paned,
             preview,
             editor_pane,
@@ -3742,29 +3513,6 @@ impl ScribeWindow {
         self.documents.borrow().len()
     }
 
-    /// Lo que muestra la sección de backlinks: título y contexto de cada
-    /// fila, o `None` si la sección está oculta, que es lo que debe pasar sin
-    /// vault o con un documento de fuera (#280).
-    #[allow(dead_code)]
-    pub fn backlink_rows(&self) -> Option<Vec<(String, String)>> {
-        if !self.backlinks_section.is_visible() {
-            return None;
-        }
-        let mut filas = Vec::new();
-        let mut child = self.backlinks_list.first_child();
-        while let Some(c) = child {
-            if let Ok(row) = c.clone().downcast::<adw::ActionRow>() {
-                use libadwaita::prelude::PreferencesRowExt;
-                filas.push((
-                    row.title().to_string(),
-                    row.subtitle().unwrap_or_default().to_string(),
-                ));
-            }
-            child = c.next_sibling();
-        }
-        Some(filas)
-    }
-
     /// Qué parte del documento enseña cada lado: la línea de la fuente que
     /// asoma por arriba en el editor y la que asoma por arriba en el panel
     /// (#270). Con el scroll sincronizado las dos tienen que ser la misma.
@@ -3809,20 +3557,6 @@ impl ScribeWindow {
     #[allow(dead_code)]
     pub fn action_enabled(&self, name: &str) -> bool {
         gtk4::prelude::ActionGroupExt::is_action_enabled(&self.window, name)
-    }
-
-    /// La sección de backlinks, para comprobar en los tests que se pliega y
-    /// que el pliegue se recuerda (#280).
-    #[allow(dead_code)]
-    pub fn backlinks_section_for_tests(&self) -> gtk4::Expander {
-        self.backlinks_section.clone()
-    }
-
-    /// La lista de backlinks, para que el test pueda activar una fila: un
-    /// clic sintético bajo Xvfb, sin gestor de ventanas, solo hace hover.
-    #[allow(dead_code)]
-    pub fn backlinks_list_for_tests(&self) -> gtk4::ListBox {
-        self.backlinks_list.clone()
     }
 
     /// Buffer del documento activo (smoke tests; el binario no lo usa).
