@@ -164,11 +164,6 @@ fn main() -> glib::ExitCode {
             // en el editor no compite con nada: Intro a secas sigue siendo
             // párrafo nuevo.
             ("win.follow-link", &["<Ctrl>Return", "<Ctrl>KP_Enter"]),
-            // Navegación del vault (#282). Ctrl+Shift+D por «daily» y
-            // Ctrl+Shift+I por «inbox»: las dos estaban libres y no compiten
-            // con nada del editor.
-            ("win.vault-today", &["<Ctrl><Shift>d"]),
-            ("win.vault-inbox", &["<Ctrl><Shift>i"]),
             ("win.toggle-preview", &["<Ctrl><Shift>p"]),
             // Modo lectura (#269): Ctrl+Shift+R por «reading», libre, y al
             // lado de la vista dividida de la que es continuación. Escape es

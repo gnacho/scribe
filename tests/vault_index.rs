@@ -106,11 +106,9 @@ fn the_whole_vault_is_indexed_and_hidden_folders_are_skipped() {
 }
 
 #[test]
-fn the_two_fixed_folders_are_listed_like_any_other() {
+fn the_two_fixed_folders_are_not_listed_again_as_plain_folders() {
     let (root, vault) = sample();
-    // Inbox and Journal are folders like the rest: the sidebar shows them in
-    // the same list and gives them the same icon and colour (#282).
-    assert_eq!(vault.folders(), vec![INBOX, DAILY, "projects", "recipes"]);
+    assert_eq!(vault.folders(), vec!["projects", "recipes"]);
     assert_eq!(vault.notes_in_folder(DAILY).len(), 1);
     assert_eq!(vault.notes_in_folder(INBOX).len(), 1);
 

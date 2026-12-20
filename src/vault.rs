@@ -133,28 +133,6 @@ impl Default for FolderStyle {
     }
 }
 
-/// A colour is only accepted as `#rgb` or `#rrggbb`. The file comes from
-/// inside the vault, written by whoever had it open before, and the value
-/// ends up in a style sheet: taking it on trust means letting that file write
-/// CSS (#282).
-fn valid_color(c: &str) -> bool {
-    let Some(hex) = c.strip_prefix('#') else {
-        return false;
-    };
-    matches!(hex.len(), 3 | 6) && hex.chars().all(|c| c.is_ascii_hexdigit())
-}
-
-/// An icon name is only accepted with letters, digits and dashes, which is
-/// what every name in the icon theme looks like. An unknown one still has to
-/// degrade on its own, which GTK does by drawing nothing.
-fn valid_icon(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 64
-        && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
-}
-
 /// Per folder styles, stored inside the vault so they travel with it.
 #[derive(Debug, Default, Clone)]
 pub struct FolderStyles {
@@ -182,23 +160,11 @@ impl FolderStyles {
                 else {
                     continue;
                 };
-                // Un valor que no vale cae al de por defecto en vez de
-                // tirar la línea entera: quien escribió un color raro
-                // seguramente acertó con el icono.
-                let fallback = FolderStyle::default();
                 entries.insert(
                     folder.to_string(),
                     FolderStyle {
-                        icon: if valid_icon(icon) {
-                            icon.to_string()
-                        } else {
-                            fallback.icon.clone()
-                        },
-                        color: if valid_color(color) {
-                            color.to_string()
-                        } else {
-                            fallback.color
-                        },
+                        icon: icon.to_string(),
+                        color: color.to_string(),
                     },
                 );
             }
@@ -508,17 +474,14 @@ impl Vault {
         })
     }
 
-    /// Top level folders that hold notes, sorted. `Inbox` and `Journal` are
-    /// in here like any other: the sidebar lists them in the same place as
-    /// the rest and styles them the same way, so leaving them out would mean
-    /// the two folders a vault always has are the two that cannot have a
-    /// colour (#282).
+    /// Top level folders that hold notes, sorted, without the special ones
+    /// that already have their own entry in the sidebar.
     pub fn folders(&self) -> Vec<String> {
         let mut names: Vec<String> = self
             .notes
             .iter()
             .map(|n| n.folder().to_string())
-            .filter(|f| !f.is_empty())
+            .filter(|f| !f.is_empty() && f != INBOX && f != DAILY)
             .collect();
         names.sort_by_key(|f| f.to_lowercase());
         names.dedup();
@@ -825,48 +788,6 @@ mod tests {
     }
 
     #[test]
-    fn un_estilo_de_carpeta_con_valores_raros_cae_al_de_por_defecto() {
-        let dir = temp_dir("estilos-malos");
-        write(&dir, "index.md", "# Index\n");
-        let styles_path = FolderStyles::path_in(&dir);
-        fs::create_dir_all(styles_path.parent().unwrap()).unwrap();
-        // El fichero lo escribe otra aplicación: un color que en realidad es
-        // CSS, y un icono con una ruta dentro.
-        fs::write(
-            &styles_path,
-            "projects\tfolder-documents-symbolic\t#3584e4\n\
-             raro\t../../etc/passwd\tred; background: url(evil)\n",
-        )
-        .unwrap();
-
-        let vault = Vault::scan(&dir).unwrap();
-        let bueno = vault.styles.get("projects");
-        assert_eq!(bueno.icon, "folder-documents-symbolic");
-        assert_eq!(bueno.color, "#3584e4");
-
-        let malo = vault.styles.get("raro");
-        let defecto = FolderStyle::default();
-        assert_eq!(malo.icon, defecto.icon, "un icono con ruta no se usa");
-        assert_eq!(
-            malo.color, defecto.color,
-            "un color que es una declaración CSS no se usa"
-        );
-
-        fs::remove_dir_all(&dir).ok();
-    }
-
-    #[test]
-    fn los_colores_validos_son_solo_rgb_y_rrggbb() {
-        assert!(valid_color("#fff"));
-        assert!(valid_color("#3584E4"));
-        assert!(!valid_color("3584e4"), "sin almohadilla no vale");
-        assert!(!valid_color("#35"), "longitud rara");
-        assert!(!valid_color("#zzzzzz"), "no es hexadecimal");
-        assert!(!valid_color("red"), "los nombres CSS no se aceptan");
-        assert!(!valid_color("#fff; background: red"));
-    }
-
-    #[test]
     fn note_at_encuentra_la_nota_de_un_fichero_del_vault_y_no_la_de_fuera() {
         let dir = temp_dir("note-at");
         write(&dir, "index.md", "# Index\n");
@@ -1140,7 +1061,7 @@ mod tests {
     }
 
     #[test]
-    fn las_carpetas_son_todas_las_que_tienen_notas_incluidas_las_fijas() {
+    fn las_carpetas_excluyen_diario_y_bandeja_que_ya_tienen_su_sitio() {
         let dir = temp_dir("folders");
         write(&dir, "raiz.md", "a");
         write(&dir, "proyectos/uno.md", "b");
@@ -1153,12 +1074,7 @@ mod tests {
         // On Linux "Proyectos" and "proyectos" are two different folders on
         // disk, so both are listed. Sorting is case insensitive so they end up
         // next to each other instead of split by the uppercase block.
-        // Journal e Inbox salen como una carpeta más: la barra lateral las
-        // lista en el mismo sitio que el resto y les pone el mismo estilo.
-        assert_eq!(
-            vault.folders(),
-            vec!["Inbox", "Journal", "Proyectos", "proyectos", "recetas"]
-        );
+        assert_eq!(vault.folders(), vec!["Proyectos", "proyectos", "recetas"]);
         // Repeated notes in one folder never duplicate the folder entry.
         assert_eq!(
             vault.folders().iter().filter(|f| *f == "recetas").count(),
