@@ -2383,28 +2383,6 @@ impl ScribeWindow {
                 action.set_state(&next.to_variant());
             });
         }
-        {
-            // Modo vault (#274). Encenderlo abre la barra lateral: el modo se
-            // ve ahí, y encenderlo sin que la barra esté abierta no enseñaría
-            // nada y parecería que la orden no hace nada. Apagarlo no la
-            // cierra, porque la barra tiene sus propias secciones.
-            let split_view = split_view.clone();
-            let settings = settings.clone();
-            let refresh_vault = refresh_vault.clone();
-            let action_sidebar = action_sidebar.clone();
-            action_vault.connect_activate(move |action, _| {
-                let next = !settings.vault_mode();
-                settings.set_vault_mode(next);
-                action.set_state(&next.to_variant());
-                if next && !split_view.shows_sidebar() {
-                    split_view.set_show_sidebar(true);
-                    action_sidebar.set_state(&true.to_variant());
-                    settings.set_show_sidebar(true);
-                }
-                refresh_vault();
-            });
-        }
-
         // ---- estilos (issue #36) ----
         {
             // El estado inicial del menú sale del ajuste; a partir de aquí menú

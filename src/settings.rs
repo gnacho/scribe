@@ -646,40 +646,6 @@ impl AppSettings {
         });
     }
 
-    /// Secciones de la barra lateral que el usuario ha plegado, por id. Una
-    /// lista y no una clave por sección: las secciones crecen con el vault, y
-    /// un id que ya no exista aquí simplemente se ignora (#280).
-    pub fn sidebar_collapsed(&self) -> Vec<String> {
-        self.get(Vec::new(), |s| {
-            s.strv("sidebar-collapsed")
-                .iter()
-                .map(|g| g.to_string())
-                .collect()
-        })
-    }
-
-    pub fn set_section_collapsed(&self, id: &str, collapsed: bool) {
-        let mut list = self.sidebar_collapsed();
-        if collapsed {
-            if list.iter().any(|s| s == id) {
-                return;
-            }
-            list.push(id.to_string());
-        } else {
-            let antes = list.len();
-            list.retain(|s| s != id);
-            if list.len() == antes {
-                return;
-            }
-        }
-        self.set(|s| {
-            let refs: Vec<&str> = list.iter().map(|s| s.as_str()).collect();
-            if let Err(e) = s.set_strv("sidebar-collapsed", refs) {
-                log_set_error("sidebar-collapsed", e);
-            }
-        });
-    }
-
     pub fn clear_recent_files(&self) {
         self.set(|s| {
             if let Err(e) = s.set_strv("recent-files", Vec::<&str>::new()) {

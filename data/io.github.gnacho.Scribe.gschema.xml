@@ -145,15 +145,6 @@
       <summary>Recent files</summary>
     </key>
 
-    <!-- Which sidebar sections the user has folded away, by id
-         ("vault", "backlinks", "recents", "contents"). A list rather than
-         one key per section: the sections grow with the vault, and an
-         unknown id here is simply ignored (#280). -->
-    <key name="sidebar-collapsed" type="as">
-      <default>[]</default>
-      <summary>Folded sidebar sections</summary>
-    </key>
-
     <!-- With the split view open, scrolling one side moves the other (#270).
          On by default: it is what the split view is for. Someone reading one
          part while writing in another turns it off. -->
