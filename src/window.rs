@@ -206,49 +206,11 @@ fn pestanas_invertidas() -> bool {
     layout_invierte_pestanas(&layout)
 }
 
-/// El menú principal y la sección que solo existe con el vault encendido.
-///
-/// El vault es opcional y nace apagado, así que apagado no puede ocupar media
-/// carta del menú (#293): sus órdenes de navegación entran al encenderlo y se
-/// van al apagarlo. Se quedan siempre las dos que lo gobiernan, abrir una
-/// carpeta como vault y el interruptor del modo; sin ellas no habría por
-/// dónde entrar.
-struct MenuPrincipal {
-    modelo: gio::Menu,
-    vault: gio::Menu,
-}
-
-impl MenuPrincipal {
-    /// Pone o quita las órdenes del vault según el modo.
-    fn mostrar_vault(&self, encendido: bool) {
-        self.vault.remove_all();
-        if !encendido {
-            return;
-        }
-        // Navegación del vault (#282). En el menú además de en la cabecera de
-        // la sección, que solo se ve con la barra lateral abierta: una orden
-        // que vive únicamente en un botón pequeño es una orden que no se
-        // encuentra.
-        self.vault
-            .append(Some(&gettext("Today's Note")), Some("win.vault-today"));
-        self.vault
-            .append(Some(&gettext("New Note in Inbox")), Some("win.vault-inbox"));
-        self.vault.append(
-            Some(&gettext("Links That Lead Nowhere…")),
-            Some("win.vault-unresolved"),
-        );
-        self.vault.append(
-            Some(&gettext("Sort Notes by Last Edited")),
-            Some("win.vault-sort-recent"),
-        );
-    }
-}
-
 /// El menú del botón hamburguesa. Aparte de la ventana porque es el único
 /// inventario de lo que la aplicación ofrece con el ratón: una función que se
 /// puede leer entera, y mirar en un test, evita que una orden vuelva a quedar
 /// solo en un atajo (#249).
-fn construir_menu_principal() -> MenuPrincipal {
+fn construir_menu_principal() -> gio::Menu {
     let menu = gio::Menu::new();
 
     let file_section = gio::Menu::new();
@@ -260,13 +222,16 @@ fn construir_menu_principal() -> MenuPrincipal {
         Some(&gettext("Open Folder as _Vault…")),
         Some("win.open-vault"),
     );
+    // Navegación del vault (#282). En el menú además de en la cabecera de la
+    // sección, que solo se ve con la barra lateral abierta: una orden que
+    // vive únicamente en un botón pequeño es una orden que no se encuentra.
+    file_section.append(Some(&gettext("Today's Note")), Some("win.vault-today"));
+    file_section.append(Some(&gettext("New Note in Inbox")), Some("win.vault-inbox"));
+    file_section.append(
+        Some(&gettext("Links That Lead Nowhere…")),
+        Some("win.vault-unresolved"),
+    );
     menu.append_section(None, &file_section);
-
-    // Sección propia y vacía de salida: una sección sin elementos no pinta
-    // nada, ni siquiera el separador, así que el menú con el modo apagado
-    // queda igual que si el vault no existiera.
-    let vault_section = gio::Menu::new();
-    menu.append_section(None, &vault_section);
 
     let view_section = gio::Menu::new();
     view_section.append(Some(&gettext("Sidebar")), Some("win.toggle-sidebar"));
@@ -274,9 +239,10 @@ fn construir_menu_principal() -> MenuPrincipal {
     // (#274). Está en el menú desde el primer día a propósito: un modo que
     // solo se alcanza por atajo es un modo que nadie encuentra (#249).
     view_section.append(Some(&gettext("Vault")), Some("win.toggle-vault"));
-    // «Ordenar notas por última edición» ordena la lista del vault, así que
-    // vive con el resto de sus órdenes y entra y sale con el modo (#293).
-    //
+    view_section.append(
+        Some(&gettext("Sort Notes by Last Edited")),
+        Some("win.vault-sort-recent"),
+    );
     // La vista dividida perdió su botón en la cabecera cuando el modo máquina
     // de escribir ocupó ese hueco (#151) y se quedó solo en Ctrl+Shift+P, es
     // decir, invisible para quien no abra la ventana de atajos (#249). La
@@ -306,10 +272,7 @@ fn construir_menu_principal() -> MenuPrincipal {
     app_section.append(Some(&gettext("_About Scribe")), Some("win.about"));
     menu.append_section(None, &app_section);
 
-    MenuPrincipal {
-        modelo: menu,
-        vault: vault_section,
-    }
+    menu
 }
 
 impl Document {
@@ -1332,12 +1295,8 @@ impl ScribeWindow {
 
         // ---- menú principal ----
         let menu = construir_menu_principal();
-        // El menú nace con el vault que haya: arrancar con sus órdenes y
-        // quitarlas después se vería como un parpadeo (#293).
-        menu.mostrar_vault(settings.vault_mode());
-        let menu_vault = Rc::new(menu);
 
-        let popover = gtk4::PopoverMenu::from_model(Some(&menu_vault.modelo));
+        let popover = gtk4::PopoverMenu::from_model(Some(&menu));
         menu_button.set_popover(Some(&popover));
 
         let toolbar_view = adw::ToolbarView::new();
@@ -2738,27 +2697,6 @@ impl ScribeWindow {
         window.add_action(&action_vault_inbox);
         window.add_action(&action_vault_sort);
 
-        // Las órdenes del vault entran y salen con el modo (#293). Además de
-        // irse del menú se deshabilitan, porque algunas tienen atajo: con el
-        // modo apagado un atajo del vault no debe hacer nada, ni siquiera
-        // avisar de que no hay vault.
-        let aplicar_modo_vault: Rc<dyn Fn(bool)> = {
-            let menu_vault = menu_vault.clone();
-            let dependientes = [
-                action_vault_today.clone(),
-                action_vault_inbox.clone(),
-                action_vault_unresolved.clone(),
-                action_vault_sort.clone(),
-            ];
-            Rc::new(move |encendido: bool| {
-                menu_vault.mostrar_vault(encendido);
-                for accion in &dependientes {
-                    accion.set_enabled(encendido);
-                }
-            })
-        };
-        aplicar_modo_vault(settings.vault_mode());
-
         {
             // Sin vault conectado o sin enlace bajo el cursor no hace nada:
             // el atajo no es de edición, así que callar es mejor que avisar.
@@ -3350,14 +3288,10 @@ impl ScribeWindow {
             let refresh_vault = refresh_vault.clone();
             let action_sidebar = action_sidebar.clone();
             let avisar_beta = avisar_beta.clone();
-            let aplicar_modo_vault = aplicar_modo_vault.clone();
             action_vault.connect_activate(move |action, _| {
                 let next = !settings.vault_mode();
                 settings.set_vault_mode(next);
                 action.set_state(&next.to_variant());
-                // El menú sigue al modo (#293): encenderlo trae sus órdenes,
-                // apagarlo se las lleva.
-                aplicar_modo_vault(next);
                 if next {
                     avisar_beta();
                     if !split_view.shows_sidebar() {
@@ -3381,7 +3315,6 @@ impl ScribeWindow {
             let action_sidebar = action_sidebar.clone();
             let toast = toast.clone();
             let avisar_beta = avisar_beta.clone();
-            let aplicar_modo_vault = aplicar_modo_vault.clone();
             action_open_vault.connect_activate(move |_, _| {
                 let Some(window) = window.upgrade() else {
                     return;
@@ -3393,7 +3326,6 @@ impl ScribeWindow {
                 let action_sidebar = action_sidebar.clone();
                 let toast = toast.clone();
                 let avisar_beta = avisar_beta.clone();
-                let aplicar_modo_vault = aplicar_modo_vault.clone();
                 let actual = {
                     let uri = settings.vault_uri();
                     (!uri.is_empty()).then(|| gio::File::for_uri(&uri))
@@ -3411,9 +3343,6 @@ impl ScribeWindow {
                         let encendiendo = !settings.vault_mode();
                         settings.set_vault_mode(true);
                         action_vault.set_state(&true.to_variant());
-                        // Elegir carpeta también enciende el modo, así que
-                        // también trae sus órdenes al menú (#293).
-                        aplicar_modo_vault(true);
                         // Solo al encender: cambiar de carpeta con el modo ya
                         // en marcha no estrena nada.
                         if encendiendo {
@@ -4482,10 +4411,7 @@ mod tests {
         // perdió su botón en la cabecera (#151), así que quien no abriera la
         // ventana de atajos no podía saber que existe. Tiene que estar en el
         // menú, junto a las demás alternancias de vista.
-        let menu = construir_menu_principal();
-        // Con el vault encendido está todo lo que la aplicación ofrece.
-        menu.mostrar_vault(true);
-        let acciones = acciones_del_menu(menu.modelo.upcast_ref());
+        let acciones = acciones_del_menu(construir_menu_principal().upcast_ref());
         for esperada in [
             "win.toggle-sidebar",
             "win.toggle-preview",
@@ -4511,52 +4437,5 @@ mod tests {
                 "{esperada} tiene que estar en el menú; hay {acciones:?}"
             );
         }
-    }
-
-    #[test]
-    fn el_vault_apagado_no_ocupa_el_menu() {
-        // #293: el vault es opcional y nace apagado, así que apagado el menú
-        // tiene que quedar como si el vault no existiera salvo por las dos
-        // órdenes que lo gobiernan. Antes salían siempre sus cuatro órdenes
-        // de navegación, y tres de ellas, sin vault, solo servían para avisar
-        // de que no hay vault.
-        let menu = construir_menu_principal();
-        menu.mostrar_vault(false);
-        let apagado = acciones_del_menu(menu.modelo.upcast_ref());
-        for ausente in [
-            "win.vault-today",
-            "win.vault-inbox",
-            "win.vault-unresolved",
-            "win.vault-sort-recent",
-        ] {
-            assert!(
-                !apagado.iter().any(|a| a == ausente),
-                "{ausente} no puede estar en el menú con el modo apagado; hay {apagado:?}"
-            );
-        }
-        // La puerta de entrada y el interruptor se quedan: sin ellos no
-        // habría por dónde encender el modo.
-        for presente in ["win.open-vault", "win.toggle-vault"] {
-            assert!(
-                apagado.iter().any(|a| a == presente),
-                "{presente} tiene que estar siempre; hay {apagado:?}"
-            );
-        }
-
-        // Encender trae sus órdenes y apagar se las vuelve a llevar, sin
-        // dejar duplicados por el camino.
-        menu.mostrar_vault(true);
-        let encendido = acciones_del_menu(menu.modelo.upcast_ref());
-        assert_eq!(
-            encendido.iter().filter(|a| *a == "win.vault-today").count(),
-            1,
-            "las órdenes del vault se duplicaron; hay {encendido:?}"
-        );
-        menu.mostrar_vault(false);
-        assert_eq!(
-            acciones_del_menu(menu.modelo.upcast_ref()),
-            apagado,
-            "apagar el modo tiene que dejar el menú como estaba"
-        );
     }
 }
