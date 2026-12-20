@@ -306,23 +306,12 @@ fn editor_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
         ))
         .active(settings.continue_lists())
         .build();
-    let focus = adw::SwitchRow::builder()
-        .title(gettext("Focus mode"))
-        .subtitle(gettext("Dims everything except the current paragraph"))
-        .active(settings.focus_mode())
-        .build();
-    let typewriter = adw::SwitchRow::builder()
-        .title(gettext("Typewriter mode"))
-        .subtitle(gettext("Keeps the cursor line vertically centered"))
-        .active(settings.typewriter_mode())
-        .build();
-    let sync_scroll = adw::SwitchRow::builder()
-        .title(gettext("Sync scrolling"))
-        .subtitle(gettext(
-            "In the split view, moving one side moves the other",
-        ))
-        .active(settings.sync_scroll())
-        .build();
+    // El modo foco, la máquina de escribir y el desplazamiento sincronizado
+    // NO están aquí (#295). Son modos de vista: se encienden y se apagan
+    // mientras se escribe, viven en el menú con su atajo y salen marcados
+    // allí. Tenerlos además como interruptor obligaba a sincronizar las dos
+    // caras del mismo estado, y a quien abría Preferencias le tocaba leer
+    // tres filas que ya había visto en el menú.
     let spellcheck = adw::SwitchRow::builder()
         .title(gettext("Spell checking"))
         .subtitle(gettext(
@@ -336,7 +325,7 @@ fn editor_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
         &gtk4::Adjustment::new(settings.tab_width() as f64, 2.0, 8.0, 1.0, 1.0, 0.0),
         0,
     );
-    for row in [&lists, &focus, &typewriter, &sync_scroll, &spellcheck] {
+    for row in [&lists, &spellcheck] {
         writing_group.add(row);
     }
     writing_group.add(&tabs);
@@ -400,18 +389,6 @@ fn editor_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
             &lists,
             Box::new(|s: &AppSettings, v: bool| s.set_continue_lists(v))
                 as Box<dyn Fn(&AppSettings, bool)>,
-        ),
-        (
-            &focus,
-            Box::new(|s: &AppSettings, v: bool| s.set_focus_mode(v)),
-        ),
-        (
-            &typewriter,
-            Box::new(|s: &AppSettings, v: bool| s.set_typewriter_mode(v)),
-        ),
-        (
-            &sync_scroll,
-            Box::new(|s: &AppSettings, v: bool| s.set_sync_scroll(v)),
         ),
         (
             &spellcheck,
@@ -496,8 +473,12 @@ fn export_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Prefere
         ],
         settings.export_template().index(),
     );
+    // «Colores de impresión» y no «Esquema de color» (#295): ese nombre ya es
+    // el del claro/oscuro de la aplicación, en Apariencia. Dos filas con el
+    // mismo título y distinto significado se confunden en cuanto no se tienen
+    // las dos páginas delante.
     let scheme = combo_i18n(
-        &gettext("Color scheme"),
+        &gettext("Print colours"),
         &gettext("Monochrome prints everything in black on white"),
         &[
             gettext("System"),

@@ -2952,27 +2952,15 @@ impl ScribeWindow {
             let window_clone = window.downgrade();
             let settings = settings.clone();
             let apply_settings = apply_settings.clone();
-            let action_focus = action_focus.clone();
-            let action_typewriter = action_typewriter.clone();
-            let action_sync_scroll = action_sync_scroll.clone();
             action_preferences.connect_activate(move |_, _| {
                 let Some(window_clone) = window_clone.upgrade() else {
                     return;
                 };
-                let action_focus = action_focus.clone();
-                let action_typewriter = action_typewriter.clone();
-                let action_sync_scroll = action_sync_scroll.clone();
-                let settings_inner = settings.clone();
-                let apply_inner = apply_settings.clone();
-                // Las preferencias y el menú comparten estado: hay que
-                // sincronizar las alternancias en los dos sentidos.
-                let sync: Rc<dyn Fn()> = Rc::new(move || {
-                    action_focus.set_state(&settings_inner.focus_mode().to_variant());
-                    action_typewriter.set_state(&settings_inner.typewriter_mode().to_variant());
-                    action_sync_scroll.set_state(&settings_inner.sync_scroll().to_variant());
-                    apply_inner();
-                });
-                preferences::present(&window_clone, &settings, sync);
+                // Preferencias ya no toca ningún modo de vista (#295), así
+                // que aplicar los ajustes es todo lo que hay que hacer al
+                // cambiar algo: antes había que devolver a su sitio el estado
+                // de las alternancias que vivían en los dos lados.
+                preferences::present(&window_clone, &settings, apply_settings.clone());
             });
         }
 
