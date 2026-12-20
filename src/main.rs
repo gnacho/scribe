@@ -26,7 +26,6 @@ mod preview;
 mod recovery;
 mod settings;
 mod tema;
-mod vault;
 mod window;
 
 use settings::AppSettings;
