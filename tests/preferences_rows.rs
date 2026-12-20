@@ -19,6 +19,8 @@ mod tema;
 
 #[path = "../src/editor.rs"]
 mod editor;
+#[path = "../src/esquema.rs"]
+mod esquema;
 #[path = "../src/export_css.rs"]
 mod export_css;
 #[path = "../src/export_pdf.rs"]
@@ -78,48 +80,97 @@ fn titulos(raiz: &gtk4::Widget, encontrados: &mut Vec<String>) {
     }
 }
 
-#[test]
-#[ignore]
-fn preferencias_no_repite_los_modos_de_vista() {
-    let app = libadwaita::Application::builder()
-        .application_id("io.github.gnacho.Scribe.TestPrefs")
-        .build();
-    let app = app.clone();
-    libadwaita::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
+/// Busca una `PreferencesRow` por su título.
+fn fila(raiz: &gtk4::Widget, titulo: &str) -> Option<libadwaita::PreferencesRow> {
+    if let Some(f) = raiz.downcast_ref::<libadwaita::PreferencesRow>() {
+        if f.title() == titulo {
+            return Some(f.clone());
+        }
+    }
+    let mut hijo = raiz.first_child();
+    while let Some(w) = hijo {
+        if let Some(encontrada) = fila(&w, titulo) {
+            return Some(encontrada);
+        }
+        hijo = w.next_sibling();
+    }
+    None
+}
 
-    let settings = Rc::new(AppSettings::new());
-    let win = ScribeWindow::new(&app, &settings);
-    win.present();
-    let ctx = gtk4::glib::MainContext::default();
-    pump(&ctx, 200);
-
-    let aplicar: Rc<dyn Fn()> = Rc::new(|| {});
-    preferences::present(&win.window, &settings, aplicar);
-    pump(&ctx, 200);
-
-    // La ventana de preferencias es el único toplevel que no es la ventana
-    // de la aplicación.
-    // `toplevels()` es un GListModel de objetos: el tipo concreto se pide
-    // con un downcast, no iterando con un tipo fijo.
-    let mut filas = Vec::new();
+/// Las ventanas de preferencias abiertas: todo toplevel que no sea la
+/// ventana de la aplicación.
+fn ventanas_de_preferencias(principal: &gtk4::Widget) -> Vec<gtk4::Widget> {
     let toplevels = gtk4::Window::toplevels();
+    let mut fuera = Vec::new();
     for i in 0..toplevels.n_items() {
-        let Some(ventana) = toplevels
+        let Some(w) = toplevels
             .item(i)
             .and_then(|o| o.downcast::<gtk4::Widget>().ok())
         else {
             continue;
         };
-        if ventana == *win.window.upcast_ref::<gtk4::Widget>() {
-            continue;
+        if w != *principal {
+            fuera.push(w);
         }
-        titulos(&ventana, &mut filas);
+    }
+    fuera
+}
+
+/// Devuelve el tema a como estaba, pase lo que pase.
+///
+/// El test escribe en los ajustes de verdad, los de quien ejecuta la suite.
+/// Sin esto, una aserción que falla deja el editor de esa persona con un
+/// tema que no eligió, y encima mientras se depura el fallo.
+struct TemaRestaurado {
+    settings: Rc<AppSettings>,
+    previo: String,
+}
+
+impl Drop for TemaRestaurado {
+    fn drop(&mut self) {
+        self.settings.set_theme(&self.previo);
+    }
+}
+
+/// Un solo test a propósito: GTK solo se inicializa una vez por proceso.
+#[test]
+#[ignore]
+fn preferencias_no_repite_ni_deja_filas_sin_dueno() {
+    let app = libadwaita::Application::builder()
+        .application_id("io.github.gnacho.Scribe.TestPrefs")
+        .build();
+    libadwaita::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
+
+    let settings = Rc::new(AppSettings::new());
+    let _restaurar = TemaRestaurado {
+        settings: settings.clone(),
+        previo: settings.theme(),
+    };
+    settings.set_theme("auto");
+    let win = ScribeWindow::new(&app, &settings);
+    win.present();
+    let ctx = gtk4::glib::MainContext::default();
+    pump(&ctx, 200);
+    let principal = win.window.upcast_ref::<gtk4::Widget>().clone();
+
+    let aplicar: Rc<dyn Fn()> = Rc::new(|| {});
+    preferences::present(&win.window, &settings, aplicar.clone());
+    pump(&ctx, 200);
+
+    let mut filas = Vec::new();
+    let mut esquema_sensible = None;
+    for w in ventanas_de_preferencias(&principal) {
+        titulos(&w, &mut filas);
+        if let Some(f) = fila(&w, "Style scheme") {
+            esquema_sensible = Some(f.is_sensitive());
+        }
     }
     assert!(
         !filas.is_empty(),
         "no se encontró ninguna fila de preferencias"
     );
 
+    // ---- lo que ya vive en el menú no se repite aquí (#295) ----
     for repetida in ["Focus mode", "Typewriter mode", "Sync scrolling"] {
         assert!(
             !filas.iter().any(|t| t == repetida),
@@ -136,8 +187,7 @@ fn preferencias_no_repite_los_modos_de_vista() {
         );
     }
 
-    // Un título no puede nombrar dos ajustes distintos: el de la aplicación
-    // se llama «Color scheme» y el del PDF, «Print colours».
+    // ---- un título no nombra dos ajustes distintos (#295) ----
     let repetidos = filas.iter().filter(|t| *t == "Color scheme").count();
     assert_eq!(
         repetidos, 1,
@@ -146,5 +196,37 @@ fn preferencias_no_repite_los_modos_de_vista() {
     assert!(
         filas.iter().any(|t| t == "Print colours"),
         "los colores del PDF tienen que tener nombre propio; hay {filas:?}"
+    );
+
+    // ---- el fondo tiene un solo dueño (#295, #297) ----
+    assert_eq!(
+        esquema_sensible,
+        Some(true),
+        "sin tema propio, el esquema lo elige quien usa la aplicación"
+    );
+
+    // Con un tema de texto elegido el esquema lo fija el tema, así que la
+    // fila se apaga: dejarla viva permitía un tema oscuro sobre un esquema
+    // claro, y el texto se volvía ilegible.
+    for w in ventanas_de_preferencias(&principal) {
+        if let Some(ventana) = w.downcast_ref::<gtk4::Window>() {
+            ventana.destroy();
+        }
+    }
+    pump(&ctx, 100);
+    settings.set_theme("gruvbox-dark");
+    preferences::present(&win.window, &settings, aplicar);
+    pump(&ctx, 200);
+
+    let mut con_tema = None;
+    for w in ventanas_de_preferencias(&principal) {
+        if let Some(f) = fila(&w, "Style scheme") {
+            con_tema = Some(f.is_sensitive());
+        }
+    }
+    assert_eq!(
+        con_tema,
+        Some(false),
+        "con un tema de texto elegido, el esquema lo fija el tema"
     );
 }

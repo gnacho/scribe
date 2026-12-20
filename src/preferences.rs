@@ -109,6 +109,12 @@ fn appearance_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Pre
     let manager = gtksourceview5::StyleSchemeManager::default();
     let mut esquemas: Vec<(String, String)> = vec![(String::new(), gettext("Automatic"))];
     for id in manager.scheme_ids() {
+        // Los esquemas que Scribe genera para sus temas (#297) no son una
+        // opción de esta lista: son el tema de al lado, y ofrecerlos dos
+        // veces con nombres distintos solo confunde.
+        if id.starts_with("scribe-tema-") {
+            continue;
+        }
         if let Some(scheme) = manager.scheme(&id) {
             esquemas.push((id.to_string(), scheme.name().to_string()));
         }
@@ -136,6 +142,27 @@ fn appearance_page(settings: &Rc<AppSettings>, apply: &Rc<dyn Fn()>) -> adw::Pre
                 apply();
             }
         });
+    }
+    // El fondo y el texto base tienen un solo dueño (#295, #297). Con un tema
+    // de texto elegido, los pone el tema, así que esta fila se apaga en vez
+    // de quedarse viva sin efecto: de lo contrario se podía dejar un tema
+    // oscuro sobre un esquema claro y acabar con el texto ilegible.
+    let mandan_los_temas = {
+        let texto_esquema = texto_esquema.clone();
+        move |tema: &str| {
+            let suyo = tema != "auto";
+            texto_esquema.set_sensitive(!suyo);
+            texto_esquema.set_subtitle(&if suyo {
+                gettext("The text theme sets it")
+            } else {
+                gettext("Document text and background colour")
+            });
+        }
+    };
+    mandan_los_temas(&settings.theme());
+    {
+        let settings = settings.clone();
+        texto_tema.connect_selected_notify(move |_| mandan_los_temas(&settings.theme()));
     }
     theme_group.add(&texto_esquema);
     page.add(&theme_group);
