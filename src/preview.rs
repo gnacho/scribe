@@ -436,6 +436,9 @@ impl PreviewPanel {
             .pixels_above_lines(6)
             .pixels_inside_wrap(2)
             .build();
+        // Clase para el CSS del fondo: el editor usa `scribe-editor`, el
+        // preview la suya para no compartir selector ni provider.
+        view.add_css_class("scribe-preview");
 
         let scrolled = gtk4::ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)
@@ -452,17 +455,20 @@ impl PreviewPanel {
         panel.apply_theme();
 
         // Los colores de un GtkTextTag son fijos, así que hay que repintarlos
-        // cuando el usuario cambia entre claro y oscuro.
+        // cuando el usuario cambia entre claro y oscuro (y con ellos el fondo,
+        // que sigue el mismo esquema).
         let tags_clone = panel.tags.clone();
         adw::StyleManager::default().connect_dark_notify(move |sm| {
-            apply_theme_to(&tags_clone, sm.is_dark());
+            aplicar_tema(&tags_clone, sm.is_dark());
         });
 
         panel
     }
 
-    fn apply_theme(&self) {
-        apply_theme_to(&self.tags, adw::StyleManager::default().is_dark());
+    /// Reaplica el tema semántico y el fondo del widget. Lo llama la ventana
+    /// al cambiar la preferencia `theme`, igual que `Editor::reaplicar_tema`.
+    pub fn apply_theme(&self) {
+        aplicar_tema(&self.tags, adw::StyleManager::default().is_dark());
     }
 
     /// Shows `markdown` rendered, keeping the panel where the reader left it.
@@ -600,26 +606,81 @@ impl PreviewPanel {
     }
 }
 
-fn apply_theme_to(tags: &gtk4::TextTagTable, dark: bool) {
-    let set = |name: &str, fg: Option<&str>, bg: Option<&str>| {
+thread_local! {
+    /// Provider CSS único del preview: pinta su fondo y su texto base con el
+    /// tema. Uno por panel se iría acumulando en el display, el mismo error
+    /// que ya se arregló con el CSS del editor (D9); como aquel, se registra
+    /// una vez y se recarga entero cuando cambia el tema.
+    static PREVIEW_CSS: std::cell::RefCell<Option<gtk4::CssProvider>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Recarga la hoja del preview con `css`. El provider se crea e instala en el
+/// display la primera vez que se usa.
+fn cargar_css_preview(css: &str) {
+    PREVIEW_CSS.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        let provider = slot.get_or_insert_with(|| {
+            let provider = gtk4::CssProvider::new();
+            if let Some(display) = gtk4::gdk::Display::default() {
+                gtk4::style_context_add_provider_for_display(
+                    &display,
+                    &provider,
+                    gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+                );
+            }
+            provider
+        });
+        provider.load_from_string(css);
+    });
+}
+
+/// Resuelve el tema activo y lo aplica a los tags y al fondo del widget.
+fn aplicar_tema(tags: &gtk4::TextTagTable, dark: bool) {
+    let tema = crate::tema::tema_activo(dark);
+    apply_theme_to(tags, &tema);
+
+    // El fondo y el texto base los pinta el CSS, no los tags. En modo `auto`
+    // no se impone nada (igual que `apply_scheme` del editor en #297/#298):
+    // manda el tema GTK, y así editor y preview no discrepan por el otro lado.
+    let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
+    let css = if ajustes.string("theme") != "auto" {
+        format!(
+            "textview.scribe-preview {{ background-color: {}; color: {}; }}",
+            tema.fondo, tema.primer_plano
+        )
+    } else {
+        String::new()
+    };
+    cargar_css_preview(&css);
+}
+
+/// Mapea los campos del tema a los tags del preview. El editor hace lo mismo
+/// en `Editor::apply_theme`; aquí solo están los tags que el preview emite.
+fn apply_theme_to(tags: &gtk4::TextTagTable, tema: &crate::tema::Tema) {
+    let set = |name: &str, fg: Option<&str>| {
         if let Some(tag) = tags.lookup(name) {
             tag.set_foreground(fg);
-            tag.set_background(bg);
         }
     };
 
-    if dark {
-        set("code", Some("#f6c177"), Some("#3a3a3a"));
-        set("codeblock", None, Some("#2c2c2c"));
-        set("quote", Some("#b5b5b5"), None);
-        set("link", Some("#78aeed"), None);
-        set("dim", Some("#9a9a9a"), None);
-    } else {
-        set("code", Some("#a04000"), Some("#f2f0ef"));
-        set("codeblock", None, Some("#f6f5f4"));
-        set("quote", Some("#5e5c64"), None);
-        set("link", Some("#1c71d8"), None);
-        set("dim", Some("#77767b"), None);
+    for nivel in ["h1", "h2", "h3", "h4", "h5", "h6"] {
+        set(nivel, Some(&tema.encabezado));
+    }
+    set("link", Some(&tema.acento));
+    set("quote", Some(&tema.cita));
+    set("dim", Some(&tema.atenuado));
+    set("code", Some(&tema.codigo));
+    set("codeblock", Some(&tema.bloque_codigo));
+
+    // Relleno suave del código en línea y de los bloques, con la alfa del
+    // tema (el editor lo dibuja como adorno; aquí va como fondo del tag).
+    let relleno = crate::tema::Tema::rgba(&tema.bloque, tema.bloque_alfa);
+    if let Some(tag) = tags.lookup("code") {
+        tag.set_background_rgba(Some(&relleno));
+    }
+    if let Some(tag) = tags.lookup("codeblock") {
+        tag.set_background_rgba(Some(&relleno));
     }
 }
 
