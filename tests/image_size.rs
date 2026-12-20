@@ -14,6 +14,8 @@ mod tema;
 
 #[path = "../src/editor.rs"]
 mod editor;
+#[path = "../src/esquema.rs"]
+mod esquema;
 #[path = "../src/guardado.rs"]
 mod guardado;
 #[path = "../src/linediff.rs"]

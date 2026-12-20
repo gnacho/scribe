@@ -25,6 +25,8 @@ mod tema;
 
 #[path = "../src/editor.rs"]
 mod editor;
+#[path = "../src/esquema.rs"]
+mod esquema;
 #[path = "../src/export_css.rs"]
 mod export_css;
 #[path = "../src/export_pdf.rs"]

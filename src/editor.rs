@@ -402,6 +402,21 @@ fn apply_scheme(buffer: &gtksourceview5::Buffer, dark: bool) {
     let manager = gtksourceview5::StyleSchemeManager::default();
 
     let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
+
+    // Un tema de texto elegido a mano manda sobre todo lo demás (#297): trae
+    // su fondo y su color de texto, y de ahí sale un esquema propio. Antes el
+    // esquema venía de otro sitio y un tema oscuro acababa dibujado sobre
+    // fondo blanco.
+    if ajustes.string("theme") != "auto" {
+        let tema = tema_activo(dark);
+        if let Some(id) = esquema_del_tema(&tema) {
+            if let Some(scheme) = manager.scheme(&id) {
+                buffer.set_style_scheme(Some(&scheme));
+                return;
+            }
+        }
+    }
+
     let elegido = ajustes.string("source-scheme").to_string();
     if !elegido.is_empty() {
         if let Some(scheme) = manager.scheme(&elegido) {
@@ -430,6 +445,36 @@ fn rgba(hex: u32, alpha: f32) -> gtk4::gdk::RGBA {
         (hex & 0xff) as f32 / 255.0,
         alpha,
     )
+}
+
+/// Identificador del esquema de GtkSourceView que corresponde a un tema,
+/// generándolo la primera vez (#297).
+///
+/// El esquema se escribe una sola vez por tema y ejecución: el fichero no
+/// cambia mientras el tema no cambie, y `force_rescan` recorre todas las
+/// rutas de búsqueda, así que repetirlo en cada repintado sería caro para
+/// nada. Un tema de usuario editado a mano se recoge al reabrir, igual que
+/// el resto de sus colores.
+fn esquema_del_tema(tema: &crate::tema::Tema) -> Option<String> {
+    thread_local! {
+        static GENERADOS: std::cell::RefCell<std::collections::HashSet<String>> =
+            std::cell::RefCell::new(std::collections::HashSet::new());
+    }
+    let id = crate::esquema::id_de(tema);
+    let ya_estaba = GENERADOS.with(|g| g.borrow().contains(&id));
+    if ya_estaba {
+        return Some(id);
+    }
+    let dir = crate::esquema::dir();
+    let id = crate::esquema::generar(tema, &dir)?;
+    let manager = gtksourceview5::StyleSchemeManager::default();
+    let ruta = dir.to_string_lossy().to_string();
+    if !manager.search_path().iter().any(|p| p.as_str() == ruta) {
+        manager.append_search_path(&ruta);
+    }
+    manager.force_rescan();
+    GENERADOS.with(|g| g.borrow_mut().insert(id.clone()));
+    Some(id)
 }
 
 /// Tema semántico activo: el integrado elegido en la preferencia `theme`
