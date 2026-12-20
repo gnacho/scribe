@@ -17,7 +17,6 @@ use crate::markdown_render::{
 };
 use crate::markdown_view::{MarkdownView, OrnamentPalette, BLOCK_PADDING};
 use crate::settings::{gtk_hides_invisible_safely, FontFamily, MarkupVisibility};
-use crate::vault;
 use std::path::Path;
 
 type ChangedCallback = Rc<RefCell<Option<Box<dyn Fn(&str)>>>>;
@@ -159,23 +158,10 @@ struct DecoracionCtx {
     base_dir: Rc<RefCell<Option<gio::File>>>,
     unclosed_fences: Rc<RefCell<Vec<UnclosedFence>>>,
     ortografia: Rc<Ortografia>,
-    vault_links: Rc<RefCell<Option<VaultLinks>>>,
     /// Arranque sin salto: el primer ancho valido arma `por_revelar` y la
     /// siguiente pasada de decoracion revela la vista ya compuesta.
     revelada: Rc<Cell<bool>>,
     por_revelar: Rc<Cell<bool>>,
-}
-
-/// Puente con el vault, del que el editor no sabe nada: la ventana deja aquí
-/// cómo se averigua si un `[[enlace]]` lleva a alguna nota y qué hacer al
-/// seguirlo. Con el modo vault apagado no hay puente (`None`) y los
-/// wikilinks son texto corriente, sin pintar y sin responder al Ctrl+clic
-/// (#278).
-pub struct VaultLinks {
-    /// ¿Hay una nota detrás de este destino?
-    pub resolves: Rc<dyn Fn(&str) -> bool>,
-    /// Abrir la nota del enlace, creándola si todavía no existe.
-    pub follow: Rc<dyn Fn(&str)>,
 }
 
 pub struct Editor {
@@ -316,22 +302,6 @@ fn build_tags() -> gtk4::TextTagTable {
     add(gtk4::TextTag::builder()
         .name("link")
         .underline(pango::Underline::Single)
-        .build());
-    // Wikilinks del modo vault (#278): el que resuelve se pinta como un
-    // enlace; el que no, igual pero en rojo. El subrayado del roto es recto y
-    // no ondulado a propósito: el ondulado rojo ya significa «falta de
-    // ortografía» en el editor y en el resto del escritorio, y un enlace al
-    // que todavía no le has escrito la nota no es una errata. Sin vault no se
-    // aplica ninguno de los dos.
-    add(gtk4::TextTag::builder()
-        .name("wikilink")
-        .underline(pango::Underline::Single)
-        .build());
-    add(gtk4::TextTag::builder()
-        .name("wikilink_broken")
-        .underline(pango::Underline::Single)
-        .underline_rgba(&rgba(0xe01b24, 1.0))
-        .foreground_rgba(&rgba(0xe01b24, 1.0))
         .build());
     add(gtk4::TextTag::builder()
         .name("footnote")
@@ -495,9 +465,6 @@ fn apply_theme(tags: &gtk4::TextTagTable, view: &MarkdownView, dark: bool) {
     set("fence", Some(&tema.atenuado));
     set("quote", Some(&tema.cita));
     set("link", Some(&tema.acento));
-    // El roto lleva su rojo fijo desde `build_tags` y no se toca aquí: es el
-    // mismo rojo de error en claro y en oscuro.
-    set("wikilink", Some(&tema.acento));
     set("footnote", Some(&tema.acento));
     set("listmarker", Some(&tema.acento));
     set("html", Some(&tema.atenuado));
@@ -651,31 +618,6 @@ fn actualizar_cursor(view: &MarkdownView, x: f64, y: f64) {
         "text"
     };
     view.set_cursor_from_name(Some(nombre));
-}
-
-/// Destino del `[[wikilink]]` que hay bajo un punto del widget, si el modo
-/// vault está encendido. Las posiciones de `parse_wikilinks` ya vienen en
-/// caracteres, igual que las del buffer, así que se comparan tal cual; y el
-/// parser ignora el código, así que un `[[enlace]]` dentro de una valla no
-/// responde (#278).
-fn wikilink_at(
-    view: &MarkdownView,
-    buffer: &gtksourceview5::Buffer,
-    vault_links: &Rc<RefCell<Option<VaultLinks>>>,
-    x: f64,
-    y: f64,
-) -> Option<String> {
-    if vault_links.borrow().is_none() {
-        return None;
-    }
-    let offset = view.offset_at_position(x, y)?;
-    let text = buffer
-        .text(&buffer.start_iter(), &buffer.end_iter(), true)
-        .to_string();
-    vault::parse_wikilinks(&text)
-        .into_iter()
-        .find(|link| offset >= link.start && offset < link.end)
-        .map(|link| link.target)
 }
 
 fn abrir_en_navegador(widget: &impl IsA<gtk4::Widget>, url: &str) {
@@ -1372,27 +1314,6 @@ fn decorate(
         })
         .collect();
     view.set_ornaments(ornaments, links, line_count);
-
-    // Wikilinks: un tag si el destino existe y otro si no. Los rangos de
-    // `parse_wikilinks` ya vienen en caracteres, que es como indexa el
-    // widget, y el parser ya se salta el código en línea y los bloques
-    // vallados, así que un `[[enlace]]` dentro de un bloque no se pinta ni
-    // responde al clic. Con el vault apagado no se entra aquí siquiera.
-    if let Some(enlaces) = ctx.vault_links.borrow().as_ref() {
-        for link in vault::parse_wikilinks(&text) {
-            let (Ok(from), Ok(to)) = (i32::try_from(link.start), i32::try_from(link.end)) else {
-                continue;
-            };
-            let name = if (enlaces.resolves)(&link.target) {
-                "wikilink"
-            } else {
-                "wikilink_broken"
-            };
-            let start_iter = buffer.iter_at_offset(from);
-            let end_iter = buffer.iter_at_offset(to);
-            buffer.apply_tag_by_name(name, &start_iter, &end_iter);
-        }
-    }
 
     if config.focus_mode {
         apply_focus_shade(buffer, cursor_line);
@@ -2236,7 +2157,6 @@ impl Editor {
         let base_dir = Rc::new(RefCell::new(None));
         let unclosed_fences = Rc::new(RefCell::new(Vec::new()));
         let on_toast = Rc::new(RefCell::new(None));
-        let vault_links: Rc<RefCell<Option<VaultLinks>>> = Rc::new(RefCell::new(None));
         let decoracion_ctx = DecoracionCtx {
             view: view.downgrade(),
             buffer: buffer.downgrade(),
@@ -2245,7 +2165,6 @@ impl Editor {
             base_dir: base_dir.clone(),
             unclosed_fences: unclosed_fences.clone(),
             ortografia,
-            vault_links: vault_links.clone(),
             revelada,
             por_revelar: por_revelar.clone(),
         };
@@ -2544,8 +2463,6 @@ impl Editor {
         click.set_propagation_phase(gtk4::PropagationPhase::Capture);
         let click_view = self.view.clone();
         let click_view_released = click_view.clone();
-        let click_buffer = self.buffer.clone();
-        let click_vault = self.decoracion_ctx.vault_links.clone();
         click.connect_pressed(move |gesture, _, x, y| {
             actualizar_cursor(&click_view, x, y);
             // El clic sobre la casilla de una tarea la alterna, sin mover el
@@ -2560,19 +2477,6 @@ impl Editor {
             let ctrl = gesture
                 .current_event_state()
                 .contains(gdk4::ModifierType::CONTROL_MASK);
-            // Los wikilinks se miran antes que los enlaces de Markdown: un
-            // `[[enlace]]` no es un enlace para pulldown-cmark, así que no hay
-            // solape posible, y seguirlo abre una nota en vez de salir al
-            // navegador.
-            if ctrl {
-                if let Some(target) = wikilink_at(&click_view, &click_buffer, &click_vault, x, y) {
-                    gesture.set_state(gtk4::EventSequenceState::Claimed);
-                    if let Some(enlaces) = click_vault.borrow().as_ref() {
-                        (enlaces.follow)(&target);
-                    }
-                    return;
-                }
-            }
             match click_view.dest_under_pointer(x, y, ctrl) {
                 Some(url) => {
                     gesture.set_state(gtk4::EventSequenceState::Claimed);
@@ -3042,53 +2946,6 @@ impl Editor {
 
     pub fn refresh(&self) {
         schedule_decoration(&self.decoracion_ctx, Duration::ZERO);
-    }
-
-    /// Conecta este editor con el vault, o lo desconecta con `None`. Mientras
-    /// está desconectado (modo vault apagado) un `[[enlace]]` es texto y nada
-    /// más: ni se pinta, ni el Ctrl+clic hace nada especial. Repinta, porque
-    /// el cambio se ve en el documento que ya está abierto (#278).
-    pub fn set_vault_links(&self, links: Option<VaultLinks>) {
-        *self.decoracion_ctx.vault_links.borrow_mut() = links;
-        self.refresh();
-    }
-
-    /// ¿Está este editor conectado al vault?
-    pub fn has_vault_links(&self) -> bool {
-        self.decoracion_ctx.vault_links.borrow().is_some()
-    }
-
-    /// Destino del `[[wikilink]]` donde está el cursor, si lo hay y si el
-    /// vault está conectado. Es el equivalente de teclado del Ctrl+clic: con
-    /// el ratón se apunta y con el cursor se está dentro.
-    pub fn wikilink_at_cursor(&self) -> Option<String> {
-        if self.decoracion_ctx.vault_links.borrow().is_none() {
-            return None;
-        }
-        let cursor = self
-            .buffer
-            .iter_at_mark(&self.buffer.get_insert())
-            .offset()
-            .max(0) as usize;
-        let text = self.text();
-        vault::parse_wikilinks(&text)
-            .into_iter()
-            .find(|link| cursor >= link.start && cursor <= link.end)
-            .map(|link| link.target)
-    }
-
-    /// Abre la nota de un `[[wikilink]]`, creándola si todavía no existe. Sin
-    /// vault conectado no hace nada.
-    pub fn follow_vault_link(&self, target: &str) {
-        let follow = self
-            .decoracion_ctx
-            .vault_links
-            .borrow()
-            .as_ref()
-            .map(|enlaces| enlaces.follow.clone());
-        if let Some(follow) = follow {
-            follow(target);
-        }
     }
 
     /// Directorio del documento, contra el que se resuelven las rutas

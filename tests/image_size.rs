@@ -26,8 +26,6 @@ mod markdown_render;
 mod markdown_view;
 #[path = "../src/settings.rs"]
 mod settings;
-#[path = "../src/vault.rs"]
-mod vault;
 
 use gtk4::glib;
 use gtk4::prelude::*;
