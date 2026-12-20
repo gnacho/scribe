@@ -1725,6 +1725,7 @@ impl ScribeWindow {
                         apply_editor_settings(&settings, &doc.editor);
                     }
                 }
+                preview.apply_theme();
                 preview.set_font_size(settings.font_size());
                 refresh_recents("");
             })

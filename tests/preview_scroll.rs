@@ -15,6 +15,8 @@ mod markdown_render;
 mod preview;
 #[path = "../src/settings.rs"]
 mod settings;
+#[path = "../src/tema.rs"]
+mod tema;
 
 use gtk4::prelude::*;
 use preview::PreviewPanel;

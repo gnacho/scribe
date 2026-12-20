@@ -5,6 +5,7 @@
 //! de adornos y al fondo de la vista. Los valores que falten caen en los
 //! del tema base (claro u oscuro según el esquema de color activo).
 
+use gio::prelude::SettingsExt;
 use gtk4::gdk;
 
 /// Colores semánticos de un tema. Todos en `#rrggbb`.
@@ -294,6 +295,20 @@ impl Tema {
             alfa,
         )
     }
+}
+
+/// Tema semántico activo: el integrado elegido en la preferencia `theme`
+/// (`auto` sigue el esquema de color del sistema, cayendo en claro u oscuro).
+/// Lo comparten el editor y el preview para que ambos pinten los mismos
+/// colores (issue #299).
+pub fn tema_activo(dark: bool) -> Tema {
+    let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
+    let id = ajustes.string("theme").to_string();
+    let base = if dark { Tema::oscuro() } else { Tema::claro() };
+    Tema::integrado_por_id(&id).unwrap_or_else(|| {
+        // Tema de usuario: ~/.local/share/scribe/themes/<id>.ini
+        Tema::cargar(&Tema::dir_usuario().join(format!("{id}.ini")), &base).unwrap_or(base)
+    })
 }
 
 #[cfg(test)]

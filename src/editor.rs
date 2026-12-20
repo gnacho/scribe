@@ -408,7 +408,7 @@ fn apply_scheme(buffer: &gtksourceview5::Buffer, dark: bool) {
     // esquema venía de otro sitio y un tema oscuro acababa dibujado sobre
     // fondo blanco.
     if ajustes.string("theme") != "auto" {
-        let tema = tema_activo(dark);
+        let tema = crate::tema::tema_activo(dark);
         if let Some(id) = esquema_del_tema(&tema) {
             if let Some(scheme) = manager.scheme(&id) {
                 buffer.set_style_scheme(Some(&scheme));
@@ -477,28 +477,8 @@ fn esquema_del_tema(tema: &crate::tema::Tema) -> Option<String> {
     Some(id)
 }
 
-/// Tema semántico activo: el integrado elegido en la preferencia `theme`
-/// (`auto` sigue el esquema de color del sistema).
-fn tema_activo(dark: bool) -> crate::tema::Tema {
-    let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
-    let id = ajustes.string("theme").to_string();
-    let base = if dark {
-        crate::tema::Tema::oscuro()
-    } else {
-        crate::tema::Tema::claro()
-    };
-    crate::tema::Tema::integrado_por_id(&id).unwrap_or_else(|| {
-        // Tema de usuario: ~/.local/share/scribe/themes/<id>.ini
-        crate::tema::Tema::cargar(
-            &crate::tema::Tema::dir_usuario().join(format!("{id}.ini")),
-            &base,
-        )
-        .unwrap_or(base)
-    })
-}
-
 fn apply_theme(tags: &gtk4::TextTagTable, view: &MarkdownView, dark: bool) {
-    let tema = tema_activo(dark);
+    let tema = crate::tema::tema_activo(dark);
     let set = |name: &str, fg: Option<&str>| {
         if let Some(tag) = tags.lookup(name) {
             tag.set_foreground(fg);
