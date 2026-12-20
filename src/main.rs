@@ -27,7 +27,6 @@ mod recovery;
 mod settings;
 mod tema;
 mod vault;
-mod vault_report;
 mod window;
 
 use settings::AppSettings;

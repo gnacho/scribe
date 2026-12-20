@@ -84,9 +84,6 @@ pub struct LinkRef {
     pub context: String,
 }
 
-/// Una nota que falta y todos los sitios desde los que se la enlaza (#284).
-pub type Roto<'a> = (String, Vec<(&'a Note, &'a LinkRef)>);
-
 /// A note: one Markdown file in the vault.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Note {
@@ -710,43 +707,13 @@ impl Vault {
         out
     }
 
-    /// Links whose target is not a note, each with the note it was written
-    /// in (#284).
-    ///
-    /// The note comes along because listing a broken link without saying
-    /// where it is leaves the reader to grep for it.
-    pub fn unresolved_links(&self) -> Vec<(&Note, &LinkRef)> {
+    /// Link targets that do not resolve to any note yet.
+    pub fn unresolved_links(&self) -> Vec<&LinkRef> {
         self.notes
             .iter()
-            .flat_map(|n| n.links.iter().map(move |l| (n, l)))
-            .filter(|(_, l)| self.resolve(&l.target).is_none())
+            .flat_map(|n| n.links.iter())
+            .filter(|l| self.resolve(&l.target).is_none())
             .collect()
-    }
-
-    /// The same, grouped by the note that is missing (#284).
-    ///
-    /// Grouping is not cosmetic: one missing note can be linked from a dozen
-    /// places, and creating it once mends all of them. A flat list would
-    /// offer to create it a dozen times.
-    ///
-    /// Targets that differ only in case or in surrounding spaces are the same
-    /// missing note, because that is how `resolve` reads them; the spelling
-    /// kept is the first one found, so the report says what is actually
-    /// written in the vault. Ordered by target so that the list does not
-    /// shuffle between runs.
-    pub fn unresolved_by_target(&self) -> Vec<Roto<'_>> {
-        // La clave de agrupación va aparte de lo que se enseña: se agrupa por
-        // el destino normalizado, pero se escribe el que está en la nota.
-        let mut grupos: Vec<(String, Roto<'_>)> = Vec::new();
-        for (note, link) in self.unresolved_links() {
-            let clave = norm(&link.target);
-            match grupos.iter_mut().find(|(k, _)| *k == clave) {
-                Some((_, (_, apariciones))) => apariciones.push((note, link)),
-                None => grupos.push((clave, (link.target.clone(), vec![(note, link)]))),
-            }
-        }
-        grupos.sort_by(|a, b| a.0.cmp(&b.0));
-        grupos.into_iter().map(|(_, roto)| roto).collect()
     }
 
     /// Plain case-insensitive full text search across the vault.
@@ -1114,53 +1081,9 @@ mod tests {
         let pending: Vec<&str> = vault
             .unresolved_links()
             .iter()
-            .map(|(_, l)| l.target.as_str())
+            .map(|l| l.target.as_str())
             .collect();
         assert_eq!(pending, vec!["fantasma"]);
-
-        // Y con la nota en la que está escrito: un informe que dice que algo
-        // está roto sin decir dónde deja al lector buscándolo a mano (#284).
-        let (note, link) = vault.unresolved_links()[0];
-        assert_eq!(note.rel, "a");
-        assert_eq!(link.line, 1);
-
-        fs::remove_dir_all(&dir).unwrap();
-    }
-
-    // #284: una nota que falta enlazada desde varios sitios es UN problema,
-    // no varios, porque se arregla creándola una vez.
-    #[test]
-    fn los_enlaces_rotos_se_agrupan_por_la_nota_que_falta() {
-        let dir = temp_dir("unresolved-grouped");
-        write(&dir, "a.md", "[[fantasma]]\n");
-        write(&dir, "b.md", "otra cosa\n\n[[Fantasma]] y [[limbo]]\n");
-
-        let vault = Vault::scan(&dir).unwrap();
-        let grupos = vault.unresolved_by_target();
-        let destinos: Vec<&str> = grupos.iter().map(|(t, _)| t.as_str()).collect();
-        assert_eq!(
-            destinos,
-            vec!["fantasma", "limbo"],
-            "ordenados y sin repetir"
-        );
-
-        let (_, apariciones) = &grupos[0];
-        assert_eq!(
-            apariciones.len(),
-            2,
-            "«fantasma» y «Fantasma» son la misma nota que falta, porque así \
-             los lee resolve"
-        );
-        let sitios: Vec<(&str, usize)> = apariciones
-            .iter()
-            .map(|(n, l)| (n.rel.as_str(), l.line))
-            .collect();
-        assert_eq!(
-            sitios,
-            vec![("a", 1), ("b", 3)],
-            "cada aparición dice su nota y su línea, que es lo que hace falta \
-             para ir a corregir la errata"
-        );
 
         fs::remove_dir_all(&dir).unwrap();
     }

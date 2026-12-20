@@ -193,7 +193,7 @@ fn a_broken_link_is_listed_and_links_inside_code_are_not_links() {
     let pending: Vec<&str> = vault
         .unresolved_links()
         .iter()
-        .map(|(_, l)| l.target.as_str())
+        .map(|l| l.target.as_str())
         .collect();
     assert_eq!(pending, vec!["missing-note"]);
 

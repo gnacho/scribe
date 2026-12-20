@@ -15,7 +15,6 @@ use crate::preview::PreviewPanel;
 use crate::recovery;
 use crate::settings::AppSettings;
 use crate::vault;
-use crate::vault_report;
 
 /// Primer icono que cuelga de un widget, por nombre. Superficie de los
 /// tests: AdwActionRow no deja consultar sus prefijos.
@@ -227,10 +226,6 @@ fn construir_menu_principal() -> gio::Menu {
     // vive únicamente en un botón pequeño es una orden que no se encuentra.
     file_section.append(Some(&gettext("Today's Note")), Some("win.vault-today"));
     file_section.append(Some(&gettext("New Note in Inbox")), Some("win.vault-inbox"));
-    file_section.append(
-        Some(&gettext("Links That Lead Nowhere…")),
-        Some("win.vault-unresolved"),
-    );
     menu.append_section(None, &file_section);
 
     let view_section = gio::Menu::new();
@@ -978,13 +973,6 @@ impl ScribeWindow {
             "folder-download-symbolic",
             gettext("New Note in Inbox"),
             "win.vault-inbox",
-        ));
-        // El informe de enlaces rotos (#284) va aquí y no en una sección
-        // propia: se mira de vez en cuando, no mientras se escribe.
-        vault_actions.append(&boton(
-            "link-symbolic",
-            gettext("Links That Lead Nowhere"),
-            "win.vault-unresolved",
         ));
         let vault_sort_toggle = gtk4::ToggleButton::builder()
             .icon_name("view-sort-descending-symbolic")
@@ -2608,8 +2596,6 @@ impl ScribeWindow {
         // que no deja nada hasta que te acuerdes de guardar no es una nota
         // diaria. El orden es una alternancia con estado, para que el botón
         // salga hundido y la entrada del menú marcada.
-        // Informe de enlaces que no llevan a ninguna parte (#284).
-        let action_vault_unresolved = gio::SimpleAction::new("vault-unresolved", None);
         let action_vault_today = gio::SimpleAction::new("vault-today", None);
         let action_vault_inbox = gio::SimpleAction::new("vault-inbox", None);
         let action_vault_sort = gio::SimpleAction::new_stateful(
@@ -2657,7 +2643,6 @@ impl ScribeWindow {
         window.add_action(&action_typewriter);
         window.add_action(&action_vault);
         window.add_action(&action_open_vault);
-        window.add_action(&action_vault_unresolved);
         window.add_action(&action_follow_link);
         window.add_action(&action_vault_today);
         window.add_action(&action_vault_inbox);
@@ -2726,7 +2711,6 @@ impl ScribeWindow {
             {
                 let vault_index = vault_index.clone();
                 let abrir = abrir_nota_nueva.clone();
-                let sin_vault = sin_vault.clone();
                 action_vault_inbox.connect_activate(move |_, _| {
                     // «Note» no se traduce, como «Inbox» y «Journal»: es un
                     // nombre de fichero, y traducirlo haría que el mismo
@@ -2740,56 +2724,6 @@ impl ScribeWindow {
                         Some(hecho) => abrir(hecho),
                         None => sin_vault(),
                     }
-                });
-            }
-            {
-                // El informe de enlaces que no llevan a ninguna parte (#284).
-                // Se saca del índice que ya hay en memoria, sin releer el
-                // disco: lo mantiene al día el guardado de cada nota (#280).
-                let vault_index = vault_index.clone();
-                let follow_wikilink = follow_wikilink.clone();
-                let open_path_at = open_path_at.clone();
-                let sin_vault = sin_vault.clone();
-                let window_debil = window.downgrade();
-                action_vault_unresolved.connect_activate(move |_, _| {
-                    let Some(window) = window_debil.upgrade() else {
-                        return;
-                    };
-                    // El informe se copia a datos propios antes de abrir el
-                    // diálogo: crear una nota desde él reindexa el vault, y
-                    // el diálogo no puede quedarse prestando el índice que se
-                    // va a reemplazar.
-                    let rotos = {
-                        let guard = vault_index.borrow();
-                        let Some(index) = guard.as_ref() else {
-                            drop(guard);
-                            sin_vault();
-                            return;
-                        };
-                        index
-                            .unresolved_by_target()
-                            .into_iter()
-                            .map(|(destino, apariciones)| vault_report::Roto {
-                                destino,
-                                apariciones: apariciones
-                                    .into_iter()
-                                    .map(|(nota, enlace)| vault_report::Aparicion {
-                                        nota: nota.rel.clone(),
-                                        path: nota.path.clone(),
-                                        linea: enlace.line,
-                                        contexto: enlace.context.clone(),
-                                    })
-                                    .collect(),
-                            })
-                            .collect()
-                    };
-                    let abrir_en_linea: vault_report::AbrirEnLinea = {
-                        let open_path_at = open_path_at.clone();
-                        Rc::new(move |path: &std::path::Path, linea: u32| {
-                            open_path_at(&gio::File::for_path(path), linea, 1);
-                        })
-                    };
-                    vault_report::present(&window, rotos, follow_wikilink.clone(), abrir_en_linea);
                 });
             }
         }
@@ -4092,21 +4026,6 @@ impl ScribeWindow {
         filas
     }
 
-    /// Qué nota se está mirando y dónde está el cursor, para comprobar que
-    /// un salto aterriza donde dijo que aterrizaría (#284).
-    #[allow(dead_code)]
-    pub fn active_file_and_cursor(&self) -> Option<(PathBuf, i32)> {
-        self.documents
-            .borrow()
-            .iter()
-            .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
-            .and_then(|d| {
-                d.fichero()
-                    .and_then(|f| f.path())
-                    .map(|p| (p, d.editor.cursor_position().0))
-            })
-    }
-
     /// Qué parte del documento enseña cada lado: la línea de la fuente que
     /// asoma por arriba en el editor y la que asoma por arriba en el panel
     /// (#270). Con el scroll sincronizado las dos tienen que ser la misma.
@@ -4343,10 +4262,6 @@ mod tests {
             // repite el error de dejar una orden solo en un atajo.
             "win.toggle-vault",
             "win.open-vault",
-            // El informe de enlaces rotos (#284) tiene botón en la sección
-            // del vault, pero el botón solo existe con el modo encendido: la
-            // entrada del menú es la que lo hace encontrable.
-            "win.vault-unresolved",
         ] {
             assert!(
                 acciones.iter().any(|a| a == esperada),
