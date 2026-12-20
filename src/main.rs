@@ -20,6 +20,7 @@ mod linediff;
 mod markdown_render;
 mod markdown_view;
 mod preferences;
+mod presentacion;
 mod preview;
 mod recovery;
 mod settings;
@@ -321,6 +322,23 @@ fn ofrecer_recuperacion(win: &Rc<ScribeWindow>) {
     }
     let titulos: Vec<String> = snapshots.iter().map(|s| s.titulo.clone()).collect();
     let cuerpo = titulos.join("\n");
+    // El diálogo espera a que la ventana esté en pantalla (#291). Esto corre
+    // dentro de `build_window`, o sea ANTES del `present()` de quien la ha
+    // construido: presentarlo aquí mismo lo dejaba debajo de la ventana,
+    // modal e invisible, con la aplicación bloqueada y sin decir por qué.
+    let win = win.clone();
+    presentacion::al_estar_en_pantalla(&win.window.clone(), move || {
+        mostrar_oferta(&win, dir, snapshots, cuerpo);
+    });
+}
+
+/// El diálogo de la oferta de recuperación, ya con la ventana en pantalla.
+fn mostrar_oferta(
+    win: &Rc<ScribeWindow>,
+    dir: std::path::PathBuf,
+    snapshots: Vec<recovery::Snapshot>,
+    cuerpo: String,
+) {
     let dialog = adw::MessageDialog::new(
         Some(&win.window),
         Some(&gettext("Recover unsaved documents?")),
