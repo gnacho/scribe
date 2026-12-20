@@ -47,8 +47,6 @@ mod preview;
 mod recovery;
 #[path = "../src/settings.rs"]
 mod settings;
-#[path = "../src/vault.rs"]
-mod vault;
 #[path = "../src/window.rs"]
 mod window;
 

@@ -44,18 +44,10 @@ all: build
 build:
 	$(CARGO) build --release
 
-# Los tests que tocan preferencias miran el esquema GSettings del REPO y no el
-# que haya instalado en la máquina: uno viejo no tiene las claves nuevas, y
-# pedirle una clave que no existe no devuelve error, aborta el proceso (#274).
-SCHEMA_TEST_DIR := $(TARGET_DIR)/test-schemas
-
 check:
 	$(CARGO) fmt --all --check
 	$(CARGO) clippy --all-targets -- -D warnings
-	mkdir -p "$(SCHEMA_TEST_DIR)"
-	cp data/io.github.gnacho.Scribe.gschema.xml "$(SCHEMA_TEST_DIR)/"
-	glib-compile-schemas "$(SCHEMA_TEST_DIR)"
-	GSETTINGS_SCHEMA_DIR="$(abspath $(SCHEMA_TEST_DIR))" $(CARGO) test
+	$(CARGO) test
 
 # El i18n se resuelve relativo al ejecutable (<bin>/../share/locale), así que
 # aquí no se instala ningún .mo; si quieres la traducción al español:
