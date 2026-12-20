@@ -176,13 +176,6 @@
       <default>false</default>
       <summary>Show the vault in the sidebar</summary>
     </key>
-    <!-- Beta notice (#288). The mode is young and reads a whole folder, so
-         it says so once, the first time it is switched on. A key and not a
-         session flag: a notice that comes back every launch is a nag. -->
-    <key name="vault-beta-seen" type="b">
-      <default>false</default>
-      <summary>Whether the vault beta notice has been shown</summary>
-    </key>
     <!-- A URI, like recent-files since #250, and empty when no vault has
          been chosen. The index walks the folder with std::fs, so a vault
          only works where GIO can give a local path for it. -->

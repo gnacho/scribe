@@ -920,36 +920,14 @@ impl ScribeWindow {
         // ajustes, no en una clave por sección.
         let section = {
             let settings = settings.clone();
-            move |text: &str, id: &'static str, child: &gtk4::Widget, marca: Option<&str>| {
+            move |text: &str, id: &'static str, child: &gtk4::Widget| {
                 let title = gtk4::Label::builder()
                     .label(text)
                     .halign(gtk4::Align::Start)
                     .css_classes(vec!["heading".to_string(), "dim-label".to_string()])
                     .build();
-                // Una marca junto al título, para lo que no es tan viejo como
-                // el resto del editor (#288). Va en el widget del título y no
-                // dentro de la sección porque tiene que verse también con la
-                // sección plegada, que es justo cuando uno no la está mirando.
-                let label_widget: gtk4::Widget = match marca {
-                    Some(marca) => {
-                        let caja = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-                        caja.append(&title);
-                        let pildora = gtk4::Label::builder()
-                            .label(marca)
-                            .valign(gtk4::Align::Center)
-                            .css_classes(vec![
-                                "caption".to_string(),
-                                "accent".to_string(),
-                                "heading".to_string(),
-                            ])
-                            .build();
-                        caja.append(&pildora);
-                        caja.upcast()
-                    }
-                    None => title.upcast(),
-                };
                 let expander = gtk4::Expander::builder()
-                    .label_widget(&label_widget)
+                    .label_widget(&title)
                     .child(child)
                     .expanded(!settings.sidebar_collapsed().iter().any(|s| s == id))
                     .margin_start(12)
@@ -1004,9 +982,7 @@ impl ScribeWindow {
         // El informe de enlaces rotos (#284) va aquí y no en una sección
         // propia: se mira de vez en cuando, no mientras se escribe.
         vault_actions.append(&boton(
-            // `link-symbolic` no existe en Adwaita y GTK lo resuelve a un
-            // icono roto; el eslabón de cadena es este.
-            "insert-link-symbolic",
+            "link-symbolic",
             gettext("Links That Lead Nowhere"),
             "win.vault-unresolved",
         ));
@@ -1023,14 +999,7 @@ impl ScribeWindow {
         let vault_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         vault_box.append(&vault_actions);
         vault_box.append(&vault_list);
-        // El vault es lo más joven de la barra lateral y lo que más hace
-        // por su cuenta: la marca lo dice mientras dure (#288).
-        let vault_section = section(
-            &gettext("Vault"),
-            "vault",
-            &vault_box.clone().upcast(),
-            Some(&gettext("Beta")),
-        );
+        let vault_section = section(&gettext("Vault"), "vault", &vault_box.clone().upcast());
         vault_section.set_visible(false);
 
         // Backlinks (#280): qué notas apuntan a la que se está editando. Va
@@ -1044,7 +1013,6 @@ impl ScribeWindow {
             &gettext("Backlinks"),
             "backlinks",
             &backlinks_list.clone().upcast(),
-            None,
         );
         backlinks_section.set_visible(false);
 
@@ -1056,13 +1024,11 @@ impl ScribeWindow {
             &gettext("Recents"),
             "recents",
             &recents_list.clone().upcast(),
-            None,
         ));
         sidebar_content.append(&section(
             &gettext("Contents"),
             "contents",
             &toc_list.clone().upcast(),
-            None,
         ));
 
         let sidebar_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
@@ -3240,44 +3206,6 @@ impl ScribeWindow {
                 action.set_state(&next.to_variant());
             });
         }
-        // Aviso de beta del vault (#288). El modo es lo más joven del editor
-        // y lo único que lee una carpeta entera por su cuenta, así que lo
-        // dice la primera vez que se enciende. Una vez: un aviso que vuelve
-        // cada arranque se aprende a cerrar sin leerlo.
-        //
-        // Se enciende por dos caminos, la orden del menú y elegir carpeta, y
-        // los dos pasan por aquí: si solo avisara uno, quien entrara por el
-        // otro no se enteraría nunca.
-        let avisar_beta: Rc<dyn Fn()> = {
-            let settings = settings.clone();
-            let window = window.downgrade();
-            Rc::new(move || {
-                if settings.vault_beta_seen() {
-                    return;
-                }
-                let Some(window) = window.upgrade() else {
-                    return;
-                };
-                // Se marca antes de enseñarlo y no en la respuesta: cerrar el
-                // diálogo con Escape o con la cruz también cuenta como visto.
-                settings.set_vault_beta_seen(true);
-                let dialog = adw::MessageDialog::new(
-                    Some(&window),
-                    Some(&gettext("The vault is still in beta")),
-                    Some(&gettext(
-                        "Scribe will read the folder you choose and index its notes to \
-                         find links between them. It only reads; nothing is moved or \
-                         rewritten unless you ask for it. This part of the editor is \
-                         newer than the rest and may still change.",
-                    )),
-                );
-                dialog.add_response("ok", &gettext("_Got It"));
-                dialog.set_default_response(Some("ok"));
-                dialog.set_close_response("ok");
-                dialog.present();
-            })
-        };
-
         {
             // Modo vault (#274). Encenderlo abre la barra lateral: el modo se
             // ve ahí, y encenderlo sin que la barra esté abierta no enseñaría
@@ -3287,18 +3215,14 @@ impl ScribeWindow {
             let settings = settings.clone();
             let refresh_vault = refresh_vault.clone();
             let action_sidebar = action_sidebar.clone();
-            let avisar_beta = avisar_beta.clone();
             action_vault.connect_activate(move |action, _| {
                 let next = !settings.vault_mode();
                 settings.set_vault_mode(next);
                 action.set_state(&next.to_variant());
-                if next {
-                    avisar_beta();
-                    if !split_view.shows_sidebar() {
-                        split_view.set_show_sidebar(true);
-                        action_sidebar.set_state(&true.to_variant());
-                        settings.set_show_sidebar(true);
-                    }
+                if next && !split_view.shows_sidebar() {
+                    split_view.set_show_sidebar(true);
+                    action_sidebar.set_state(&true.to_variant());
+                    settings.set_show_sidebar(true);
                 }
                 refresh_vault();
             });
@@ -3314,7 +3238,6 @@ impl ScribeWindow {
             let split_view = split_view.clone();
             let action_sidebar = action_sidebar.clone();
             let toast = toast.clone();
-            let avisar_beta = avisar_beta.clone();
             action_open_vault.connect_activate(move |_, _| {
                 let Some(window) = window.upgrade() else {
                     return;
@@ -3325,7 +3248,6 @@ impl ScribeWindow {
                 let split_view = split_view.clone();
                 let action_sidebar = action_sidebar.clone();
                 let toast = toast.clone();
-                let avisar_beta = avisar_beta.clone();
                 let actual = {
                     let uri = settings.vault_uri();
                     (!uri.is_empty()).then(|| gio::File::for_uri(&uri))
@@ -3340,14 +3262,8 @@ impl ScribeWindow {
                             return;
                         }
                         settings.set_vault_uri(&folder.uri());
-                        let encendiendo = !settings.vault_mode();
                         settings.set_vault_mode(true);
                         action_vault.set_state(&true.to_variant());
-                        // Solo al encender: cambiar de carpeta con el modo ya
-                        // en marcha no estrena nada.
-                        if encendiendo {
-                            avisar_beta();
-                        }
                         if !split_view.shows_sidebar() {
                             split_view.set_show_sidebar(true);
                             action_sidebar.set_state(&true.to_variant());
