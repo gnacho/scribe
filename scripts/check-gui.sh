@@ -160,10 +160,23 @@ while read -r nombre exe; do
     esac
     echo "== $nombre"
     for t in $tests; do
+        # --nocapture porque un test que se salta lo dice por su salida, y
+        # libtest se la traga cuando pasa. Va todo al fichero temporal, así
+        # que no ensucia la tanda.
         if timeout "$limite" "$exe" --ignored --exact "$t" --test-threads=1 \
-            > "$TMP/salida" 2>&1; then
-            pasados=$((pasados + 1))
-            echo "   ok   $t"
+            --nocapture > "$TMP/salida" 2>&1; then
+            # Un test puede pasar porque no había nada que comprobar en esta
+            # máquina (un GTK sin el arreglo que el test vigila, por ejemplo).
+            # Eso no es un aprobado: se cuenta aparte y se dice el motivo, que
+            # si no la tanda sale verde callándose lo que no miró.
+            motivo=$(grep -am1 "^SALTADO:" "$TMP/salida" | sed 's/^SALTADO: //')
+            if [ -n "$motivo" ]; then
+                saltados=$((saltados + 1))
+                echo "   salta $t: $motivo"
+            else
+                pasados=$((pasados + 1))
+                echo "   ok   $t"
+            fi
         else
             codigo=$?
             fallados=$((fallados + 1))

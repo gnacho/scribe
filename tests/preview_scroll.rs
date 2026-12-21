@@ -30,6 +30,18 @@ fn pump(ctx: &gtk4::glib::MainContext, ms: u64) {
     }
 }
 
+/// ¿Compensa este GTK el margen superior al reanclar la vista?
+///
+/// Quien mantiene la vista sobre su texto cuando el buffer cambia por debajo
+/// es `GtkTextView`, con una marca en el primer párrafo visible, y hasta
+/// GTK 4.20 ese reanclaje no sumaba el margen superior del widget: la vista
+/// se iba exactamente esos píxeles (issue #310). Con GTK viejo este test
+/// mediría el fallo del toolkit, no el nuestro, así que se salta diciéndolo.
+/// El runner cuenta los saltos y los enseña (#301).
+fn gtk_reancla_con_margen() -> bool {
+    (gtk4::major_version(), gtk4::minor_version()) >= (4, 20)
+}
+
 /// Line (0-based) shown at the top of the panel, and its text.
 fn top_line(panel: &PreviewPanel) -> (i32, String) {
     let view = &panel.view;
@@ -60,6 +72,15 @@ fn document(tail: &str) -> String {
 #[ignore = "requiere display: lo ejecuta make check-gui"]
 fn a_refresh_keeps_the_panel_on_its_text() {
     gtk4::init().expect("GTK needs a display; run under xvfb-run");
+    if !gtk_reancla_con_margen() {
+        println!(
+            "SALTADO: GTK {}.{} no suma el margen superior al reanclar la \
+             vista; el panel se va 24 px, que es un renglón (#310)",
+            gtk4::major_version(),
+            gtk4::minor_version()
+        );
+        return;
+    }
     libadwaita::init().expect("libadwaita init");
     let ctx = gtk4::glib::MainContext::default();
 
