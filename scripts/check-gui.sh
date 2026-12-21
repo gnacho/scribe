@@ -59,6 +59,14 @@ export GSETTINGS_SCHEMA_DIR="$ESQUEMAS"
 # test paga el tiempo de espera de algo que no va a aparecer.
 export GTK_A11Y=none NO_AT_BRIDGE=1 GIO_USE_PORTALS=0 GDK_BACKEND=x11
 
+# Aquí sí se quiere el gvfs de verdad: tests/gvfs.rs monta `localtest://` y el
+# de la imagen remota lee por URI. `cargo test` lleva lo contrario, porque allí
+# el cliente de gvfs entraba desde varios hilos a la vez y se llevaba el
+# proceso por delante (.cargo/config.toml, #290); aquí cada test tiene su
+# proceso, así que no hay con quién competir. Se pone explícito para que no
+# dependa de si este guion se lanza desde cargo o a pelo.
+export GIO_USE_VFS=gvfs
+
 # ---- fuentes deterministas -------------------------------------------------
 # El editor pide familias genéricas (sans, serif, mono) y quien las resuelve es
 # fontconfig, así que la fuente real cambia de una máquina a otra: aquí

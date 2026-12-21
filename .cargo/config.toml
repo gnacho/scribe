@@ -1,0 +1,28 @@
+# Los tests no hablan con un demonio gvfs (#290).
+#
+# `make check` moría de vez en cuando con SIGSEGV, en el binario que tocara.
+# La traza del volcado de uno de ellos (reading_mode, 21-Dic-2026) dice dónde:
+#
+#   identidad() -> g_file_get_path() -> libgvfsdbus
+#     -> g_mount_spec_to_dbus_with_path -> g_variant_new_string
+#     -> g_utf8_validate -> SEGV
+#
+# y del mismo proceso, justo antes, `g_variant_new_string(): requires valid
+# UTF-8` y `g_variant_new_bytestring: assertion 'string != NULL' failed`: la
+# especificación del montaje se estaba construyendo sobre memoria que ya no
+# valía. Pedir la ruta local de un URI remoto entra en el cliente de gvfs, que
+# levanta tres hilos propios (medido: 1 -> 4) y habla por D-Bus. libtest le da
+# un hilo a cada test, así que varios entran ahí a la vez.
+#
+# Ninguno de esos tests quería un demonio: todos usan servidores inventados
+# (`sftp://host/...`, `smb://servidor/share/...`) y lo que comprueban es que no
+# hay ruta local. Con el VFS local el fichero es un GDummyFile en vez de un
+# GDaemonFile, `path()` sigue devolviendo None y no se levanta ningún hilo, así
+# que la pila que revienta deja de alcanzarse.
+#
+# No afecta a la app instalada: no pasa por cargo. Sí a `cargo run`, que se
+# quedaría sin ubicaciones remotas; para probarlas a mano, `GIO_USE_VFS=gvfs
+# cargo run`. Los tests con display llevan lo contrario en
+# scripts/check-gui.sh, porque tests/gvfs.rs sí quiere un gvfs de verdad.
+[env]
+GIO_USE_VFS = "local"
