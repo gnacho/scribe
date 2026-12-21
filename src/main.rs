@@ -132,55 +132,7 @@ fn main() -> glib::ExitCode {
         });
         app.add_action(&new_window);
 
-        for (action, accels) in [
-            ("win.new-document", &["<Ctrl>n"][..]),
-            ("win.open", &["<Ctrl>o"]),
-            ("win.save", &["<Ctrl>s"]),
-            ("win.save-as", &["<Ctrl><Shift>s"]),
-            ("win.reload", &["F5"]),
-            ("win.find", &["<Ctrl>f"]),
-            ("win.toggle-replace", &["<Ctrl>h"]),
-            ("win.find-next", &["<Ctrl>g"]),
-            ("win.find-prev", &["<Ctrl><Shift>g"]),
-            ("win.close-tab", &["<Ctrl>w"]),
-            ("win.tab-next", &["<Ctrl>Tab", "<Ctrl>Page_Down"]),
-            ("win.tab-prev", &["<Ctrl><Shift>Tab", "<Ctrl>Page_Up"]),
-            ("app.new-window", &["<Ctrl><Shift>n"]),
-            ("app.quit", &["<Ctrl>q"]),
-            ("win.bold", &["<Ctrl>b"]),
-            ("win.italic", &["<Ctrl>i"]),
-            ("win.code", &["<Ctrl>k"]),
-            ("win.format-tables", &["<Ctrl><Alt>t"]),
-            ("win.close-fences", &["<Ctrl><Alt>f"]),
-            ("win.export-pdf", &["<Ctrl>p"]),
-            ("win.toggle-sidebar", &["F9"]),
-            ("win.toggle-preview", &["<Ctrl><Shift>p"]),
-            // Modo lectura (#269): Ctrl+Shift+R por «reading», libre, y al
-            // lado de la vista dividida de la que es continuación. Escape es
-            // la salida y se gestiona en la ventana, no aquí: solo vale
-            // cuando el modo está puesto.
-            ("win.reading-mode", &["<Ctrl><Shift>r"]),
-            // La salida del modo lectura. El acelerador es global, pero la
-            // acción solo está habilitada mientras se lee, y una acción
-            // deshabilitada no consume la tecla: fuera del modo, Escape sigue
-            // siendo de los popovers y de la barra de búsqueda.
-            ("win.exit-reading", &["Escape"]),
-            // La salida del modo lectura. El acelerador es global, pero la
-            // acción solo está habilitada mientras se lee, y una acción
-            // deshabilitada no consume la tecla: fuera del modo, Escape
-            // sigue siendo de los popovers y de la barra de búsqueda.
-            ("win.exit-reading", &["Escape"]),
-            ("win.focus-mode", &["<Ctrl><Shift>f"]),
-            ("win.typewriter-mode", &["<Ctrl><Shift>t"]),
-            (
-                "win.zoom-in",
-                &["<Ctrl>plus", "<Ctrl>equal", "<Ctrl>KP_Add"],
-            ),
-            ("win.zoom-out", &["<Ctrl>minus", "<Ctrl>KP_Subtract"]),
-            ("win.zoom-reset", &["<Ctrl>0"]),
-            ("win.preferences", &["<Ctrl>comma"]),
-            ("win.show-help-overlay", &["<Ctrl>question"]),
-        ] {
+        for (action, accels) in window::ACELERADORES {
             app.set_accels_for_action(action, accels);
         }
     });

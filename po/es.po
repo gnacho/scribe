@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 21:29+0100\n"
+"POT-Creation-Date: 2026-12-21 08:50+0100\n"
 "PO-Revision-Date: 2026-09-19 19:58+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -17,255 +17,243 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/main.rs:329
+#: src/main.rs:281
 msgid "Recover unsaved documents?"
 msgstr "¿Recuperar los documentos sin guardar?"
 
-#: src/main.rs:332
+#: src/main.rs:284
 msgid "_Recover All"
 msgstr "_Recuperar todo"
 
-#: src/main.rs:333
+#: src/main.rs:285
 msgid "_Discard All"
 msgstr "_Descartar todo"
 
-#: src/main.rs:334
+#: src/main.rs:286
 msgid "Decide Later"
 msgstr "Decidir más tarde"
 
-#: src/window.rs:142 src/window.rs:642 src/window.rs:2747
+#: src/window.rs:197 src/window.rs:688 src/window.rs:2793
 msgid "_Save"
 msgstr "_Guardar"
 
-#: src/window.rs:143
+#: src/window.rs:198
 msgid "Save _As…"
 msgstr "Guardar _como…"
 
-#: src/window.rs:144
+#: src/window.rs:199
 msgid "Export to _PDF…"
 msgstr "Exportar a _PDF…"
 
-#: src/window.rs:145
+#: src/window.rs:200
 msgid "Print Pre_view…"
 msgstr "Vista pre_via de impresión…"
 
-#: src/window.rs:149 src/shortcuts.ui:160
+#: src/window.rs:209 src/shortcuts.ui:160
 msgid "Sidebar"
 msgstr "Barra lateral"
 
-#: src/window.rs:156 src/shortcuts.ui:172
-msgid "Split View"
-msgstr "Vista dividida"
-
-#: src/window.rs:159 src/shortcuts.ui:166
+#: src/window.rs:212 src/shortcuts.ui:166
 msgid "Reading Mode"
 msgstr "Modo lectura"
 
-#: src/window.rs:162
-msgid "Sync Scrolling"
-msgstr "Desplazamiento sincronizado"
-
-#: src/window.rs:163 src/shortcuts.ui:178
+#: src/window.rs:213 src/shortcuts.ui:184
 msgid "Focus Mode"
 msgstr "Modo foco"
 
-#: src/window.rs:165 src/shortcuts.ui:184
-msgid "Typewriter Mode"
-msgstr "Máquina de escribir"
-
-#: src/window.rs:171
+#: src/window.rs:217
 msgid "_Preferences"
 msgstr "_Preferencias"
 
-#: src/window.rs:173
+#: src/window.rs:219
 msgid "_Keyboard Shortcuts"
 msgstr "_Atajos de teclado"
 
-#: src/window.rs:176
+#: src/window.rs:222
 msgid "_About Scribe"
 msgstr "_Acerca de Scribe"
 
-#: src/window.rs:366 src/window.rs:1229
+#: src/window.rs:412 src/window.rs:1275
 msgid "File deleted on disk; save to recreate it"
 msgstr "El fichero se borró en disco; guárdalo para recrearlo"
 
-#: src/window.rs:368 src/window.rs:1221
+#: src/window.rs:414 src/window.rs:1267
 #, rust-format
 msgid "Could not reload: {e}"
 msgstr "No se pudo recargar: {e}"
 
-#: src/window.rs:452 src/window.rs:500 src/window.rs:1000 src/window.rs:1535
-#: src/window.rs:1816
+#: src/window.rs:498 src/window.rs:546 src/window.rs:1046 src/window.rs:1581
+#: src/window.rs:1862
 msgid "Untitled"
 msgstr "Sin título"
 
-#: src/window.rs:541
+#: src/window.rs:587
 msgid "Draft"
 msgstr "Borrador"
 
-#: src/window.rs:545
+#: src/window.rs:591
 msgid "Unsaved draft"
 msgstr "Borrador sin guardar"
 
-#: src/window.rs:635 src/window.rs:2740
+#: src/window.rs:681 src/window.rs:2786
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "¿Guardar los cambios en «{name}»?"
 
-#: src/window.rs:637 src/window.rs:2742
+#: src/window.rs:683 src/window.rs:2788
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Si cierras sin guardar, perderás lo que hayas escrito."
 
-#: src/window.rs:640 src/window.rs:1290 src/window.rs:2745
+#: src/window.rs:686 src/window.rs:1336 src/window.rs:2791
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: src/window.rs:641 src/window.rs:2746
+#: src/window.rs:687 src/window.rs:2792
 msgid "_Discard"
 msgstr "_Descartar"
 
-#: src/window.rs:682 src/window.rs:718 src/window.rs:2784 src/window.rs:2812
+#: src/window.rs:728 src/window.rs:764 src/window.rs:2830 src/window.rs:2858
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "No se pudo guardar: {e}"
 
-#: src/window.rs:771
+#: src/window.rs:817
 msgid "Documents"
 msgstr "Documentos"
 
-#: src/window.rs:781
+#: src/window.rs:827
 msgid "Filter recents…"
 msgstr "Filtrar recientes…"
 
-#: src/window.rs:810
+#: src/window.rs:856
 msgid "Recents"
 msgstr "Recientes"
 
-#: src/window.rs:812
+#: src/window.rs:858
 msgid "Contents"
 msgstr "Contenido"
 
-#: src/window.rs:870
+#: src/window.rs:916
 msgid "Search"
 msgstr "Buscar"
 
-#: src/window.rs:877
+#: src/window.rs:923
 msgid "Match Case"
 msgstr "Distinguir mayúsculas y minúsculas"
 
-#: src/window.rs:881
+#: src/window.rs:927
 msgid "Regular Expression"
 msgstr "Expresión regular"
 
-#: src/window.rs:888 src/shortcuts.ui:114
+#: src/window.rs:934 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr "Buscar anterior"
 
-#: src/window.rs:893 src/shortcuts.ui:108
+#: src/window.rs:939 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr "Buscar siguiente"
 
-#: src/window.rs:900
+#: src/window.rs:946
 msgid "Search & Replace"
 msgstr "Buscar y reemplazar"
 
-#: src/window.rs:914 src/shortcuts.ui:102
+#: src/window.rs:960 src/shortcuts.ui:102
 msgid "Replace"
 msgstr "Reemplazar"
 
-#: src/window.rs:918
+#: src/window.rs:964
 msgid "_Replace"
 msgstr "_Reemplazar"
 
-#: src/window.rs:922
+#: src/window.rs:968
 msgid "Replace _All"
 msgstr "Reemplazar _todo"
 
-#: src/window.rs:977 src/window.rs:1369
+#: src/window.rs:1023 src/window.rs:1415
 msgid "No recent documents"
 msgstr "Sin documentos recientes"
 
-#: src/window.rs:992
+#: src/window.rs:1038
 msgid "_Open"
 msgstr "_Abrir"
 
-#: src/window.rs:994
+#: src/window.rs:1040
 msgid "Open a document (Ctrl+O)"
 msgstr "Abrir un documento (Ctrl+O)"
 
-#: src/window.rs:1008
+#: src/window.rs:1054
 msgid "New Tab (Ctrl+N)"
 msgstr "Nueva pestaña (Ctrl+N)"
 
-#: src/window.rs:1016
+#: src/window.rs:1062
 msgid "Main menu"
 msgstr "Menú principal"
 
-#: src/window.rs:1024
+#: src/window.rs:1070
 msgid "Find in the document (Ctrl+F)"
 msgstr "Buscar en el documento (Ctrl+F)"
 
-#: src/window.rs:1038
+#: src/window.rs:1084
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr "Modo máquina de escribir (Ctrl+Mayús+T)"
 
-#: src/window.rs:1143
+#: src/window.rs:1189
 #, rust-format
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
 
-#: src/window.rs:1261
+#: src/window.rs:1307
 msgid "This document is not linked to a file"
 msgstr "Este documento no está asociado a un fichero"
 
-#: src/window.rs:1285
+#: src/window.rs:1331
 #, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr "¿Recargar «{name}» y descartar los cambios?"
 
-#: src/window.rs:1287
+#: src/window.rs:1333
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr "El fichero cambió en disco. Recargar descarta tus cambios sin guardar."
 
-#: src/window.rs:1291
+#: src/window.rs:1337
 msgid "_Reload"
 msgstr "_Recargar"
 
-#: src/window.rs:1350
+#: src/window.rs:1396
 msgid "Not found"
 msgstr "No encontrado"
 
-#: src/window.rs:1371
+#: src/window.rs:1417
 msgid "No results"
 msgstr "Ningún resultado"
 
-#: src/window.rs:1736
+#: src/window.rs:1782
 #, rust-format
 msgid "Could not open: {e}"
 msgstr "No se pudo abrir: {e}"
 
-#: src/window.rs:2028
+#: src/window.rs:2074
 msgid "Code fences closed"
 msgstr "Vallas de código cerradas"
 
-#: src/window.rs:2030
+#: src/window.rs:2076
 msgid "No unclosed fences"
 msgstr "No hay vallas abiertas"
 
-#: src/window.rs:2202
+#: src/window.rs:2248
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr "El fichero abierto es de solo lectura. Elige dónde guardar una copia."
 
-#: src/window.rs:2250
+#: src/window.rs:2296
 msgid "That file is already open in another tab"
 msgstr "Ese fichero ya está abierto en otra pestaña"
 
-#: src/window.rs:2453
+#: src/window.rs:2499
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr "{n} coincidencias reemplazadas"
 
-#: src/window.rs:2910
+#: src/window.rs:2956
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "No se pudo autoguardar: {e}"
@@ -818,11 +806,23 @@ msgstr "Cerrar vallas abiertas"
 msgid "View"
 msgstr "Vista"
 
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "Vista dividida"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "Desplazamiento sincronizado"
+
 #: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "Máquina de escribir"
+
+#: src/shortcuts.ui:196
 msgid "Zoom In or Out"
 msgstr "Ampliar o reducir"
 
-#: src/shortcuts.ui:196
+#: src/shortcuts.ui:202
 msgid "Preferences"
 msgstr "Preferencias"
 

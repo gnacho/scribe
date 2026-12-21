@@ -175,6 +175,12 @@
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes">Sync Scrolling</property>
+                <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;y</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
                 <property name="title" translatable="yes">Focus Mode</property>
                 <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;f</property>
               </object>
