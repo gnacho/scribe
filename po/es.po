@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 08:50+0100\n"
+"POT-Creation-Date: 2026-12-21 21:30+0100\n"
 "PO-Revision-Date: 2026-09-19 19:58+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -33,7 +33,7 @@ msgstr "_Descartar todo"
 msgid "Decide Later"
 msgstr "Decidir más tarde"
 
-#: src/window.rs:197 src/window.rs:688 src/window.rs:2793
+#: src/window.rs:197 src/window.rs:714 src/window.rs:2840
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -73,187 +73,193 @@ msgstr "_Atajos de teclado"
 msgid "_About Scribe"
 msgstr "_Acerca de Scribe"
 
-#: src/window.rs:412 src/window.rs:1275
+#: src/window.rs:438 src/window.rs:1319
 msgid "File deleted on disk; save to recreate it"
 msgstr "El fichero se borró en disco; guárdalo para recrearlo"
 
-#: src/window.rs:414 src/window.rs:1267
+#: src/window.rs:440 src/window.rs:1311
 #, rust-format
 msgid "Could not reload: {e}"
 msgstr "No se pudo recargar: {e}"
 
-#: src/window.rs:498 src/window.rs:546 src/window.rs:1046 src/window.rs:1581
-#: src/window.rs:1862
+#: src/window.rs:524 src/window.rs:572 src/window.rs:1090 src/window.rs:1625
+#: src/window.rs:1906
 msgid "Untitled"
 msgstr "Sin título"
 
-#: src/window.rs:587
+#: src/window.rs:613
 msgid "Draft"
 msgstr "Borrador"
 
-#: src/window.rs:591
+#: src/window.rs:617
 msgid "Unsaved draft"
 msgstr "Borrador sin guardar"
 
-#: src/window.rs:681 src/window.rs:2786
+#: src/window.rs:707 src/window.rs:2833
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "¿Guardar los cambios en «{name}»?"
 
-#: src/window.rs:683 src/window.rs:2788
+#: src/window.rs:709 src/window.rs:2835
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Si cierras sin guardar, perderás lo que hayas escrito."
 
-#: src/window.rs:686 src/window.rs:1336 src/window.rs:2791
+#: src/window.rs:712 src/window.rs:1380 src/window.rs:2838
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: src/window.rs:687 src/window.rs:2792
+#: src/window.rs:713 src/window.rs:2839
 msgid "_Discard"
 msgstr "_Descartar"
 
-#: src/window.rs:728 src/window.rs:764 src/window.rs:2830 src/window.rs:2858
+#: src/window.rs:750 src/window.rs:793 src/window.rs:2878 src/window.rs:2918
+msgid "The document changed while saving: save again to write the latest text"
+msgstr ""
+"El documento cambió mientras se guardaba: vuelve a guardar para escribir el "
+"texto más reciente"
+
+#: src/window.rs:764 src/window.rs:808 src/window.rs:2891 src/window.rs:2928
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "No se pudo guardar: {e}"
 
-#: src/window.rs:817
+#: src/window.rs:861
 msgid "Documents"
 msgstr "Documentos"
 
-#: src/window.rs:827
+#: src/window.rs:871
 msgid "Filter recents…"
 msgstr "Filtrar recientes…"
 
-#: src/window.rs:856
+#: src/window.rs:900
 msgid "Recents"
 msgstr "Recientes"
 
-#: src/window.rs:858
+#: src/window.rs:902
 msgid "Contents"
 msgstr "Contenido"
 
-#: src/window.rs:916
+#: src/window.rs:960
 msgid "Search"
 msgstr "Buscar"
 
-#: src/window.rs:923
+#: src/window.rs:967
 msgid "Match Case"
 msgstr "Distinguir mayúsculas y minúsculas"
 
-#: src/window.rs:927
+#: src/window.rs:971
 msgid "Regular Expression"
 msgstr "Expresión regular"
 
-#: src/window.rs:934 src/shortcuts.ui:114
+#: src/window.rs:978 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr "Buscar anterior"
 
-#: src/window.rs:939 src/shortcuts.ui:108
+#: src/window.rs:983 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr "Buscar siguiente"
 
-#: src/window.rs:946
+#: src/window.rs:990
 msgid "Search & Replace"
 msgstr "Buscar y reemplazar"
 
-#: src/window.rs:960 src/shortcuts.ui:102
+#: src/window.rs:1004 src/shortcuts.ui:102
 msgid "Replace"
 msgstr "Reemplazar"
 
-#: src/window.rs:964
+#: src/window.rs:1008
 msgid "_Replace"
 msgstr "_Reemplazar"
 
-#: src/window.rs:968
+#: src/window.rs:1012
 msgid "Replace _All"
 msgstr "Reemplazar _todo"
 
-#: src/window.rs:1023 src/window.rs:1415
+#: src/window.rs:1067 src/window.rs:1459
 msgid "No recent documents"
 msgstr "Sin documentos recientes"
 
-#: src/window.rs:1038
+#: src/window.rs:1082
 msgid "_Open"
 msgstr "_Abrir"
 
-#: src/window.rs:1040
+#: src/window.rs:1084
 msgid "Open a document (Ctrl+O)"
 msgstr "Abrir un documento (Ctrl+O)"
 
-#: src/window.rs:1054
+#: src/window.rs:1098
 msgid "New Tab (Ctrl+N)"
 msgstr "Nueva pestaña (Ctrl+N)"
 
-#: src/window.rs:1062
+#: src/window.rs:1106
 msgid "Main menu"
 msgstr "Menú principal"
 
-#: src/window.rs:1070
+#: src/window.rs:1114
 msgid "Find in the document (Ctrl+F)"
 msgstr "Buscar en el documento (Ctrl+F)"
 
-#: src/window.rs:1084
+#: src/window.rs:1128
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr "Modo máquina de escribir (Ctrl+Mayús+T)"
 
-#: src/window.rs:1189
+#: src/window.rs:1233
 #, rust-format
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
 
-#: src/window.rs:1307
+#: src/window.rs:1351
 msgid "This document is not linked to a file"
 msgstr "Este documento no está asociado a un fichero"
 
-#: src/window.rs:1331
+#: src/window.rs:1375
 #, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr "¿Recargar «{name}» y descartar los cambios?"
 
-#: src/window.rs:1333
+#: src/window.rs:1377
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr "El fichero cambió en disco. Recargar descarta tus cambios sin guardar."
 
-#: src/window.rs:1337
+#: src/window.rs:1381
 msgid "_Reload"
 msgstr "_Recargar"
 
-#: src/window.rs:1396
+#: src/window.rs:1440
 msgid "Not found"
 msgstr "No encontrado"
 
-#: src/window.rs:1417
+#: src/window.rs:1461
 msgid "No results"
 msgstr "Ningún resultado"
 
-#: src/window.rs:1782
+#: src/window.rs:1826
 #, rust-format
 msgid "Could not open: {e}"
 msgstr "No se pudo abrir: {e}"
 
-#: src/window.rs:2074
+#: src/window.rs:2118
 msgid "Code fences closed"
 msgstr "Vallas de código cerradas"
 
-#: src/window.rs:2076
+#: src/window.rs:2120
 msgid "No unclosed fences"
 msgstr "No hay vallas abiertas"
 
-#: src/window.rs:2248
+#: src/window.rs:2292
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr "El fichero abierto es de solo lectura. Elige dónde guardar una copia."
 
-#: src/window.rs:2296
+#: src/window.rs:2344
 msgid "That file is already open in another tab"
 msgstr "Ese fichero ya está abierto en otra pestaña"
 
-#: src/window.rs:2499
+#: src/window.rs:2546
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr "{n} coincidencias reemplazadas"
 
-#: src/window.rs:2956
+#: src/window.rs:3029
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "No se pudo autoguardar: {e}"

@@ -740,7 +740,17 @@ fn ask_save_step(
                         crate::guardado::escribir_texto_async(&p, &texto, None, move |escrito| {
                             match escrito {
                                 Ok(()) => {
-                                    doc.reconciliar_tras_escribir(&enviado);
+                                    // Escribió, pero si el buffer se movió
+                                    // mientras tanto, en disco está el texto
+                                    // de antes: seguir cerrando dejaría lo
+                                    // último tecleado solo en la copia de
+                                    // recuperación (#308). Se aborta igual
+                                    // que con un error, con su propio aviso.
+                                    if !doc.reconciliar_tras_escribir(&enviado) {
+                                        toast_err(&gettext("The document changed while saving: save again to write the latest text"));
+                                        on_abort_err();
+                                        return;
+                                    }
                                     ask_save_step(
                                         win,
                                         pending,
@@ -776,7 +786,14 @@ fn ask_save_step(
                                 Outcome::Ok(p) => {
                                     doc.editor.set_base_dir(base_dir_de(&p));
                                     *doc.current_file.borrow_mut() = Some(p);
-                                    doc.reconciliar_tras_escribir(&enviado);
+                                    // Igual que arriba: si el buffer se movió
+                                    // durante la escritura, el cierre se
+                                    // aborta en vez de seguir (#308).
+                                    if !doc.reconciliar_tras_escribir(&enviado) {
+                                        toast2(&gettext("The document changed while saving: save again to write the latest text"));
+                                        on_abort2();
+                                        return;
+                                    }
                                     ask_save_step(
                                         win2,
                                         pending2,
@@ -2849,7 +2866,21 @@ impl ScribeWindow {
                                         None,
                                         move |escrito| match escrito {
                                             Ok(()) => {
-                                                doc.reconciliar_tras_escribir(&enviado);
+                                                // Si el buffer se movió
+                                                // mientras se escribía, en
+                                                // disco quedó el texto de
+                                                // antes: cerrar la pestaña
+                                                // dejaría lo último tecleado
+                                                // solo en la copia de
+                                                // recuperación (#308).
+                                                if !doc.reconciliar_tras_escribir(&enviado) {
+                                                    toast(&gettext(
+                                                        "The document changed while saving: save again to write the latest text",
+                                                    ));
+                                                    doc.closing.set(false);
+                                                    finish_close(&page, false);
+                                                    return;
+                                                }
                                                 finish_close(&page, true);
                                             }
                                             // Un guardado fallido aborta el
@@ -2878,7 +2909,18 @@ impl ScribeWindow {
                                             Outcome::Ok(p) => {
                                                 doc.editor.set_base_dir(base_dir_de(&p));
                                                 *doc.current_file.borrow_mut() = Some(p);
-                                                doc.reconciliar_tras_escribir(&enviado);
+                                                // Igual que arriba: el cierre
+                                                // se aborta si el buffer se
+                                                // movió durante la escritura
+                                                // (#308).
+                                                if !doc.reconciliar_tras_escribir(&enviado) {
+                                                    toast(&gettext(
+                                                        "The document changed while saving: save again to write the latest text",
+                                                    ));
+                                                    doc.closing.set(false);
+                                                    finish_close(&page, false);
+                                                    return;
+                                                }
                                                 finish_close(&page, true);
                                             }
                                             Outcome::Error(e) => {
