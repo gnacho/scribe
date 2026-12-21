@@ -206,6 +206,32 @@ impl Document {
 
     /// Borra el snapshot de recuperación de este documento (al guardar o al
     /// descartar). Idempotente: si no existía, no hace nada.
+    /// Reconcilia el estado del documento con lo que acaba de quedar en
+    /// disco. `escrito` es el texto que se mandó a escribir, tomado del
+    /// buffer antes de empezar.
+    ///
+    /// Escribir es asíncrono y pasa por tres fases (abrir, escribir, cerrar);
+    /// entre ellas el bucle de GLib sigue corriendo, así que quien escribe
+    /// puede seguir tecleando, y sobre una carpeta en red esa ventana dura lo
+    /// que tarde la escritura. Si el buffer se movió, en disco está el texto
+    /// de antes: dar el documento por guardado ahí es mentir, y de esa
+    /// mentira cuelgan el «•» de la pestaña, la pregunta al cerrar y el
+    /// borrado de la copia de recuperación, es decir, las tres cosas que
+    /// separan conservar el texto de perderlo (#247).
+    ///
+    /// Devuelve si el documento quedó al día. Cuando no, se queda marcado con
+    /// cambios y conserva su copia de recuperación: el «•» vuelve a aparecer
+    /// y el siguiente guardado (manual o automático) escribe lo que falta.
+    fn reconciliar_tras_escribir(&self, escrito: &str) -> bool {
+        if self.editor.text() != escrito {
+            self.is_modified.set(true);
+            return false;
+        }
+        self.is_modified.set(false);
+        self.borrar_snapshot();
+        true
+    }
+
     fn borrar_snapshot(&self) {
         let dir = recovery::dir_recuperacion();
         if let Err(e) = recovery::borrar_snapshot(&dir, &self.nombre_snapshot()) {
@@ -661,14 +687,14 @@ fn ask_save_step(
                         let doc = doc.clone();
                         let on_abort_err = on_abort.clone();
                         let toast_err = toast.clone();
-                        crate::guardado::escribir_texto_async(
-                            &p,
-                            &doc.editor.text(),
-                            None,
-                            move |escrito| match escrito {
+                        let texto = doc.editor.text();
+                        // Lo que se manda a disco, para poder reconciliar al
+                        // terminar (#247).
+                        let enviado = texto.clone();
+                        crate::guardado::escribir_texto_async(&p, &texto, None, move |escrito| {
+                            match escrito {
                                 Ok(()) => {
-                                    doc.is_modified.set(false);
-                                    doc.borrar_snapshot();
+                                    doc.reconciliar_tras_escribir(&enviado);
                                     ask_save_step(
                                         win,
                                         pending,
@@ -682,8 +708,8 @@ fn ask_save_step(
                                     toast_err(&gettext("Could not save: {e}").replace("{e}", &e));
                                     on_abort_err();
                                 }
-                            },
-                        );
+                            }
+                        });
                     }
                     // Documento sin fichero: se abre «Guardar como»; si el
                     // usuario cancela ahí, se aborta todo el cierre.
@@ -697,13 +723,14 @@ fn ask_save_step(
                         let toast2 = toast.clone();
                         let on_done2 = on_done.clone();
                         let on_abort2 = on_abort.clone();
-                        file_manager.save(&win, None, &doc.editor.text(), move |outcome| {
+                        let texto = doc.editor.text();
+                        let enviado = texto.clone();
+                        file_manager.save(&win, None, &texto, move |outcome| {
                             match outcome {
                                 Outcome::Ok(p) => {
                                     doc.editor.set_base_dir(base_dir_de(&p));
                                     *doc.current_file.borrow_mut() = Some(p);
-                                    doc.is_modified.set(false);
-                                    doc.borrar_snapshot();
+                                    doc.reconciliar_tras_escribir(&enviado);
                                     ask_save_step(
                                         win2,
                                         pending2,
@@ -2212,6 +2239,10 @@ impl ScribeWindow {
                 // mover lo capturado por este closure Fn).
                 let documents = documents.clone();
                 let tab_view = tab_view.clone();
+                // El texto que se manda a disco, para reconciliar al terminar
+                // (#247): el diálogo y la escritura dejan correr el bucle, y
+                // lo que se teclee en medio no va en esta escritura.
+                let enviado = content.clone();
                 file_manager.save(
                     &window,
                     path.as_ref(),
@@ -2255,8 +2286,7 @@ impl ScribeWindow {
                             // imágenes puede haber cambiado.
                             doc.editor.set_base_dir(base_dir_de(&p));
                             *doc.current_file.borrow_mut() = Some(p.clone());
-                            doc.is_modified.set(false);
-                            doc.borrar_snapshot();
+                            doc.reconciliar_tras_escribir(&enviado);
                             // El guardado reconcilia buffer y disco; se limpia
                             // el flag y se re-ata el monitor a la ruta nueva
                             // (puede haber cambiado con «guardar como»).
@@ -2766,14 +2796,14 @@ impl ScribeWindow {
                             match path {
                                 Some(p) => {
                                     let texto = doc.editor.text();
+                                    let enviado = texto.clone();
                                     crate::guardado::escribir_texto_async(
                                         &p,
                                         &texto,
                                         None,
                                         move |escrito| match escrito {
                                             Ok(()) => {
-                                                doc.is_modified.set(false);
-                                                doc.borrar_snapshot();
+                                                doc.reconciliar_tras_escribir(&enviado);
                                                 finish_close(&page, true);
                                             }
                                             // Un guardado fallido aborta el
@@ -2795,16 +2825,14 @@ impl ScribeWindow {
                                 // Documento sin fichero: «Guardar como»; si
                                 // se cancela ahí, la pestaña no se cierra.
                                 None => {
-                                    file_manager.save(
-                                        &win,
-                                        None,
-                                        &doc.editor.text(),
-                                        move |outcome| match outcome {
+                                    let texto = doc.editor.text();
+                                    let enviado = texto.clone();
+                                    file_manager.save(&win, None, &texto, move |outcome| {
+                                        match outcome {
                                             Outcome::Ok(p) => {
                                                 doc.editor.set_base_dir(base_dir_de(&p));
                                                 *doc.current_file.borrow_mut() = Some(p);
-                                                doc.is_modified.set(false);
-                                                doc.borrar_snapshot();
+                                                doc.reconciliar_tras_escribir(&enviado);
                                                 finish_close(&page, true);
                                             }
                                             Outcome::Error(e) => {
@@ -2819,8 +2847,8 @@ impl ScribeWindow {
                                                 doc.closing.set(false);
                                                 finish_close(&page, false);
                                             }
-                                        },
-                                    );
+                                        }
+                                    });
                                 }
                             }
                         }
@@ -2892,11 +2920,14 @@ impl ScribeWindow {
                     let refresh_tabs = refresh_tabs.clone();
                     let toast = toast.clone();
                     let texto = doc.editor.text();
+                    // El autoguardado es el caso peor de #247: salta solo,
+                    // justo mientras se teclea, así que es el más probable
+                    // que acabe escribiendo texto ya viejo.
+                    let enviado = texto.clone();
                     crate::guardado::escribir_texto_async(&file, &texto, None, move |escrito| {
                         match escrito {
                             Ok(()) => {
-                                doc.is_modified.set(false);
-                                doc.borrar_snapshot();
+                                doc.reconciliar_tras_escribir(&enviado);
                                 doc.external_change.set(false);
                                 // También quita el «•»/needs_attention de las
                                 // pestañas no activas (D4).
@@ -3114,6 +3145,18 @@ impl ScribeWindow {
     #[allow(dead_code)]
     pub fn action_enabled(&self, name: &str) -> bool {
         gtk4::prelude::ActionGroupExt::is_action_enabled(&self.window, name)
+    }
+
+    /// Si el documento activo tiene cambios sin guardar, que es lo que
+    /// decide el «•» de la pestaña y la pregunta al cerrar. Lo mira el test
+    /// del pacto entre buffer y disco (#247).
+    #[allow(dead_code)]
+    pub fn active_is_modified(&self) -> Option<bool> {
+        self.documents
+            .borrow()
+            .iter()
+            .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
+            .map(|d| d.is_modified.get())
     }
 
     /// Buffer del documento activo (smoke tests; el binario no lo usa).
