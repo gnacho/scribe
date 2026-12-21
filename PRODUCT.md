@@ -24,8 +24,8 @@ The mechanism a neighbor cannot truthfully copy without rewriting the editor: Ma
 
 ## Operating Context
 
-- Install channels: GitHub releases assets (deb, rpm, AppImage). Flathub submission pending human review (do not promise a date). Arch: AUR scribe-bin/scribe-git maintained by somepaulo.
-- Use case: plain Markdown files for notes, docs, journals. Files stay local; no account, no cloud, no telemetry.
+- Install channels: Flathub (published, io.github.gnacho.Scribe, updated by a manual PR in flathub/io.github.gnacho.Scribe after each tag). GitHub releases assets (deb, rpm, AppImage). Arch: AUR scribe-bin/scribe-git maintained by somepaulo.
+- Use case: plain Markdown files for notes, docs, journals. A document can live on a network location reached through GIO (SMB, SFTP, WebDAV), which is the user's own share, not a service of ours: no account, no cloud, no telemetry.
 - License AGPL-3.0-or-later; repo github.com/gnacho/scribe; App ID io.github.gnacho.Scribe.
 - The product is pre-1.0 (v0.3.20). Honest about it; do not claim maturity it does not have.
 

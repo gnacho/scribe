@@ -185,7 +185,7 @@ matching the app, it gets recaptured, not retouched.
 
 ## Language
 
-Spanish and English, at parity: 78 dictionary keys each, checked before every
+Spanish and English, at parity: 145 dictionary keys each, checked before every
 deploy. Spanish is written as Spanish from Spain, addresses the reader as "tú",
 and avoids calques. English is written plainly, without marketing adjectives.
 Neither language uses em or en dashes anywhere, in code or in prose.
