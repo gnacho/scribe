@@ -37,7 +37,7 @@ TARGET_DIR := target
 endif
 BIN := $(TARGET_DIR)/release/scribe
 
-.PHONY: all build check install appimage
+.PHONY: all build check check-gui check-gui-slow install appimage
 
 all: build
 
@@ -48,6 +48,26 @@ check:
 	$(CARGO) fmt --all --check
 	$(CARGO) clippy --all-targets -- -D warnings
 	$(CARGO) test
+
+# Los tests que abren una ventana (#301). `cargo test` no los ejecuta porque
+# están marcados `#[ignore]`, y pasarle `--ignored` tampoco sirve: GTK solo se
+# inicializa desde un hilo por proceso y libtest le da un hilo a cada test, así
+# que a partir del segundo todos mueren con «Attempted to initialize GTK from
+# two different threads». El guion los lanza de uno en uno, cada uno en su
+# proceso, bajo un Xvfb y una sesión de D-Bus propias.
+#
+# Requisitos: xvfb-run (paquete xorg-server-xvfb) y dbus-run-session (dbus).
+# Con gvfs instalado monta además `localtest://` para tests/gvfs.rs.
+check-gui:
+	xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- \
+		sh scripts/check-gui.sh
+
+# Lo mismo, incluyendo los dos binarios lentos: crash_stress tarda unos 11
+# minutos y perf mide tiempos, que bajo Xvfb dependen de lo ocupada que esté
+# la máquina.
+check-gui-slow:
+	INCLUIR_LENTOS=1 xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- \
+		sh scripts/check-gui.sh
 
 # El i18n se resuelve relativo al ejecutable (<bin>/../share/locale), así que
 # aquí no se instala ningún .mo; si quieres la traducción al español:

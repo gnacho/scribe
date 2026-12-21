@@ -86,7 +86,7 @@ fn raster(pdf: &std::path::Path, prefijo: &std::path::Path) -> Option<Vec<u8>> {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test export_pdf -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn la_hoja_de_estilo_cambia_el_pdf_y_quitarla_lo_deja_igual() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -137,7 +137,7 @@ fn la_hoja_de_estilo_cambia_el_pdf_y_quitarla_lo_deja_igual() {
 }
 
 #[test]
-#[ignore = "requiere GTK y pdftoppm; ejecutar con xvfb-run y --ignored"]
+#[ignore = "requiere display y pdftoppm: lo ejecuta make check-gui"]
 fn un_tema_cambia_el_pdf_y_quitarlo_lo_deja_igual() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -182,7 +182,7 @@ fn un_tema_cambia_el_pdf_y_quitarlo_lo_deja_igual() {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test export_pdf -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn exporta_un_pdf_real_de_prueba() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -360,7 +360,7 @@ fn comprobar_numeros(paginas: &[String], n_indice: usize, titulos: &[String]) ->
 }
 
 #[test]
-#[ignore = "requiere display y pdftotext: xvfb-run -a cargo test --test export_pdf -- --ignored --nocapture --test-threads=1"]
+#[ignore = "requiere display y pdftotext: lo ejecuta make check-gui"]
 fn el_indice_numera_la_pagina_real_de_cada_titulo() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -490,7 +490,7 @@ const DOC_CELDA_INLINE: &str = "\
 ";
 
 #[test]
-#[ignore = "requiere display y pdftotext: xvfb-run -a cargo test --test export_pdf -- --ignored --nocapture --test-threads=1"]
+#[ignore = "requiere display y pdftotext: lo ejecuta make check-gui"]
 fn una_celda_no_vuelca_el_markdown_de_imagen_ni_el_br() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -563,7 +563,7 @@ Mixed Latin and 中文 in one line.
 ";
 
 #[test]
-#[ignore = "requiere display y pdffonts: xvfb-run -a cargo test --test export_pdf -- --ignored --nocapture --test-threads=1"]
+#[ignore = "requiere display y pdffonts: lo ejecuta make check-gui"]
 fn el_texto_cjk_no_cae_a_tofu() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");

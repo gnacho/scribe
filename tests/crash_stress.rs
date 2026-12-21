@@ -93,7 +93,7 @@ fn pump(ctx: &gtk4::glib::MainContext, ms: u64) {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test crash_stress -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn abrir_documento_grande_no_aborta() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");

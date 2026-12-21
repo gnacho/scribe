@@ -79,7 +79,7 @@ fn activar(win: &ScribeWindow, accion: &str) {
 }
 
 #[test]
-#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test reading_mode -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn el_modo_lectura_deja_el_panel_solo_y_devuelve_el_editor_al_salir() {
     std::env::set_var("GSETTINGS_BACKEND", "memory");
 

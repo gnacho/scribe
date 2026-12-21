@@ -41,7 +41,7 @@ fn tag_en(ed: &editor::Editor, offset: i32) -> String {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test marks_reveal -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn la_marca_se_revela_dentro_del_elemento_y_fuera_no() {
     let _guardia = markdown_view::tests::gtk_compartido();
 

@@ -77,7 +77,7 @@ fn pixel(view: &gtk4::TextView, win: &gtk4::Window, x: i32, y: i32) -> [u8; 4] {
 
 /// Con el tema sepia elegido, los tags del preview toman sus colores (los del
 /// tema, no literales cableados).
-#[ignore = "needs a display: xvfb-run -a cargo test --test preview_theme -- --ignored"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 #[gtk4::test]
 fn el_preview_aplica_los_colores_semanticos_del_tema() {
     let panel = con_tema("sepia", PreviewPanel::new);
@@ -124,7 +124,7 @@ fn el_preview_aplica_los_colores_semanticos_del_tema() {
 
 /// Con un tema de texto elegido, el fondo del preview es el del tema, no el
 /// blanco del tema GTK. Es exactamente cómo se midió la issue (#299).
-#[ignore = "needs a display: xvfb-run -a cargo test --test preview_theme -- --ignored"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 #[gtk4::test]
 fn el_fondo_del_preview_es_el_del_tema_no_el_del_gtk() {
     let ctx = gtk4::glib::MainContext::default();
@@ -152,7 +152,7 @@ fn el_fondo_del_preview_es_el_del_tema_no_el_del_gtk() {
 
 /// En modo `auto` (el valor por defecto) el preview no impone tema: su fondo
 /// sigue al tema GTK, como hacía antes de #297/#298.
-#[ignore = "needs a display: xvfb-run -a cargo test --test preview_theme -- --ignored"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 #[gtk4::test]
 fn en_modo_auto_el_fondo_sigue_al_tema_gtk() {
     let ctx = gtk4::glib::MainContext::default();

@@ -76,7 +76,7 @@ fn textos_en_disco(dir: &std::path::Path) -> Vec<String> {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test recovery_snapshot -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn recuperar_varios_documentos_deja_snapshot_de_todos() {
     // El directorio de recuperación cuelga de XDG_STATE_HOME: se desvía a un
     // temporal para no tocar el estado real del usuario.

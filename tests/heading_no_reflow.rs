@@ -38,7 +38,7 @@ Texto normal debajo.
 ";
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test heading_no_reflow -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn la_cabecera_ya_lleva_su_tag_al_cargar() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");

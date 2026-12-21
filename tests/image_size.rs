@@ -70,7 +70,7 @@ fn cursor_al_final(ed: &editor::Editor) {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test image_size -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn el_tamano_del_alt_manda_en_el_hueco_y_el_menu_lo_escribe() {
     let _guardia = markdown_view::tests::gtk_compartido();
 

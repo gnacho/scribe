@@ -56,7 +56,7 @@ fn pon_cursor(ed: &editor::Editor, offset: i32) {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test setext_reveal -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn el_subrayado_setext_se_ve_con_el_cursor_en_su_linea() {
     let _guardia = markdown_view::tests::gtk_compartido();
 

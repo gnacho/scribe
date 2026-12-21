@@ -75,7 +75,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 /// Un solo test por fichero: `gtk4::init()` solo corre una vez por proceso.
 #[test]
-#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test save_covenant -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn guardar_no_da_por_escrito_lo_que_se_tecleo_despues() {
     let app = libadwaita::Application::builder()
         .application_id("io.github.gnacho.Scribe.TestSaveCovenant")

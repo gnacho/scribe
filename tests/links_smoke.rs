@@ -105,7 +105,7 @@ fn shot(win: &gtk4::Window, path: &std::path::Path) {
 }
 
 #[test]
-#[ignore = "requiere display: ejecutar bajo un compositor (véase la cabecera)"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn los_enlaces_y_las_tarjetas_responden_a_las_coordenadas() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo un compositor");
     libadwaita::init().expect("libadwaita init");

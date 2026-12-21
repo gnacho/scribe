@@ -99,7 +99,7 @@ fn by_placeholder(entries: &[gtk4::SearchEntry], placeholder: &str) -> gtk4::Sea
 }
 
 #[test]
-#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test sidebar_filter -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn el_filtro_de_la_barra_lateral_filtra_los_recientes_y_la_busqueda_no() {
     // Los recientes son una lista que el usuario ve: el test no puede
     // escribir en la suya.

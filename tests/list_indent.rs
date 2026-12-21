@@ -48,7 +48,7 @@ fn texto_con_cursor(ed: &editor::Editor) -> String {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test list_indent -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn tab_indenta_y_shift_tab_desindenta_el_elemento() {
     let _guardia = markdown_view::tests::gtk_compartido();
 
