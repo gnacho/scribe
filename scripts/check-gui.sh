@@ -28,7 +28,8 @@ cd "$RAIZ"
 # Binarios lentos: `crash_stress` tarda 11 minutos en release él solo, y `perf`
 # mide tiempos, que bajo xvfb y con la máquina ocupada no dice gran cosa. Van
 # aparte para que la ejecución normal sea algo que de verdad se lance.
-LENTOS="crash_stress perf"
+TODOS_LENTOS="crash_stress perf"
+LENTOS="$TODOS_LENTOS"
 if [ "${INCLUIR_LENTOS:-0}" = "1" ]; then
     LENTOS=""
 fi
@@ -57,6 +58,43 @@ export GSETTINGS_SCHEMA_DIR="$ESQUEMAS"
 # Sin esto, el bus de accesibilidad y el portal se buscan por D-Bus y cada
 # test paga el tiempo de espera de algo que no va a aparecer.
 export GTK_A11Y=none NO_AT_BRIDGE=1 GIO_USE_PORTALS=0 GDK_BACKEND=x11
+
+# ---- fuentes deterministas -------------------------------------------------
+# El editor pide familias genéricas (sans, serif, mono) y quien las resuelve es
+# fontconfig, así que la fuente real cambia de una máquina a otra: aquí
+# «sans-serif» es Noto Sans y en el runner de Ubuntu es DejaVu Sans. Con otra
+# métrica cambia la altura de línea y el ajuste de línea, y los tests que
+# comprueban en qué línea se ha quedado la vista fallan por dos o tres líneas
+# sin que nada esté roto (#301). DejaVu está prácticamente en todas partes, así
+# que se fija ella y la geometría deja de depender del sistema.
+if fc-list 2>/dev/null | grep -qi dejavu; then
+    cat > "$TMP/fonts.conf" <<XML
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts</dir>
+  <dir>/usr/local/share/fonts</dir>
+  <cachedir>$TMP/fontcache</cachedir>
+  <match target="pattern">
+    <test name="family"><string>sans-serif</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Sans</string></edit>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>serif</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Serif</string></edit>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>monospace</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Sans Mono</string></edit>
+  </match>
+</fontconfig>
+XML
+    mkdir -p "$TMP/fontcache"
+    export FONTCONFIG_FILE="$TMP/fonts.conf"
+    echo "-- fuentes: DejaVu fijada para sans, serif y mono"
+else
+    echo "-- fuentes: sin DejaVu; los tests de geometría pueden fallar por la métrica"
+fi
 
 # ---- montaje de pruebas de gvfs --------------------------------------------
 # tests/gvfs.rs necesita un montaje de verdad y hasta ahora pedía montarlo a
@@ -113,11 +151,16 @@ while read -r nombre exe; do
     # Nombres de los tests ignorados de ESTE binario.
     tests=$("$exe" --list --ignored 2>/dev/null | sed -n 's/: test$//p')
     [ -n "$tests" ] || continue
+    # Un test que se cuelga no puede parar la tanda entera, pero el límite no
+    # puede ser el mismo para todos: `crash_stress` abre un documento enorme y
+    # tarda unos once minutos él solo.
+    limite=300
+    case " $TODOS_LENTOS " in
+        *" $nombre "*) limite=1800 ;;
+    esac
     echo "== $nombre"
     for t in $tests; do
-        # Un test que se cuelga no puede parar la tanda entera: el tiempo es
-        # generoso porque algunos abren ventanas y esperan al bucle.
-        if timeout 300 "$exe" --ignored --exact "$t" --test-threads=1 \
+        if timeout "$limite" "$exe" --ignored --exact "$t" --test-threads=1 \
             > "$TMP/salida" 2>&1; then
             pasados=$((pasados + 1))
             echo "   ok   $t"

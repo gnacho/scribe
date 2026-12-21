@@ -55,7 +55,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libglib2.0-dev libenchant-2-dev \
-            xvfb dbus-x11 gvfs gvfs-backends poppler-utils hunspell-es
+            xvfb dbus-x11 gvfs gvfs-backends poppler-utils hunspell-es \
+            fonts-dejavu-core fonts-noto-cjk
 
       - uses: dtolnay/rust-toolchain@stable
 

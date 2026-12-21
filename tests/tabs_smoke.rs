@@ -73,6 +73,24 @@ fn pump(ctx: &gtk4::glib::MainContext, ms: u64) {
     }
 }
 
+/// Bombea el bucle hasta que `cond` se cumple, como mucho `ms` milisegundos.
+///
+/// Abrir un documento es asíncrono desde #250 fase 5, así que esperar un rato
+/// fijo y dar por hecho que ha terminado es una moneda al aire: con la máquina
+/// ocupada, la lectura llega tarde y el test cuenta pestañas de menos (#301).
+/// Esto espera a la condición y solo se rinde al final.
+fn esperar_a(ctx: &gtk4::glib::MainContext, ms: u64, cond: impl Fn() -> bool) -> bool {
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_millis(ms) {
+        while ctx.iteration(false) {}
+        if cond() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(4));
+    }
+    cond()
+}
+
 /// Renderiza la ventana a PNG (misma técnica que tests/render_shot.rs) para
 /// tener prueba visual de la barra de pestañas.
 fn shot(win: &gtk4::Window, path: &std::path::Path) {
@@ -140,10 +158,19 @@ fn ciclo_de_vida_de_pestanas() {
     // Abrir los tres vía la acción win.open-recent (la misma vía que el menú
     // de recientes; no necesita diálogo). La primera apertura reutiliza la
     // pestaña virgen, así que quedan exactamente 3.
-    for p in &paths {
+    for (i, p) in paths.iter().enumerate() {
         let target = p.to_string_lossy().to_string().to_variant();
         act(&win.window, "win.open-recent", Some(&target)).expect("activar win.open-recent");
-        pump(&ctx, 150);
+        // Se espera a que el documento esté dentro en vez de contar con que
+        // 150 ms bastan: la lectura es asíncrona y la máquina puede estar
+        // ocupada. No basta con contar pestañas, porque la primera apertura
+        // reutiliza la virgen y el número no cambia; lo que distingue a una
+        // pestaña cargada de la virgen es que su buffer tiene texto.
+        let esperadas = i + 1;
+        esperar_a(&ctx, 5000, || {
+            win.page_count() as usize == esperadas
+                && win.active_buffer().is_some_and(|b| b.char_count() > 0)
+        });
     }
     assert_eq!(win.page_count(), 3, "tres documentos, tres pestañas");
     assert_eq!(win.document_count(), 3);
