@@ -276,6 +276,14 @@ msgstr "Guarda el documento antes de pegar imágenes"
 msgid "Save the document before dropping images"
 msgstr "Guarda el documento antes de soltar imágenes"
 
+#: src/editor.rs:1817
+msgid "Images cannot be saved next to a document that was opened without its folder. Save the document somewhere else first."
+msgstr "No se pueden guardar imágenes junto a un documento abierto sin su carpeta. Guarda antes el documento en otro sitio."
+
+#: src/editor.rs:3065
+msgid "This document was opened without its folder, so the images stored next to it cannot be shown."
+msgstr "Este documento se abrió sin su carpeta, así que las imágenes que lo acompañan no se pueden mostrar."
+
 #: src/editor.rs:2535
 msgid "Small"
 msgstr "Pequeña"
