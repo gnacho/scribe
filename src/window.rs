@@ -135,6 +135,61 @@ fn pestanas_invertidas() -> bool {
 /// inventario de lo que la aplicación ofrece con el ratón: una función que se
 /// puede leer entera, y mirar en un test, evita que una orden vuelva a quedar
 /// solo en un atajo (#249).
+/// Las teclas de cada acción de la ventana.
+///
+/// Vive aquí y no en el arranque porque es lo que sostiene al menú corto
+/// (#303): una orden que sale del menú tiene que seguir teniendo tecla, y eso
+/// hay que poder comprobarlo en un test sin levantar la aplicación entera.
+pub const ACELERADORES: &[(&str, &[&str])] = &[
+    ("win.new-document", &["<Ctrl>n"]),
+    ("win.open", &["<Ctrl>o"]),
+    ("win.save", &["<Ctrl>s"]),
+    ("win.save-as", &["<Ctrl><Shift>s"]),
+    ("win.reload", &["F5"]),
+    ("win.find", &["<Ctrl>f"]),
+    ("win.toggle-replace", &["<Ctrl>h"]),
+    ("win.find-next", &["<Ctrl>g"]),
+    ("win.find-prev", &["<Ctrl><Shift>g"]),
+    ("win.close-tab", &["<Ctrl>w"]),
+    ("win.tab-next", &["<Ctrl>Tab", "<Ctrl>Page_Down"]),
+    ("win.tab-prev", &["<Ctrl><Shift>Tab", "<Ctrl>Page_Up"]),
+    ("app.new-window", &["<Ctrl><Shift>n"]),
+    ("app.quit", &["<Ctrl>q"]),
+    ("win.bold", &["<Ctrl>b"]),
+    ("win.italic", &["<Ctrl>i"]),
+    ("win.code", &["<Ctrl>k"]),
+    ("win.format-tables", &["<Ctrl><Alt>t"]),
+    ("win.close-fences", &["<Ctrl><Alt>f"]),
+    ("win.export-pdf", &["<Ctrl>p"]),
+    ("win.toggle-sidebar", &["F9"]),
+    ("win.toggle-preview", &["<Ctrl><Shift>p"]),
+    // Modo lectura (#269): Ctrl+Shift+R por «reading», libre, y al
+    // lado de la vista dividida de la que es continuación. Escape es
+    // la salida y se gestiona en la ventana, no aquí: solo vale
+    // cuando el modo está puesto.
+    ("win.reading-mode", &["<Ctrl><Shift>r"]),
+    // La salida del modo lectura. El acelerador es global, pero la
+    // acción solo está habilitada mientras se lee, y una acción
+    // deshabilitada no consume la tecla: fuera del modo, Escape sigue
+    // siendo de los popovers y de la barra de búsqueda.
+    ("win.exit-reading", &["Escape"]),
+    // El desplazamiento sincronizado se quedó sin tecla cuando entró
+    // (#270) y vivía solo en el menú; fuera del menú (#303) necesita
+    // una. Ctrl+Shift+Y por «sync»: la ese ya es «Guardar como» y la
+    // ce es del portapapeles.
+    ("win.sync-scroll", &["<Ctrl><Shift>y"]),
+    ("win.focus-mode", &["<Ctrl><Shift>f"]),
+    ("win.typewriter-mode", &["<Ctrl><Shift>t"]),
+    (
+        "win.zoom-in",
+        &["<Ctrl>plus", "<Ctrl>equal", "<Ctrl>KP_Add"],
+    ),
+    ("win.zoom-out", &["<Ctrl>minus", "<Ctrl>KP_Subtract"]),
+    ("win.zoom-reset", &["<Ctrl>0"]),
+    ("win.preferences", &["<Ctrl>comma"]),
+    ("win.show-help-overlay", &["<Ctrl>question"]),
+];
+
 fn construir_menu_principal() -> gio::Menu {
     let menu = gio::Menu::new();
 
@@ -145,26 +200,17 @@ fn construir_menu_principal() -> gio::Menu {
     file_section.append(Some(&gettext("Print Pre_view…")), Some("win.preview-pdf"));
     menu.append_section(None, &file_section);
 
+    // Lo que se usa a diario (#303). La vista dividida, el desplazamiento
+    // sincronizado y la máquina de escribir se quedan fuera: se encienden
+    // mientras se escribe, quien los quiere los conoce, y entraron aquí
+    // (#249, #270) solo porque la ventana de atajos no los listaba. Ahora sí,
+    // que es donde se buscan las teclas.
     let view_section = gio::Menu::new();
     view_section.append(Some(&gettext("Sidebar")), Some("win.toggle-sidebar"));
-    // La vista dividida perdió su botón en la cabecera cuando el modo máquina
-    // de escribir ocupó ese hueco (#151) y se quedó solo en Ctrl+Shift+P, es
-    // decir, invisible para quien no abra la ventana de atajos (#249). La
-    // acción ya es con estado, así que la entrada sale marcada cuando el panel
-    // está abierto. Mismo texto que la ventana de atajos, para que la orden se
-    // llame igual en los dos sitios.
-    view_section.append(Some(&gettext("Split View")), Some("win.toggle-preview"));
-    // Modo lectura (#269). Va justo detrás de la vista dividida porque es su
-    // continuación: el mismo panel, sin el editor al lado.
+    // Modo lectura (#269): cambia la ventana entera, no es un matiz de la
+    // escritura, así que este sí se ofrece.
     view_section.append(Some(&gettext("Reading Mode")), Some("win.reading-mode"));
-    // Solo hace algo con la vista dividida abierta, así que va pegada a ella
-    // (#270).
-    view_section.append(Some(&gettext("Sync Scrolling")), Some("win.sync-scroll"));
     view_section.append(Some(&gettext("Focus Mode")), Some("win.focus-mode"));
-    view_section.append(
-        Some(&gettext("Typewriter Mode")),
-        Some("win.typewriter-mode"),
-    );
     menu.append_section(None, &view_section);
 
     let app_section = gio::Menu::new();
@@ -3271,28 +3317,86 @@ mod tests {
     }
 
     #[test]
-    fn el_menu_ofrece_la_vista_dividida() {
-        // #249: la vista dividida solo se alcanzaba con Ctrl+Shift+P desde que
-        // perdió su botón en la cabecera (#151), así que quien no abriera la
-        // ventana de atajos no podía saber que existe. Tiene que estar en el
-        // menú, junto a las demás alternancias de vista.
+    fn el_menu_ofrece_lo_que_se_usa_a_diario() {
+        // #303. La vista dividida y el scroll sincronizado llegaron al menú
+        // (#249, #270) porque la ventana de atajos no los listaba y el único
+        // acceso era una tecla que no estaba escrita en ninguna parte. La
+        // respuesta a eso es la ventana de atajos, no una fila permanente:
+        // son modos que se encienden mientras se escribe y que alargan el
+        // menú para quien no los usa.
         let acciones = acciones_del_menu(construir_menu_principal().upcast_ref());
         for esperada in [
             "win.toggle-sidebar",
-            "win.toggle-preview",
-            // El modo lectura (#269) entra ya con entrada de menú: Escape lo
-            // cierra, pero para abrirlo hay que poder encontrarlo.
+            // El modo lectura cambia la ventana entera, no es un matiz de la
+            // escritura (#269).
             "win.reading-mode",
-            // El scroll sincronizado (#270) se puede apagar, y apagarlo tiene
-            // que estar donde se nota, no solo enterrado en preferencias.
-            "win.sync-scroll",
             "win.focus-mode",
-            "win.typewriter-mode",
+            "win.preferences",
+            "win.show-help-overlay",
         ] {
             assert!(
                 acciones.iter().any(|a| a == esperada),
                 "{esperada} tiene que estar en el menú; hay {acciones:?}"
             );
+        }
+        for fuera in [
+            "win.toggle-preview",
+            "win.sync-scroll",
+            "win.typewriter-mode",
+        ] {
+            assert!(
+                !acciones.iter().any(|a| a == fuera),
+                "{fuera} se usa por atajo, no puede ocupar el menú; hay {acciones:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn lo_que_sale_del_menu_conserva_su_tecla() {
+        // La condición para sacar algo del menú (#303): si no tiene tecla y
+        // no sale en la ventana de atajos, no se ha escondido, se ha perdido.
+        // El scroll sincronizado era justo ese caso: entró sin tecla (#270) y
+        // el menú era su único acceso.
+        let atajos = include_str!("shortcuts.ui");
+        for (accion, titulo) in [
+            ("win.toggle-preview", "Split View"),
+            ("win.sync-scroll", "Sync Scrolling"),
+            ("win.typewriter-mode", "Typewriter Mode"),
+        ] {
+            let teclas = ACELERADORES
+                .iter()
+                .find(|(a, _)| *a == accion)
+                .map(|(_, t)| *t)
+                .unwrap_or(&[]);
+            assert!(
+                !teclas.is_empty(),
+                "{accion} ya no está en el menú, así que necesita tecla"
+            );
+            assert!(
+                atajos.contains(&format!(">{titulo}<")),
+                "«{titulo}» tiene que salir en la ventana de atajos, que es \
+                 donde se buscan las teclas"
+            );
+        }
+    }
+
+    #[test]
+    fn ninguna_tecla_sirve_para_dos_ordenes() {
+        // Darle tecla al scroll sincronizado (#303) es fácil de hacer mal:
+        // las combinaciones con Ctrl+Shift están casi todas cogidas.
+        let mut vistas: Vec<(&str, &str)> = Vec::new();
+        for (accion, teclas) in ACELERADORES {
+            for tecla in *teclas {
+                if let Some((otra, _)) = vistas.iter().find(|(_, t)| t == tecla) {
+                    // Repetir la misma acción con la misma tecla es ruido,
+                    // no un choque: lo dice y no falla.
+                    assert_eq!(
+                        *otra, *accion,
+                        "«{tecla}» la quieren {otra} y {accion} a la vez"
+                    );
+                }
+                vistas.push((accion, tecla));
+            }
         }
     }
 }
