@@ -184,6 +184,12 @@ pub struct Editor {
     /// Aviso transitorio (toast) que la ventana conecta al crear el editor;
     /// se usa para los avisos de pegado/soltado de imágenes.
     on_toast: ToastCallback,
+    /// ¿Ya se avisó de que este documento vino del portal sin su carpeta?
+    ///
+    /// Garantiza que el aviso sale como mucho una vez por documento (issue
+    /// #316). Se marca solo cuando de verdad se avisa, para que la pestaña
+    /// virgen, sin documento todavía, no lo consuma antes de acoger el primero.
+    aviso_portal_dado: Cell<bool>,
     /// Ajustes de búsqueda del documento (patrón, vuelta al final).
     search_settings: gtksourceview5::SearchSettings,
     /// Contexto de búsqueda del documento, vivo toda la vida del editor: el
@@ -651,6 +657,16 @@ pub(crate) fn tiene_esquema(dest: &str) -> bool {
         && esquema
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+}
+
+/// ¿El destino de una imagen es relativo (ni URI con esquema ni ruta absoluta)?
+///
+/// Es exactamente la condición de la primera rama de `resolve_image_dest`: un
+/// destino así se resuelve contra la carpeta del documento. Con un documento
+/// servido por el portal no hay carpeta hermana, así que ese destino no se
+/// puede cargar ni guardar (issue #316).
+pub(crate) fn es_destino_relativo(dest: &str) -> bool {
+    !tiene_esquema(dest) && !Path::new(dest).is_absolute()
 }
 
 /// Resuelve el destino de una imagen a algo que se pueda cargar.
@@ -1737,6 +1753,36 @@ fn insertar_enlace_imagen(
     view.grab_focus();
 }
 
+/// ¿La carpeta base la sirve el portal de documentos?
+///
+/// Un documento abierto sin acceso a su carpeta real llega por el portal en
+/// `/run/user/<uid>/doc/<id>/`: ese directorio solo contiene el documento, no
+/// hay dónde crear `images/` ni de dónde leer las imágenes hermanas (issue
+/// #316). Reutiliza `guardado::ruta_de_portal` en vez de repetir la condición.
+pub(crate) fn base_es_portal(base: &gio::File) -> bool {
+    base.path().is_some_and(|p| guardado::ruta_de_portal(&p))
+}
+
+/// ¿El texto enlaza al menos una imagen con destino relativo?
+///
+/// Se usa para avisar al abrir un documento del portal: ahí las imágenes
+/// relativas no se pueden cargar (no hay carpeta hermana).
+pub(crate) fn hay_imagen_relativa(texto: &str) -> bool {
+    analyze(texto)
+        .images
+        .iter()
+        .any(|img| es_destino_relativo(&img.dest))
+}
+
+/// ¿Hay que avisar de que las imágenes no se pueden guardar ni cargar?
+///
+/// Condición conjunta del aviso de apertura: carpeta del portal y, además, al
+/// menos una imagen relativa en el texto (si no las hay, no hay nada que
+/// avisar).
+pub(crate) fn debe_avisar_portal(base: &Option<gio::File>, texto: &str) -> bool {
+    base.as_ref().is_some_and(base_es_portal) && hay_imagen_relativa(texto)
+}
+
 /// Guarda `bytes` (reescalados a PNG) en `images/` junto al documento y enlaza
 /// el fichero en el cursor (o en `objetivo` si se da). `tallo` es el nombre
 /// base sin extensión.
@@ -1762,6 +1808,17 @@ fn guardar_e_insertar_imagen(
         al_terminar(false);
         return;
     };
+    // Un documento del portal no tiene carpeta hermana: el `mkdir` de `images/`
+    // ahí devuelve EPERM. Avisar con un mensaje que diga qué pasa y no intentar
+    // escribir (issue #316).
+    if base_es_portal(&base) {
+        emit_toast(
+            on_toast,
+            &gettext("Images cannot be saved next to a document that was opened without its folder. Save the document somewhere else first."),
+        );
+        al_terminar(false);
+        return;
+    }
     let Ok(png) = bytes_a_png(bytes) else {
         emit_toast(on_toast, &gettext("Could not save the image"));
         al_terminar(false);
@@ -2157,6 +2214,7 @@ impl Editor {
         let base_dir = Rc::new(RefCell::new(None));
         let unclosed_fences = Rc::new(RefCell::new(Vec::new()));
         let on_toast = Rc::new(RefCell::new(None));
+        let aviso_portal_dado = Cell::new(false);
         let decoracion_ctx = DecoracionCtx {
             view: view.downgrade(),
             buffer: buffer.downgrade(),
@@ -2266,6 +2324,7 @@ impl Editor {
             base_dir,
             unclosed_fences,
             on_toast,
+            aviso_portal_dado,
             search_settings,
             search_context,
             decoracion_ctx,
@@ -2987,6 +3046,26 @@ impl Editor {
         *self.on_toast.borrow_mut() = Some(Box::new(callback));
     }
 
+    /// Avisa, una sola vez, de que el documento se abrió por el portal sin su
+    /// carpeta y por eso sus imágenes relativas no se pueden cargar.
+    ///
+    /// La ventana lo llama justo al abrir un documento (no al teclear, guardar
+    /// ni cambiar de pestaña), y `aviso_portal_dado` garantiza el «una sola
+    /// vez» aunque la apertura se recorriera dos veces sobre el mismo editor.
+    pub fn avisar_portal_si_procede(&self) {
+        if self.aviso_portal_dado.get() {
+            return;
+        }
+        if !debe_avisar_portal(&self.base_dir.borrow(), &self.text()) {
+            return;
+        }
+        self.aviso_portal_dado.set(true);
+        emit_toast(
+            &self.on_toast,
+            &gettext("This document was opened without its folder, so the images stored next to it cannot be shown."),
+        );
+    }
+
     pub fn cursor_position(&self) -> (i32, i32) {
         let iter = self.buffer.iter_at_offset(self.buffer.cursor_position());
         (iter.line() + 1, iter.line_offset() + 1)
@@ -3452,6 +3531,60 @@ mod tests {
         // Un esquema no puede llevar espacios ni empezar por un dígito.
         assert!(!tiene_esquema("captura 10:30://rara.png"));
         assert!(!tiene_esquema("2fotos://x.png"));
+    }
+
+    /// Un destino relativo no lleva esquema ni es ruta absoluta: es justo lo que
+    /// se resuelve contra la carpeta del documento (issue #316).
+    #[test]
+    fn un_destino_relativo_no_lleva_esquema_ni_es_absoluto() {
+        assert!(es_destino_relativo("images/plano.png"));
+        assert!(es_destino_relativo("plano.png"));
+        assert!(es_destino_relativo("./plano.png"));
+        assert!(!es_destino_relativo("/home/ana/x.png"));
+        assert!(!es_destino_relativo("https://ejemplo.org/x.png"));
+        assert!(!es_destino_relativo("smb://nas/x.png"));
+    }
+
+    /// Una imagen relativa en el texto se detecta; las absolutas o con esquema
+    /// no disparan el aviso, y sin imágenes tampoco (issue #316).
+    #[test]
+    fn una_imagen_relativa_se_detecta_en_el_texto() {
+        assert!(hay_imagen_relativa("![alt](imagen.svg)"));
+        assert!(hay_imagen_relativa("texto\n![alt](images/foto.png)\n"));
+        assert!(!hay_imagen_relativa("![alt](/tmp/foto.png)"));
+        assert!(!hay_imagen_relativa("![alt](https://ejemplo.org/x.png)"));
+        assert!(!hay_imagen_relativa("solo texto sin imágenes"));
+        assert!(!hay_imagen_relativa(""));
+    }
+
+    /// La carpeta base se reconoce como del portal por su ruta; una carpeta
+    /// normal, una de gvfs o una remota no (issue #316).
+    #[test]
+    fn la_carpeta_base_del_portal_se_detecta() {
+        assert!(base_es_portal(&gio::File::for_path(
+            "/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA"
+        )));
+        assert!(!base_es_portal(&gio::File::for_path("/home/ana/notas")));
+        assert!(!base_es_portal(&gio::File::for_path(
+            "/run/user/1000/gvfs/smb-share:server=nas,share=docs"
+        )));
+        // Remoto: sin ruta local no puede ser del portal.
+        assert!(!base_es_portal(&gio::File::for_uri("smb://nas/docs")));
+    }
+
+    /// El aviso de apertura exige a la vez carpeta del portal e imagen relativa.
+    #[test]
+    fn el_aviso_del_portal_pide_carpeta_de_portal_e_imagen_relativa() {
+        let portal = Some(gio::File::for_path(
+            "/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA",
+        ));
+        let local = Some(gio::File::for_path("/home/ana/notas"));
+
+        assert!(debe_avisar_portal(&portal, "![alt](imagen.svg)"));
+        assert!(!debe_avisar_portal(&portal, "![alt](https://x.org/x.png)"));
+        assert!(!debe_avisar_portal(&portal, "sin imágenes"));
+        assert!(!debe_avisar_portal(&local, "![alt](imagen.svg)"));
+        assert!(!debe_avisar_portal(&None, "![alt](imagen.svg)"));
     }
 
     #[test]

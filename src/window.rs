@@ -1569,6 +1569,9 @@ impl ScribeWindow {
                     let toast = toast.clone();
                     editor.connect_toast(move |msg| toast(msg));
                 }
+                // Aviso al abrir: si el documento llega por el portal y enlaza
+                // imágenes relativas, avisar de que no se pueden cargar (#316).
+                editor.avisar_portal_si_procede();
 
                 // El contador de búsqueda sigue al documento activo; con
                 // documentos grandes el recuento llega por señal, no al fijar
@@ -1786,6 +1789,9 @@ impl ScribeWindow {
                 if let Some(doc) = pristine {
                     doc.editor.set_text(&content);
                     doc.editor.set_base_dir(base_dir_de(&file));
+                    // Mismo aviso que en `create_document`: la pestaña virgen
+                    // reutilizada es una apertura, no un recálculo (#316).
+                    doc.editor.avisar_portal_si_procede();
                     *doc.display_name.borrow_mut() = nombre_de(&file);
                     *doc.current_file.borrow_mut() = Some(file.clone());
                     doc.is_modified.set(false);
