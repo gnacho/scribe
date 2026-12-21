@@ -102,7 +102,7 @@ fn shot(win: &gtk4::Window, path: &std::path::Path) {
 }
 
 #[test]
-#[ignore = "diagnostico 124: mide si el layout de la tabla de prosa se estabiliza"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn prosa_se_estabiliza() {
     let _guardia = markdown_view::tests::gtk_compartido();
     let ctx = gtk4::glib::MainContext::default();
@@ -125,7 +125,7 @@ fn prosa_se_estabiliza() {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test tables_shot -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn capturas_de_tablas_para_124() {
     let _guardia = markdown_view::tests::gtk_compartido();
     let ctx = gtk4::glib::MainContext::default();

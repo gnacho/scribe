@@ -47,7 +47,7 @@ fn texto_con_cursor(ed: &editor::Editor) -> String {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test list_enter -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn enter_en_listas_conserva_el_marcador() {
     let _guardia = markdown_view::tests::gtk_compartido();
 

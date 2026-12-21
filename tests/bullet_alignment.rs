@@ -92,7 +92,7 @@ fn primer_rectangulo_visible(
 }
 
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn vinetas_y_continuaciones_se_alinean_con_el_texto() {
     let _guardia = markdown_view::tests::gtk_compartido();
     for size in [9, 16, 20, 24, 32, 40] {

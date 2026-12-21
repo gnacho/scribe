@@ -42,6 +42,30 @@ jobs:
           glib-compile-schemas --strict --dry-run data/
           appstreamcli validate --no-net data/io.github.gnacho.Scribe.metainfo.xml
 
+  # Los tests que abren una ventana (#301). Estaban marcados `#[ignore]` y no
+  # los ejecutaba nada: ni `cargo test`, ni este fichero. Eran documentación.
+  gui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Dependencias del sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libglib2.0-dev libenchant-2-dev \
+            xvfb dbus-x11 gvfs gvfs-backends poppler-utils hunspell-es
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Un proceso por test, bajo Xvfb y con su propia sesión de D-Bus: GTK
+      # solo se inicializa desde un hilo por proceso, así que compartir
+      # binario mata a todos los tests menos al primero.
+      - run: make check-gui
+
   msrv:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

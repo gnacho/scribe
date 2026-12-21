@@ -130,7 +130,7 @@ impl Drop for TemaRestaurado {
 
 /// Un solo test a propósito: GTK solo se inicializa una vez por proceso.
 #[test]
-#[ignore]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn preferencias_no_repite_ni_deja_filas_sin_dueno() {
     let app = libadwaita::Application::builder()
         .application_id("io.github.gnacho.Scribe.TestPrefs")

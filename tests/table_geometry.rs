@@ -66,7 +66,7 @@ fn celdas(line: &str) -> Vec<usize> {
 }
 
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn el_contenido_de_cada_celda_cae_en_la_columna_de_los_guiones() {
     gtk4::init().unwrap();
     libadwaita::init().unwrap();

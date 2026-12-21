@@ -81,7 +81,7 @@ fn shot(win: &gtk4::Window, path: &std::path::Path) {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test render_shot -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn captura_vista_enriquecida() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -137,7 +137,7 @@ fn captura_vista_enriquecida() {
 /// Lienzo de tabla (issue #54): las filas fuente de una tabla de prosa se
 /// colapsan y reciben un tag de hueco; la fila del cursor queda cruda.
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn lienzo_colapsa_filas_y_revela_la_del_cursor() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -189,7 +189,7 @@ fn lienzo_colapsa_filas_y_revela_la_del_cursor() {
 /// a formatted table whose grid does not fit shows its canvas, which scrolls
 /// sideways inside the column; in a wide window it keeps its grid.
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn tabla_mas_ancha_que_la_ventana_se_desplaza_de_lado() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -246,7 +246,7 @@ fn tabla_mas_ancha_que_la_ventana_se_desplaza_de_lado() {
 /// the cursor row scrolled under the header, the header band of the view
 /// shows the same pixels as with the cursor out of the table.
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn cabecera_fija_tapa_la_fila_cruda_del_cursor() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -316,7 +316,7 @@ fn cabecera_fija_tapa_la_fila_cruda_del_cursor() {
 /// Corrector ortográfico (issue #51): encendido marca la palabra mal escrita
 /// con el tag propio; apagado deja de subrayar.
 #[test]
-#[ignore = "requiere display y diccionario del sistema (es_ES)"]
+#[ignore = "requiere display y diccionario del sistema (es_ES): lo ejecuta make check-gui"]
 fn ortografia_subraya_y_se_apaga() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -387,7 +387,7 @@ fn ortografia_subraya_y_se_apaga() {
 /// Margen lateral acotado (issue #63): en una ventana ancha el margen no pasa
 /// de 1/8 de la ventana; en una estrecha manda el minimo de 24 px.
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn margen_acotado_en_ventana_ancha() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -402,11 +402,23 @@ fn margen_acotado_en_ventana_ancha() {
     editor.set_text("pros\n");
     pump(&ctx, 1500);
 
-    // 1500/8 = 187: el margen se queda ahi en vez de (1500-720)/2 = 390.
+    // El ancho se mide, no se da por hecho: bajo Xvfb el monitor de XRandR es
+    // 1280x1024 pase lo que pase en `-screen`, y GTK acota la ventana al
+    // monitor, así que los 1500 que pide este test se quedan en 1280 y un
+    // número escrito a mano aquí falla por el entorno y no por el código
+    // (#301). Lo que se comprueba es la regla, que es lo que importa: el
+    // margen es un octavo del ancho en vez de centrar la columna de texto,
+    // que daría (ancho - 720) / 2.
+    let ancho = win.width();
+    assert!(
+        ancho > 960,
+        "con menos de 960 px manda el centrado y no el octavo: la ventana \
+         mide {ancho} y este test no está comprobando lo que cree"
+    );
     assert_eq!(
         editor.view.left_margin(),
-        187,
-        "el margen lateral se acota a 1/8 de la ventana"
+        ancho / 8,
+        "el margen lateral se acota a 1/8 de la ventana ({ancho} px)"
     );
 
     // Ventana estrecha: manda el minimo de 24 px.
@@ -429,7 +441,7 @@ fn margen_acotado_en_ventana_ancha() {
 /// Casillas de tarea clicables: el punto de la casilla se reconoce y el
 /// toggle edita el fuente entre [ ] y [x] (issue de listas de tareas).
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn casillas_de_tarea_clicables() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -498,7 +510,7 @@ fn casillas_de_tarea_clicables() {
 /// el resto quedan encogidas (syn_shrink; sin invisible por gtk#8346). Al
 /// mover el cursor se conmutan.
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn marcas_solo_en_la_linea_del_cursor() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -565,7 +577,7 @@ fn marcas_solo_en_la_linea_del_cursor() {
 /// Arranque sin salto de ancho (petición): la vista arranca oculta y se
 /// revela cuando el primer ancho real ya aplico sus margenes.
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn arranque_sin_salto_de_ancho() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -587,17 +599,25 @@ fn arranque_sin_salto_de_ancho() {
         "la vista se revela (opacity={})",
         editor.view.opacity()
     );
+    // Medido, no escrito a mano: bajo Xvfb la ventana no pasa de 1280 px
+    // (#301), y lo que este test afirma es que al revelar la vista el margen
+    // YA está acotado, no cuánto mide la pantalla de quien lo ejecute.
+    let ancho = win.width();
+    assert!(
+        ancho > 960,
+        "la ventana mide {ancho} px: demasiado estrecha"
+    );
     assert_eq!(
         editor.view.left_margin(),
-        187,
-        "el margen acotado ya esta aplicado al revelar"
+        ancho / 8,
+        "el margen acotado ya esta aplicado al revelar ({ancho} px)"
     );
 }
 
 /// Corrector (issue #62): las acciones spellcheck.* anaden al diccionario,
 /// ignoran la sesion y reemplazan la palabra bajo el cursor.
 #[test]
-#[ignore = "requiere display y diccionario del sistema (es_ES)"]
+#[ignore = "requiere display y diccionario del sistema (es_ES): lo ejecuta make check-gui"]
 fn menu_ortografia_sugerencias_y_diccionario() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");
@@ -659,7 +679,7 @@ fn menu_ortografia_sugerencias_y_diccionario() {
 /// Temas semánticos (issue #25): con el tema sepia elegido en la preferencia
 /// `theme`, los tags y la paleta toman sus colores.
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn tema_sepia_aplica_sus_colores() {
     gtk4::init().expect("GTK necesita un display");
     libadwaita::init().expect("libadwaita init");

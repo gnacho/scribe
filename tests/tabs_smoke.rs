@@ -101,7 +101,7 @@ fn act(
     gtk4::prelude::WidgetExt::activate_action(win, name, param)
 }
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test tabs_smoke -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn ciclo_de_vida_de_pestanas() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -263,7 +263,7 @@ fn ciclo_de_vida_de_pestanas() {
 /// siga activo (escribir y borrar todo). Con un diálogo pendiente la
 /// pestaña seguiría abierta, así que page_count discrimina el resultado.
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test tabs_smoke -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn cierre_borrador_vacio_sin_dialogo() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
@@ -391,7 +391,7 @@ fn busca_etiqueta(w: &gtk4::Widget) -> Option<String> {
 /// El test anterior a #131 pedía `menu_model()` en los dos casos y fallaba
 /// desde entonces sin que nadie lo viera, por ser `#[ignore]` (issue #267).
 #[test]
-#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test tabs_smoke recientes -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn menu_recientes_nunca_vacio() {
     // Los ajustes de este test no pueden tocar el dconf de quien lo ejecuta:
     // escribe en recent-files, que es una lista que el usuario ve.
@@ -474,7 +474,7 @@ fn menu_recientes_nunca_vacio() {
 /// A change on disk to a document without unsaved edits is reloaded at
 /// once, without the window losing and getting back the focus.
 #[test]
-#[ignore = "needs a display: xvfb-run -a cargo test --test tabs_smoke recarga -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn recarga_sin_cambio_de_foco() {
     gtk4::init().expect("GTK needs a display; run under xvfb-run");
     libadwaita::init().expect("libadwaita init");

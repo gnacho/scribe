@@ -105,7 +105,7 @@ fn activar(win: &ScribeWindow, accion: &str) {
 }
 
 #[test]
-#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test scroll_sync -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn los_dos_lados_ensenan_la_misma_parte_del_documento() {
     std::env::set_var("GSETTINGS_BACKEND", "memory");
 

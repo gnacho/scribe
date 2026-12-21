@@ -225,7 +225,7 @@ fn casos() -> Vec<(&'static str, String)> {
 }
 
 #[test]
-#[ignore = "requiere display y release: xvfb-run -a cargo test --release --test perf -- --ignored --nocapture"]
+#[ignore = "requiere display y compilación en release: lo ejecuta make check-gui"]
 fn presupuestos_apertura_y_decorado() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");

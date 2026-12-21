@@ -95,7 +95,7 @@ fn primer_rectangulo_visible(
 }
 
 #[test]
-#[ignore = "requiere display"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn la_casilla_se_centra_en_la_primera_linea_de_texto() {
     let _guardia = markdown_view::tests::gtk_compartido();
     for size in [9, 16, 20, 24, 32, 40] {

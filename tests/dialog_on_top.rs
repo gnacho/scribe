@@ -35,7 +35,7 @@ fn bombear() {
 }
 
 #[test]
-#[ignore]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn el_dialogo_espera_a_que_la_ventana_este_en_pantalla() {
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
 

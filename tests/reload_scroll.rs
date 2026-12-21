@@ -62,7 +62,7 @@ fn document(change: &str) -> String {
 }
 
 #[test]
-#[ignore = "needs a display: xvfb-run -a cargo test --test reload_scroll -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn reload_keeps_cursor_and_scroll() {
     gtk4::init().expect("GTK needs a display; run under xvfb-run");
     libadwaita::init().expect("libadwaita init");

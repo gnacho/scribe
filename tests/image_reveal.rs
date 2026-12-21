@@ -56,7 +56,7 @@ fn pon_cursor(ed: &editor::Editor, offset: i32) {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test image_reveal -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn la_imagen_en_bloque_revela_su_fuente_en_la_linea_del_cursor() {
     let _guardia = markdown_view::tests::gtk_compartido();
 

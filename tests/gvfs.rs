@@ -4,7 +4,8 @@
 //! URIs sintéticos: demuestran que la entrada y la salida ya no exigen una ruta
 //! local, no que un montaje real se comporte. Esto último solo se puede probar
 //! contra un demonio gvfs vivo, que no existe en el CI, así que estos tests van
-//! marcados `#[ignore]` y se lanzan a mano:
+//! marcados `#[ignore]`; los ejecuta `make check-gui`, que monta el backend
+//! de pruebas él mismo, o a mano:
 //!
 //! ```sh
 //! gio mount localtest:///
@@ -58,7 +59,7 @@ fn como_uri(ruta: &std::path::Path) -> String {
 }
 
 #[test]
-#[ignore = "necesita un montaje gvfs: gio mount localtest:///"]
+#[ignore = "requiere display y un montaje gvfs: lo ejecuta make check-gui"]
 fn un_documento_servido_por_gvfs_se_lee_y_se_guarda() {
     let dir = preparar("ida-y-vuelta");
     let fichero = dir.join("nota.md");
@@ -98,7 +99,7 @@ fn un_documento_servido_por_gvfs_se_lee_y_se_guarda() {
 }
 
 #[test]
-#[ignore = "necesita un montaje gvfs: gio mount localtest:///"]
+#[ignore = "requiere display y un montaje gvfs: lo ejecuta make check-gui"]
 fn guardar_crea_el_documento_si_todavia_no_existe() {
     // «Guardar como» sobre una carpeta remota: el fichero no está aún.
     let dir = preparar("crear");
@@ -126,7 +127,7 @@ fn guardar_crea_el_documento_si_todavia_no_existe() {
 /// con las mismas llamadas que usa `guardar_e_insertar_imagen`, que no se
 /// invoca aquí porque arrastra GTK y una ventana.
 #[test]
-#[ignore = "necesita un montaje gvfs: gio mount localtest:///"]
+#[ignore = "requiere display y un montaje gvfs: lo ejecuta make check-gui"]
 fn una_imagen_se_guarda_en_la_carpeta_images_del_documento_remoto() {
     let dir = preparar("imagenes");
     let base = gio::File::for_uri(&como_uri(&dir));
@@ -184,7 +185,7 @@ fn una_imagen_se_guarda_en_la_carpeta_images_del_documento_remoto() {
 }
 
 #[test]
-#[ignore = "necesita un montaje gvfs: gio mount localtest:///"]
+#[ignore = "requiere display y un montaje gvfs: lo ejecuta make check-gui"]
 fn un_documento_remoto_que_no_esta_falla_al_leerse() {
     // Un error real del backend se cuenta como error, no como documento vacío:
     // abrir una nota que ya no está no puede acabar borrándola al guardar.

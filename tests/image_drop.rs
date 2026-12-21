@@ -72,7 +72,7 @@ fn valor_de_ficheros(ficheros: &[gtk4::gio::File]) -> glib::Value {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test image_drop -- --ignored --test-threads=1"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn soltar_imagenes_las_copia_a_images_y_las_enlaza() {
     let _guardia = markdown_view::tests::gtk_compartido();
 

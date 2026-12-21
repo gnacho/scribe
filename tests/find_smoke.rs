@@ -56,7 +56,7 @@ fn seleccion(editor: &Editor) -> Option<String> {
 }
 
 #[test]
-#[ignore = "requiere display: xvfb-run -a cargo test --test find_smoke -- --ignored --nocapture"]
+#[ignore = "requiere display: lo ejecuta make check-gui"]
 fn recuento_saltos_y_vuelta_al_final() {
     // Los tests con GTK comparten el MainContext por defecto del proceso y GLib
     // no permite que dos hilos lo posean a la vez: con `--test-threads>1` el
