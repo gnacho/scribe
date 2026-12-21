@@ -10,8 +10,21 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  - --filesystem=xdg-documents
-  - --filesystem=xdg-download
+  # Un documento se abre donde esté, y eso significa el disco entero (#316).
+  #
+  # Antes aquí ponía `--filesystem=xdg-documents` y `--filesystem=xdg-download`,
+  # y solo parecía suficiente porque el documento de prueba siempre estaba en
+  # Documentos. Fuera de esas dos carpetas, Flatpak entrega el fichero por el
+  # portal de documentos: un directorio propio bajo /run/user/<uid>/doc/<id>/
+  # que contiene el documento y nada más. Una imagen guardada al lado no se ve
+  # desde ahí, así que `![alt](images/foto.png)` no carga, y `mkdir` en ese
+  # directorio responde EPERM, así que tampoco se puede añadir una. Medido.
+  #
+  # Un editor que pinta imágenes referidas por ruta relativa necesita la
+  # carpeta del documento, no el documento suelto, y el portal no la da. Es el
+  # mismo motivo por el que GNOME Text Editor y Apostrophe piden `host` en
+  # Flathub.
+  - --filesystem=host
   # Documentos en ubicaciones no locales (#250). Con estos dos permisos la
   # aplicación habla con los demonios de gvfs del equipo y abre por URI lo que
   # ya esté montado: un disco de red, un servidor SFTP, Google Drive.
