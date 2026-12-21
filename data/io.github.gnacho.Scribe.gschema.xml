@@ -145,50 +145,12 @@
       <summary>Recent files</summary>
     </key>
 
-    <!-- Which sidebar sections the user has folded away, by id
-         ("vault", "backlinks", "recents", "contents"). A list rather than
-         one key per section: the sections grow with the vault, and an
-         unknown id here is simply ignored (#280). -->
-    <key name="sidebar-collapsed" type="as">
-      <default>[]</default>
-      <summary>Folded sidebar sections</summary>
-    </key>
-
     <!-- With the split view open, scrolling one side moves the other (#270).
          On by default: it is what the split view is for. Someone reading one
          part while writing in another turns it off. -->
     <key name="sync-scroll" type="b">
       <default>true</default>
       <summary>Follow the editor in the rendered panel, and the other way round</summary>
-    </key>
-
-    <!-- How the note list is ordered: "name" or "recent". Anything else
-         reads as "name", so a value written by a future version does not
-         leave the list in a state this one cannot explain (#282). -->
-    <key name="vault-sort" type="s">
-      <default>'name'</default>
-      <summary>Order of the note list</summary>
-    </key>
-
-    <!-- Vault mode (#271). Off by default: with it off the editor behaves
-         exactly as it did before the mode existed, and no folder is read. -->
-    <key name="vault-mode" type="b">
-      <default>false</default>
-      <summary>Show the vault in the sidebar</summary>
-    </key>
-    <!-- Beta notice (#288). The mode is young and reads a whole folder, so
-         it says so once, the first time it is switched on. A key and not a
-         session flag: a notice that comes back every launch is a nag. -->
-    <key name="vault-beta-seen" type="b">
-      <default>false</default>
-      <summary>Whether the vault beta notice has been shown</summary>
-    </key>
-    <!-- A URI, like recent-files since #250, and empty when no vault has
-         been chosen. The index walks the folder with std::fs, so a vault
-         only works where GIO can give a local path for it. -->
-    <key name="vault-uri" type="s">
-      <default>''</default>
-      <summary>Folder opened as a vault</summary>
     </key>
 
     <key name="export-color-scheme" enum="io.github.gnacho.Scribe.ExportColorScheme">

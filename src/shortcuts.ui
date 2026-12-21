@@ -163,32 +163,8 @@
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
-                <property name="title" translatable="yes">Vault</property>
-                <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;v</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkShortcutsShortcut">
-                <property name="title" translatable="yes">Follow Link</property>
-                <property name="accelerator">&lt;Control&gt;Return</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkShortcutsShortcut">
                 <property name="title" translatable="yes">Reading Mode</property>
                 <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;r</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkShortcutsShortcut">
-                <property name="title" translatable="yes">Today's Note</property>
-                <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;d</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkShortcutsShortcut">
-                <property name="title" translatable="yes">New Note in Inbox</property>
-                <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;i</property>
               </object>
             </child>
             <child>

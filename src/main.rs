@@ -26,8 +26,6 @@ mod preview;
 mod recovery;
 mod settings;
 mod tema;
-mod vault;
-mod vault_report;
 mod window;
 
 use settings::AppSettings;
@@ -156,20 +154,6 @@ fn main() -> glib::ExitCode {
             ("win.close-fences", &["<Ctrl><Alt>f"]),
             ("win.export-pdf", &["<Ctrl>p"]),
             ("win.toggle-sidebar", &["F9"]),
-            // El vault (#274) va en Ctrl+Shift+V: en otras aplicaciones esa
-            // combinación pega sin formato, pero aquí el texto pegado ya es
-            // texto plano y no hay nada que quitarle, así que el hueco está
-            // libre y queda al lado de las demás alternancias de vista.
-            ("win.toggle-vault", &["<Ctrl><Shift>v"]),
-            // Seguir el wikilink del cursor (#278). Ctrl+Intro estaba libre y
-            // en el editor no compite con nada: Intro a secas sigue siendo
-            // párrafo nuevo.
-            ("win.follow-link", &["<Ctrl>Return", "<Ctrl>KP_Enter"]),
-            // Navegación del vault (#282). Ctrl+Shift+D por «daily» y
-            // Ctrl+Shift+I por «inbox»: las dos estaban libres y no compiten
-            // con nada del editor.
-            ("win.vault-today", &["<Ctrl><Shift>d"]),
-            ("win.vault-inbox", &["<Ctrl><Shift>i"]),
             ("win.toggle-preview", &["<Ctrl><Shift>p"]),
             // Modo lectura (#269): Ctrl+Shift+R por «reading», libre, y al
             // lado de la vista dividida de la que es continuación. Escape es

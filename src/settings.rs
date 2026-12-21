@@ -488,18 +488,6 @@ impl AppSettings {
         false
     );
     prop!(show_sidebar, set_show_sidebar, "show-sidebar", bool, false);
-    // Modo vault (#271). Apagado de serie: mientras lo esté, la ventana no
-    // lee ninguna carpeta y se comporta como antes de que el modo existiera.
-    prop!(vault_mode, set_vault_mode, "vault-mode", bool, false);
-    // Aviso de beta (#288): se enseña una vez y no vuelve.
-    prop!(
-        vault_beta_seen,
-        set_vault_beta_seen,
-        "vault-beta-seen",
-        bool,
-        false
-    );
-    prop!(vault_uri, set_vault_uri, "vault-uri", String, "");
     prop!(show_preview, set_show_preview, "show-preview", bool, false);
     prop!(font_size, set_font_size, "font-size", i32, 16);
     prop!(line_spacing, set_line_spacing, "line-spacing", f64, 1.7);
@@ -654,55 +642,6 @@ impl AppSettings {
         self.set(|s| {
             if let Err(e) = s.set_boolean("sync-scroll", on) {
                 log_set_error("sync-scroll", e);
-            }
-        });
-    }
-
-    /// Orden de la lista de notas del vault: por nombre o por última
-    /// edición. Un valor desconocido se lee como «por nombre» (#282).
-    pub fn vault_sort_recent(&self) -> bool {
-        self.get(false, |s| s.string("vault-sort") == "recent")
-    }
-
-    pub fn set_vault_sort_recent(&self, recent: bool) {
-        let nick = if recent { "recent" } else { "name" };
-        self.set(|s| {
-            if let Err(e) = s.set_string("vault-sort", nick) {
-                log_set_error("vault-sort", e);
-            }
-        });
-    }
-
-    /// Secciones de la barra lateral que el usuario ha plegado, por id. Una
-    /// lista y no una clave por sección: las secciones crecen con el vault, y
-    /// un id que ya no exista aquí simplemente se ignora (#280).
-    pub fn sidebar_collapsed(&self) -> Vec<String> {
-        self.get(Vec::new(), |s| {
-            s.strv("sidebar-collapsed")
-                .iter()
-                .map(|g| g.to_string())
-                .collect()
-        })
-    }
-
-    pub fn set_section_collapsed(&self, id: &str, collapsed: bool) {
-        let mut list = self.sidebar_collapsed();
-        if collapsed {
-            if list.iter().any(|s| s == id) {
-                return;
-            }
-            list.push(id.to_string());
-        } else {
-            let antes = list.len();
-            list.retain(|s| s != id);
-            if list.len() == antes {
-                return;
-            }
-        }
-        self.set(|s| {
-            let refs: Vec<&str> = list.iter().map(|s| s.as_str()).collect();
-            if let Err(e) = s.set_strv("sidebar-collapsed", refs) {
-                log_set_error("sidebar-collapsed", e);
             }
         });
     }

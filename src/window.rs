@@ -3,87 +3,17 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use std::cell::{Cell, RefCell};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-use crate::editor::{Editor, VaultLinks};
+use crate::editor::Editor;
 use crate::export_pdf;
 use crate::file_manager::{FileManager, OpenOutcome, Outcome};
 use crate::preferences;
 use crate::preview::PreviewPanel;
 use crate::recovery;
 use crate::settings::AppSettings;
-use crate::vault;
-use crate::vault_report;
-
-/// Primer icono que cuelga de un widget, por nombre. Superficie de los
-/// tests: AdwActionRow no deja consultar sus prefijos.
-#[allow(dead_code)]
-fn buscar_icono(w: &gtk4::Widget, out: &mut Option<String>) {
-    if out.is_some() {
-        return;
-    }
-    if let Ok(img) = w.clone().downcast::<gtk4::Image>() {
-        *out = img.icon_name().map(|n| n.to_string());
-        return;
-    }
-    let mut child = w.first_child();
-    while let Some(c) = child {
-        buscar_icono(&c, out);
-        child = c.next_sibling();
-    }
-}
-
-thread_local! {
-    /// Hoja de estilos con el color de cada carpeta del vault (#282). Una
-    /// sola para toda la aplicación, instalada la primera vez que se pinta
-    /// una carpeta y recargada entera cuando cambia el vault: un provider por
-    /// ventana se iría acumulando en el display, que es el error que ya se
-    /// arregló con el CSS del editor (D9).
-    static FOLDER_CSS: RefCell<Option<gtk4::CssProvider>> = const { RefCell::new(None) };
-}
-
-/// Clase CSS de una carpeta. El nombre no puede ir tal cual en un selector
-/// (puede llevar espacios, acentos o un punto), así que se usa su hash.
-fn folder_css_class(folder: &str) -> String {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    folder.hash(&mut h);
-    format!("vault-folder-{:x}", h.finish())
-}
-
-/// Recarga la hoja con un color por carpeta. Los valores ya vienen validados
-/// del índice, que es donde se decide qué es un color.
-fn install_folder_colors(index: &vault::Vault) {
-    let mut css = String::new();
-    for folder in index.folders() {
-        if folder.is_empty() {
-            continue;
-        }
-        let style = index.styles.get(&folder);
-        css.push_str(&format!(
-            ".{} {{ color: {}; }}\n",
-            folder_css_class(&folder),
-            style.color
-        ));
-    }
-    FOLDER_CSS.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        let provider = slot.get_or_insert_with(|| {
-            let provider = gtk4::CssProvider::new();
-            if let Some(display) = gtk4::gdk::Display::default() {
-                gtk4::style_context_add_provider_for_display(
-                    &display,
-                    &provider,
-                    gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
-                );
-            }
-            provider
-        });
-        provider.load_from_string(&css);
-    });
-}
 
 const SHORTCUTS_UI: &str = include_str!("shortcuts.ui");
 
@@ -93,11 +23,6 @@ type NewDocument = Rc<dyn Fn()>;
 /// Factoría de documentos: texto inicial y fichero asociado (si lo hay).
 /// Devuelve el documento creado, ya insertado en el TabView y seleccionado.
 type CreateDocument = Rc<dyn Fn(String, Option<gio::File>) -> Rc<Document>>;
-/// Hueco donde la ventana deja cómo enganchar un documento recién creado a
-/// lo que vive fuera de él: el vault (#278) y el scroll sincronizado (#270).
-/// La factoría no puede hacerlo ella misma porque esas piezas se montan
-/// después, así que se queda con el hueco y lo invoca cuando ya está lleno.
-type ConectarDocumento = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
 /// Un documento abierto: su editor, su estado de guardado y su pestaña.
 /// La ventana guarda `RefCell<Vec<Rc<Document>>>` y localiza cada documento
@@ -206,49 +131,11 @@ fn pestanas_invertidas() -> bool {
     layout_invierte_pestanas(&layout)
 }
 
-/// El menú principal y la sección que solo existe con el vault encendido.
-///
-/// El vault es opcional y nace apagado, así que apagado no puede ocupar media
-/// carta del menú (#293): sus órdenes de navegación entran al encenderlo y se
-/// van al apagarlo. Se quedan siempre las dos que lo gobiernan, abrir una
-/// carpeta como vault y el interruptor del modo; sin ellas no habría por
-/// dónde entrar.
-struct MenuPrincipal {
-    modelo: gio::Menu,
-    vault: gio::Menu,
-}
-
-impl MenuPrincipal {
-    /// Pone o quita las órdenes del vault según el modo.
-    fn mostrar_vault(&self, encendido: bool) {
-        self.vault.remove_all();
-        if !encendido {
-            return;
-        }
-        // Navegación del vault (#282). En el menú además de en la cabecera de
-        // la sección, que solo se ve con la barra lateral abierta: una orden
-        // que vive únicamente en un botón pequeño es una orden que no se
-        // encuentra.
-        self.vault
-            .append(Some(&gettext("Today's Note")), Some("win.vault-today"));
-        self.vault
-            .append(Some(&gettext("New Note in Inbox")), Some("win.vault-inbox"));
-        self.vault.append(
-            Some(&gettext("Links That Lead Nowhere…")),
-            Some("win.vault-unresolved"),
-        );
-        self.vault.append(
-            Some(&gettext("Sort Notes by Last Edited")),
-            Some("win.vault-sort-recent"),
-        );
-    }
-}
-
 /// El menú del botón hamburguesa. Aparte de la ventana porque es el único
 /// inventario de lo que la aplicación ofrece con el ratón: una función que se
 /// puede leer entera, y mirar en un test, evita que una orden vuelva a quedar
 /// solo en un atajo (#249).
-fn construir_menu_principal() -> MenuPrincipal {
+fn construir_menu_principal() -> gio::Menu {
     let menu = gio::Menu::new();
 
     let file_section = gio::Menu::new();
@@ -256,27 +143,10 @@ fn construir_menu_principal() -> MenuPrincipal {
     file_section.append(Some(&gettext("Save _As…")), Some("win.save-as"));
     file_section.append(Some(&gettext("Export to _PDF…")), Some("win.export-pdf"));
     file_section.append(Some(&gettext("Print Pre_view…")), Some("win.preview-pdf"));
-    file_section.append(
-        Some(&gettext("Open Folder as _Vault…")),
-        Some("win.open-vault"),
-    );
     menu.append_section(None, &file_section);
-
-    // Sección propia y vacía de salida: una sección sin elementos no pinta
-    // nada, ni siquiera el separador, así que el menú con el modo apagado
-    // queda igual que si el vault no existiera.
-    let vault_section = gio::Menu::new();
-    menu.append_section(None, &vault_section);
 
     let view_section = gio::Menu::new();
     view_section.append(Some(&gettext("Sidebar")), Some("win.toggle-sidebar"));
-    // Alternancia con estado, así que sale marcada con el modo encendido
-    // (#274). Está en el menú desde el primer día a propósito: un modo que
-    // solo se alcanza por atajo es un modo que nadie encuentra (#249).
-    view_section.append(Some(&gettext("Vault")), Some("win.toggle-vault"));
-    // «Ordenar notas por última edición» ordena la lista del vault, así que
-    // vive con el resto de sus órdenes y entra y sale con el modo (#293).
-    //
     // La vista dividida perdió su botón en la cabecera cuando el modo máquina
     // de escribir ocupó ese hueco (#151) y se quedó solo en Ctrl+Shift+P, es
     // decir, invisible para quien no abra la ventana de atajos (#249). La
@@ -306,10 +176,7 @@ fn construir_menu_principal() -> MenuPrincipal {
     app_section.append(Some(&gettext("_About Scribe")), Some("win.about"));
     menu.append_section(None, &app_section);
 
-    MenuPrincipal {
-        modelo: menu,
-        vault: vault_section,
-    }
+    menu
 }
 
 impl Document {
@@ -544,29 +411,6 @@ pub struct ScribeWindow {
     /// Superficie del test de la barra de pestañas (issue #26).
     #[allow(dead_code)]
     tab_bar: adw::TabBar,
-    /// Índice del vault, vacío mientras el modo está apagado (#274). Lo leen
-    /// las fases siguientes (enlaces y backlinks) y, por ahora, los tests del
-    /// interruptor del modo.
-    #[allow(dead_code)]
-    vault_index: Rc<RefCell<Option<vault::Vault>>>,
-    /// Vuelve a leer la carpeta del vault y repinta su sección. Superficie de
-    /// los tests: el modo se enciende desde los ajustes y hay que repintar sin
-    /// pasar por la acción de la ventana.
-    #[allow(dead_code)]
-    refresh_vault: Rc<dyn Fn()>,
-    /// La lista de backlinks de la barra lateral. La guarda el struct para
-    /// que los tests puedan leer lo que muestra sin ir a buscarla por el
-    /// árbol de widgets, donde es indistinguible de la del vault (#280).
-    #[allow(dead_code)]
-    backlinks_list: gtk4::ListBox,
-    /// La sección que la envuelve: es la que se enseña y se esconde, y la
-    /// que el usuario pliega.
-    #[allow(dead_code)]
-    backlinks_section: gtk4::Expander,
-    /// La lista de notas del vault, superficie de los tests de orden y de
-    /// estilos de carpeta (#282).
-    #[allow(dead_code)]
-    vault_list: gtk4::ListBox,
     /// El reparto editor/panel, para comprobar en los tests qué enseña el
     /// modo lectura (#269).
     #[allow(dead_code)]
@@ -950,157 +794,23 @@ impl ScribeWindow {
             .css_classes(vec!["navigation-sidebar".to_string()])
             .build();
 
-        // Cada sección de la barra lateral se pliega con un clic y recuerda
-        // si lo estaba (#280). Con el vault encendido son cuatro, y la
-        // siguiente fase trae más: sin poder plegar, la que te interesa acaba
-        // fuera de la pantalla. El estado va en una lista de ids en los
-        // ajustes, no en una clave por sección.
-        let section = {
-            let settings = settings.clone();
-            move |text: &str, id: &'static str, child: &gtk4::Widget, marca: Option<&str>| {
-                let title = gtk4::Label::builder()
-                    .label(text)
-                    .halign(gtk4::Align::Start)
-                    .css_classes(vec!["heading".to_string(), "dim-label".to_string()])
-                    .build();
-                // Una marca junto al título, para lo que no es tan viejo como
-                // el resto del editor (#288). Va en el widget del título y no
-                // dentro de la sección porque tiene que verse también con la
-                // sección plegada, que es justo cuando uno no la está mirando.
-                let label_widget: gtk4::Widget = match marca {
-                    Some(marca) => {
-                        let caja = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-                        caja.append(&title);
-                        let pildora = gtk4::Label::builder()
-                            .label(marca)
-                            .valign(gtk4::Align::Center)
-                            .css_classes(vec![
-                                "caption".to_string(),
-                                "accent".to_string(),
-                                "heading".to_string(),
-                            ])
-                            .build();
-                        caja.append(&pildora);
-                        caja.upcast()
-                    }
-                    None => title.upcast(),
-                };
-                let expander = gtk4::Expander::builder()
-                    .label_widget(&label_widget)
-                    .child(child)
-                    .expanded(!settings.sidebar_collapsed().iter().any(|s| s == id))
-                    .margin_start(12)
-                    .margin_top(12)
-                    .margin_bottom(2)
-                    .build();
-                expander.connect_expanded_notify({
-                    let settings = settings.clone();
-                    move |e| settings.set_section_collapsed(id, !e.is_expanded())
-                });
-                expander
-            }
-        };
-
-        // Modo vault (#271/#274): una sección más de la barra lateral, con
-        // las notas de la carpeta abierta como vault. Nace oculta y solo
-        // `refresh_vault` la enseña, así que con el modo apagado la barra
-        // lateral es exactamente la de siempre.
-        let vault_list = gtk4::ListBox::builder()
-            .selection_mode(gtk4::SelectionMode::None)
-            .css_classes(vec!["navigation-sidebar".to_string()])
-            .build();
-        // Las acciones del vault viven en la cabecera de su sección y no en
-        // una sección propia: son órdenes, no listas, y la barra lateral ya
-        // tiene cuatro secciones (#282). Las mismas órdenes están en el menú
-        // y con atajo, que es por donde las encuentra quien no mira aquí.
-        let vault_actions = gtk4::Box::builder()
-            .orientation(gtk4::Orientation::Horizontal)
-            .spacing(2)
-            .margin_start(6)
-            .margin_end(6)
-            .margin_top(2)
-            .build();
-        let boton = |icono: &str, tooltip: String, accion: &str| {
-            gtk4::Button::builder()
-                .icon_name(icono)
-                .tooltip_text(tooltip)
-                .action_name(accion)
-                .css_classes(vec!["flat".to_string()])
+        let section = |text: &str| {
+            gtk4::Label::builder()
+                .label(text)
+                .halign(gtk4::Align::Start)
+                .css_classes(vec!["heading".to_string(), "dim-label".to_string()])
+                .margin_start(12)
+                .margin_top(12)
+                .margin_bottom(2)
                 .build()
         };
-        vault_actions.append(&boton(
-            "x-office-calendar-symbolic",
-            gettext("Today's Note"),
-            "win.vault-today",
-        ));
-        vault_actions.append(&boton(
-            "folder-download-symbolic",
-            gettext("New Note in Inbox"),
-            "win.vault-inbox",
-        ));
-        // El informe de enlaces rotos (#284) va aquí y no en una sección
-        // propia: se mira de vez en cuando, no mientras se escribe.
-        vault_actions.append(&boton(
-            // `link-symbolic` no existe en Adwaita y GTK lo resuelve a un
-            // icono roto; el eslabón de cadena es este.
-            "insert-link-symbolic",
-            gettext("Links That Lead Nowhere"),
-            "win.vault-unresolved",
-        ));
-        let vault_sort_toggle = gtk4::ToggleButton::builder()
-            .icon_name("view-sort-descending-symbolic")
-            .tooltip_text(gettext("Sort by Last Edited"))
-            .action_name("win.vault-sort-recent")
-            .css_classes(vec!["flat".to_string()])
-            .halign(gtk4::Align::End)
-            .hexpand(true)
-            .build();
-        vault_actions.append(&vault_sort_toggle);
-
-        let vault_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        vault_box.append(&vault_actions);
-        vault_box.append(&vault_list);
-        // El vault es lo más joven de la barra lateral y lo que más hace
-        // por su cuenta: la marca lo dice mientras dure (#288).
-        let vault_section = section(
-            &gettext("Vault"),
-            "vault",
-            &vault_box.clone().upcast(),
-            Some(&gettext("Beta")),
-        );
-        vault_section.set_visible(false);
-
-        // Backlinks (#280): qué notas apuntan a la que se está editando. Va
-        // pegada a la del vault porque es la misma idea vista del revés, y
-        // nace oculta igual que ella: sin vault, no existe.
-        let backlinks_list = gtk4::ListBox::builder()
-            .selection_mode(gtk4::SelectionMode::None)
-            .css_classes(vec!["navigation-sidebar".to_string()])
-            .build();
-        let backlinks_section = section(
-            &gettext("Backlinks"),
-            "backlinks",
-            &backlinks_list.clone().upcast(),
-            None,
-        );
-        backlinks_section.set_visible(false);
 
         let sidebar_content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         sidebar_content.append(&sidebar_filter);
-        sidebar_content.append(&vault_section);
-        sidebar_content.append(&backlinks_section);
-        sidebar_content.append(&section(
-            &gettext("Recents"),
-            "recents",
-            &recents_list.clone().upcast(),
-            None,
-        ));
-        sidebar_content.append(&section(
-            &gettext("Contents"),
-            "contents",
-            &toc_list.clone().upcast(),
-            None,
-        ));
+        sidebar_content.append(&section(&gettext("Recents")));
+        sidebar_content.append(&recents_list);
+        sidebar_content.append(&section(&gettext("Contents")));
+        sidebar_content.append(&toc_list);
 
         let sidebar_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         sidebar_box.set_width_request(280);
@@ -1332,12 +1042,8 @@ impl ScribeWindow {
 
         // ---- menú principal ----
         let menu = construir_menu_principal();
-        // El menú nace con el vault que haya: arrancar con sus órdenes y
-        // quitarlas después se vería como un parpadeo (#293).
-        menu.mostrar_vault(settings.vault_mode());
-        let menu_vault = Rc::new(menu);
 
-        let popover = gtk4::PopoverMenu::from_model(Some(&menu_vault.modelo));
+        let popover = gtk4::PopoverMenu::from_model(Some(&menu));
         menu_button.set_popover(Some(&popover));
 
         let toolbar_view = adw::ToolbarView::new();
@@ -1737,15 +1443,8 @@ impl ScribeWindow {
         // cablea sus señales. Todo closure registrado en el editor o en la
         // ventana captura Weak del Document o de la lista (R3); los timeouts
         // one-shot acotados pueden capturar en fuerte.
-        // Hueco para conectar cada documento recién creado con el vault. La
-        // pieza que lo hace necesita el índice y la forma de abrir una nota,
-        // que se montan más abajo, así que la factoría se queda con el hueco
-        // y este se rellena en cuanto existe (#278).
-        let conectar_documento: ConectarDocumento = Rc::new(RefCell::new(None));
-
         let create_document: CreateDocument = {
             let settings = settings.clone();
-            let conectar_documento = conectar_documento.clone();
             let documents = Rc::downgrade(&documents);
             // Debil: finish_close (que lo captura) vive en una senal del
             // propio TabView; en fuerte seria un ciclo (R3).
@@ -1937,15 +1636,6 @@ impl ScribeWindow {
                 if let Some(docs) = documents.upgrade() {
                     docs.borrow_mut().push(doc.clone());
                 }
-                // Conectar el documento nuevo con el vault va aquí y no en
-                // `page_attached`: la señal se emite al añadir la página, que
-                // es antes de que el documento entre en la lista, así que allí
-                // no habría a quién conectar (#278). El hueco se rellena más
-                // abajo, cuando existen el índice y la forma de abrir notas.
-                let conectar = conectar_documento.borrow().clone();
-                if let Some(conectar) = conectar {
-                    conectar();
-                }
                 tab_view.set_selected_page(&doc.page);
                 refresh_tabs();
                 let text = doc.editor.text();
@@ -1963,7 +1653,6 @@ impl ScribeWindow {
         // reutiliza la pestaña virgen si es la única y crea pestaña nueva en
         // cualquier otro caso.
         let open_loaded: Rc<dyn Fn(gio::File, String)> = {
-            let conectar_documento = conectar_documento.clone();
             let documents = Rc::downgrade(&documents);
             let tab_view = tab_view.clone();
             let settings = settings.clone();
@@ -2021,14 +1710,6 @@ impl ScribeWindow {
                 settings.push_recent_file(&file.uri());
                 refresh_recents("");
                 refresh_tabs();
-                // Abrir no siempre cambia de pestaña: la primera, que nace
-                // vacía, se reutiliza. Sin esto, arrancar Scribe con una nota
-                // del vault no enseñaba sus backlinks hasta tocar otra
-                // pestaña (#280).
-                let conectar = conectar_documento.borrow().clone();
-                if let Some(conectar) = conectar {
-                    conectar();
-                }
             })
         };
 
@@ -2063,404 +1744,6 @@ impl ScribeWindow {
                 load_file(file, Some((line, column)));
             })
         };
-
-        // ============================ MODO VAULT ==============================
-        // Fase 2 de #271. El índice vive aquí, en la ventana, y se rellena
-        // SOLO cuando el modo está encendido: con el modo apagado no se lee
-        // ninguna carpeta, que es la condición con la que entró el modo.
-        let vault_index: Rc<RefCell<Option<vault::Vault>>> = Rc::new(RefCell::new(None));
-        // Ruta de cada fila pintada, por posición. La activación se atiende en
-        // el ListBox y no en la fila: `AdwActionRow::activated` solo salta con
-        // un widget activable detrás, y con un clic normal no se emitía.
-        // Mismo patrón que la lista de contenidos.
-        let vault_paths: Rc<RefCell<Vec<Option<PathBuf>>>> = Rc::new(RefCell::new(Vec::new()));
-
-        // Carpeta del vault configurada, si hay y si se puede indexar. El
-        // índice recorre el disco con `std::fs`, así que un vault sin ruta
-        // local (un recurso remoto de gvfs) no se puede abrir: se trata como
-        // «no hay vault» en vez de fingir que está vacío.
-        let vault_root: Rc<dyn Fn() -> Option<PathBuf>> = {
-            let settings = settings.clone();
-            Rc::new(move || {
-                let uri = settings.vault_uri();
-                if uri.is_empty() {
-                    return None;
-                }
-                gio::File::for_uri(&uri).path()
-            })
-        };
-
-        // Pintar la lista y leer la carpeta son dos cosas distintas, y se
-        // separan porque el filtro de la barra lateral repinta en cada tecla:
-        // reindexar ahí haría un recorrido del disco por pulsación.
-        let paint_vault: Rc<dyn Fn()> = {
-            let settings = settings.clone();
-            let vault_index = vault_index.clone();
-            let vault_section = vault_section.clone();
-            let vault_list = vault_list.clone();
-            let vault_paths = vault_paths.clone();
-            // El filtro se lee de la entrada y no llega como argumento: así no
-            // hay dos ideas de lo que el usuario escribió, venga el repintado
-            // de donde venga.
-            let sidebar_filter = sidebar_filter.clone();
-            Rc::new(move || {
-                while let Some(child) = vault_list.first_child() {
-                    vault_list.remove(&child);
-                }
-                vault_paths.borrow_mut().clear();
-
-                if !settings.vault_mode() {
-                    vault_section.set_visible(false);
-                    sidebar_filter.set_placeholder_text(Some(&gettext("Filter recents…")));
-                    return;
-                }
-
-                vault_section.set_visible(true);
-                // Con el vault encendido la entrada filtra las dos listas, y
-                // el texto lo dice: prometer solo los recientes mientras se
-                // recortan las notas confunde.
-                sidebar_filter.set_placeholder_text(Some(&gettext("Filter notes and recents…")));
-
-                // Las filas que no son una nota (elegir carpeta, vault
-                // vacío, sin resultados) también ocupan una posición, así que
-                // entran en la lista de rutas sin ruta.
-                let fila_suelta = |texto: &str, accion: Option<&str>| {
-                    let row = adw::ActionRow::builder()
-                        .title(texto)
-                        .activatable(accion.is_some())
-                        .build();
-                    if let Some(accion) = accion {
-                        // Esta sí es activable por acción, que GtkListBox
-                        // dispara en la fila sin pasar por «activated».
-                        row.set_action_name(Some(accion));
-                        row.add_prefix(&gtk4::Image::from_icon_name("folder-open-symbolic"));
-                    } else {
-                        row.add_css_class("dim-label");
-                    }
-                    vault_paths.borrow_mut().push(None);
-                    row
-                };
-
-                let guard = vault_index.borrow();
-                let Some(index) = guard.as_ref() else {
-                    // Encendido pero sin índice: o no hay carpeta elegida
-                    // todavía, o la que hay no se pudo leer. La fila es el
-                    // sitio donde elegir una.
-                    vault_list.append(&fila_suelta(
-                        &gettext("Choose a folder…"),
-                        Some("win.open-vault"),
-                    ));
-                    return;
-                };
-
-                let needle = sidebar_filter.text().to_string();
-                let mut shown: Vec<&vault::Note> = if needle.trim().is_empty() {
-                    index.notes.iter().collect()
-                } else {
-                    index.filter(&needle)
-                };
-                // «Editadas hace poco» es un orden de esta misma lista y no
-                // una lista aparte: la nota que buscas suele ser la última
-                // que tocaste, y duplicarla en otra sección solo alarga la
-                // barra lateral (#282). El filtro se respeta: ordenar no es
-                // buscar.
-                if settings.vault_sort_recent() {
-                    shown.sort_by(|a, b| {
-                        b.modified
-                            .cmp(&a.modified)
-                            .then_with(|| a.rel.to_lowercase().cmp(&b.rel.to_lowercase()))
-                    });
-                }
-
-                if index.notes.is_empty() {
-                    vault_list.append(&fila_suelta(&gettext("No notes in this vault"), None));
-                } else if shown.is_empty() {
-                    vault_list.append(&fila_suelta(&gettext("No results"), None));
-                }
-                // Icono y color por carpeta (#282): el vault que se reconoce
-                // de un vistazo. Los valores salen de un fichero dentro del
-                // propio vault, así que el índice ya los ha filtrado.
-                install_folder_colors(index);
-                for note in shown {
-                    let row = adw::ActionRow::builder()
-                        .title(note.display_name())
-                        .subtitle(note.folder())
-                        .activatable(true)
-                        .build();
-                    let folder = note.folder();
-                    if !folder.is_empty() {
-                        let style = index.styles.get(folder);
-                        let icon = gtk4::Image::from_icon_name(&style.icon);
-                        icon.add_css_class(&folder_css_class(folder));
-                        row.add_prefix(&icon);
-                    }
-                    vault_paths.borrow_mut().push(Some(note.path.clone()));
-                    vault_list.append(&row);
-                }
-            })
-        };
-
-        // Relee la carpeta y repinta. Con el modo apagado suelta el índice y
-        // no toca el disco, que es la condición con la que entró el modo.
-        // Relee la carpeta. Con el modo apagado suelta el índice y no toca el
-        // disco, que es la condición con la que entró el modo.
-        let rescan_vault: Rc<dyn Fn()> = {
-            let settings = settings.clone();
-            let vault_index = vault_index.clone();
-            let vault_root = vault_root.clone();
-            Rc::new(move || {
-                let index = if settings.vault_mode() {
-                    match vault_root().map(vault::Vault::scan) {
-                        Some(Ok(index)) => Some(index),
-                        Some(Err(e)) => {
-                            eprintln!("scribe: no se pudo leer el vault: {e}");
-                            None
-                        }
-                        None => None,
-                    }
-                } else {
-                    None
-                };
-                *vault_index.borrow_mut() = index;
-            })
-        };
-
-        // Repinta los documentos abiertos. Hace falta cuando cambia lo que
-        // resuelve un `[[enlace]]`: crear una nota no toca el texto de la
-        // nota que enlazaba a ella, pero sí cambia su color (#278).
-        let repaint_editors: Rc<dyn Fn()> = {
-            let documents = Rc::downgrade(&documents);
-            Rc::new(move || {
-                if let Some(docs) = documents.upgrade() {
-                    for doc in docs.borrow().iter() {
-                        doc.editor.refresh();
-                    }
-                }
-            })
-        };
-
-        // Seguir un `[[enlace]]`: abre la nota, y si no existe la crea. Ese es
-        // el motivo de tener wikilinks: se escribe el enlace primero y la nota
-        // después. La nota nueva cambia el índice, así que se reindexa y se
-        // repinta antes de abrirla.
-        let follow_wikilink: Rc<dyn Fn(&str)> = {
-            let vault_index = vault_index.clone();
-            let rescan_vault = rescan_vault.clone();
-            let paint_vault = paint_vault.clone();
-            let repaint_editors = repaint_editors.clone();
-            let open_path_at = open_path_at.clone();
-            let toast = toast.clone();
-            Rc::new(move |target: &str| {
-                // El índice se suelta antes de reindexar: `rescan_vault` lo
-                // reemplaza y tenerlo prestado aquí sería un panic.
-                let resultado = {
-                    let guard = vault_index.borrow();
-                    let Some(index) = guard.as_ref() else {
-                        return;
-                    };
-                    let existia = index.resolve(target).is_some();
-                    index.open_or_create(target).map(|path| (path, existia))
-                };
-                match resultado {
-                    Ok((path, existia)) => {
-                        if !existia {
-                            rescan_vault();
-                            paint_vault();
-                            repaint_editors();
-                        }
-                        open_path_at(&gio::File::for_path(&path), 1, 1);
-                    }
-                    Err(e) => toast(&format!(
-                        "{}: {e}",
-                        gettext("The note could not be created")
-                    )),
-                }
-            })
-        };
-
-        // Conecta cada documento abierto con el vault, o lo desconecta con el
-        // modo apagado. El editor no sabe nada de vaults: recibe cómo se
-        // resuelve un destino y qué hacer al seguirlo.
-        let apply_vault_links: Rc<dyn Fn()> = {
-            let settings = settings.clone();
-            let documents = Rc::downgrade(&documents);
-            let vault_index = vault_index.clone();
-            let follow_wikilink = follow_wikilink.clone();
-            // Consulta el índice vivo, así que sigue valiendo después de
-            // reindexar y no hay que rearmar el puente por eso.
-            let resolves: Rc<dyn Fn(&str) -> bool> = {
-                let vault_index = vault_index.clone();
-                Rc::new(move |target: &str| {
-                    vault_index
-                        .borrow()
-                        .as_ref()
-                        .is_some_and(|index| index.resolve(target).is_some())
-                })
-            };
-            Rc::new(move || {
-                let Some(docs) = documents.upgrade() else {
-                    return;
-                };
-                // Sin carpeta legible no hay con qué resolver, así que los
-                // enlaces se quedan como texto en vez de salir todos rotos.
-                let activo = settings.vault_mode() && vault_index.borrow().is_some();
-                for doc in docs.borrow().iter() {
-                    let links = activo.then(|| VaultLinks {
-                        resolves: resolves.clone(),
-                        follow: follow_wikilink.clone(),
-                    });
-                    doc.editor.set_vault_links(links);
-                }
-            })
-        };
-
-        // Backlinks de la nota activa (#280). Se pinta desde el índice, que
-        // es de la última lectura del disco: lo que se acaba de teclear no
-        // está ahí todavía, y por eso la sección se refresca al guardar.
-        let backlinks_targets: Rc<RefCell<Vec<(PathBuf, u32)>>> = Rc::new(RefCell::new(Vec::new()));
-        let paint_backlinks: Rc<dyn Fn()> = {
-            let settings = settings.clone();
-            let vault_index = vault_index.clone();
-            let active_document = active_document.clone();
-            let backlinks_section = backlinks_section.clone();
-            let backlinks_list = backlinks_list.clone();
-            let backlinks_targets = backlinks_targets.clone();
-            Rc::new(move || {
-                while let Some(child) = backlinks_list.first_child() {
-                    backlinks_list.remove(&child);
-                }
-                backlinks_targets.borrow_mut().clear();
-
-                let ocultar = || backlinks_section.set_visible(false);
-                if !settings.vault_mode() {
-                    ocultar();
-                    return;
-                }
-                let guard = vault_index.borrow();
-                let Some(index) = guard.as_ref() else {
-                    ocultar();
-                    return;
-                };
-                // Un documento que no es una nota de este vault no tiene
-                // backlinks por definición: la sección se calla entera en vez
-                // de enseñar un encabezado vacío.
-                let Some(nota) = active_document()
-                    .and_then(|doc| doc.fichero())
-                    .and_then(|file| file.path())
-                    .and_then(|path| index.note_at(&path))
-                else {
-                    ocultar();
-                    return;
-                };
-
-                backlinks_section.set_visible(true);
-
-                let refs = index.backlinks(&nota.rel);
-                if refs.is_empty() {
-                    // Que una nota no tenga backlinks es información, no un
-                    // error: se dice, en vez de dejar un hueco mudo.
-                    let row = adw::ActionRow::builder()
-                        .title(gettext("No notes link here"))
-                        .build();
-                    row.add_css_class("dim-label");
-                    backlinks_list.append(&row);
-                    return;
-                }
-                for (origen, link) in refs {
-                    let row = adw::ActionRow::builder()
-                        .title(origen.display_name())
-                        // La línea entera como contexto: ver desde dónde
-                        // enlaza evita abrir la nota para averiguarlo.
-                        .subtitle(&link.context)
-                        .activatable(true)
-                        .build();
-                    backlinks_targets
-                        .borrow_mut()
-                        .push((origen.path.clone(), link.line as u32));
-                    backlinks_list.append(&row);
-                }
-            })
-        };
-
-        // Una nota acaba de llegar al disco. El índice se pone al día leyendo
-        // SOLO ese fichero: reescanear la carpeta entera en cada guardado
-        // (y el autoguardado es frecuente) sería recorrer el vault cada pocos
-        // segundos. Lo que se repinta depende de lo que haya cambiado, que es
-        // la diferencia entre un panel que se actualiza y uno que repinta la
-        // barra lateral mientras escribes (#280).
-        let note_saved: Rc<dyn Fn(&gio::File)> = {
-            let settings = settings.clone();
-            let vault_index = vault_index.clone();
-            let paint_vault = paint_vault.clone();
-            let paint_backlinks = paint_backlinks.clone();
-            let repaint_editors = repaint_editors.clone();
-            Rc::new(move |file: &gio::File| {
-                if !settings.vault_mode() {
-                    return;
-                }
-                let Some(path) = file.path() else {
-                    return;
-                };
-                let (cambio, antes, despues) = {
-                    let mut guard = vault_index.borrow_mut();
-                    let Some(index) = guard.as_mut() else {
-                        return;
-                    };
-                    let antes = (
-                        index.notes.len(),
-                        index.note_at(&path).map(|n| n.display_name().to_string()),
-                    );
-                    let cambio = index.refresh_note(&path);
-                    let despues = (
-                        index.notes.len(),
-                        index.note_at(&path).map(|n| n.display_name().to_string()),
-                    );
-                    (cambio, antes, despues)
-                };
-                if !cambio {
-                    return;
-                }
-                // Los backlinks dependen de los enlaces que acaban de
-                // guardarse, así que se repintan siempre; son pocas filas.
-                paint_backlinks();
-                if antes != despues {
-                    paint_vault();
-                }
-                // Que un wikilink resuelva o no solo cambia si aparece o
-                // desaparece una nota; editar el cuerpo de otra no mueve
-                // ningún color, y repintar los editores en cada guardado se
-                // notaría al escribir.
-                if antes.0 != despues.0 {
-                    repaint_editors();
-                }
-            })
-        };
-
-        // Lo que hay que rehacer cuando aparece o cambia un documento: darle
-        // el puente del vault y repintar los backlinks, que son los de la
-        // nota activa (#278, #280).
-        *conectar_documento.borrow_mut() = Some(Rc::new({
-            let apply_vault_links = apply_vault_links.clone();
-            let paint_backlinks = paint_backlinks.clone();
-            move || {
-                apply_vault_links();
-                paint_backlinks();
-            }
-        }));
-
-        let refresh_vault: Rc<dyn Fn()> = {
-            let rescan_vault = rescan_vault.clone();
-            let paint_vault = paint_vault.clone();
-            let apply_vault_links = apply_vault_links.clone();
-            let paint_backlinks = paint_backlinks.clone();
-            Rc::new(move || {
-                rescan_vault();
-                paint_vault();
-                apply_vault_links();
-                paint_backlinks();
-            })
-        };
-        refresh_vault();
 
         // Abre texto (stdin) como documento sin título, marcado sin guardar
         // para que «Guardar» abra «Guardar como». Reutiliza la pestaña virgen
@@ -2667,31 +1950,6 @@ impl ScribeWindow {
             None,
             &settings.typewriter_mode().to_variant(),
         );
-        // Modo vault (#274): con estado, como las demás alternancias, para
-        // que el menú enseñe la marca cuando está encendido.
-        let action_vault = gio::SimpleAction::new_stateful(
-            "toggle-vault",
-            None,
-            &settings.vault_mode().to_variant(),
-        );
-        let action_open_vault = gio::SimpleAction::new("open-vault", None);
-        // Seguir el `[[wikilink]]` del cursor (#278): el equivalente de
-        // teclado del Ctrl+clic, para quien escribe sin soltar las manos.
-        let action_follow_link = gio::SimpleAction::new("follow-link", None);
-        // Navegación del vault (#282). Hoy y la bandeja escriben en el disco
-        // al pulsarlas, como el enlace roto de #278: un botón de nota diaria
-        // que no deja nada hasta que te acuerdes de guardar no es una nota
-        // diaria. El orden es una alternancia con estado, para que el botón
-        // salga hundido y la entrada del menú marcada.
-        // Informe de enlaces que no llevan a ninguna parte (#284).
-        let action_vault_unresolved = gio::SimpleAction::new("vault-unresolved", None);
-        let action_vault_today = gio::SimpleAction::new("vault-today", None);
-        let action_vault_inbox = gio::SimpleAction::new("vault-inbox", None);
-        let action_vault_sort = gio::SimpleAction::new_stateful(
-            "vault-sort-recent",
-            None,
-            &settings.vault_sort_recent().to_variant(),
-        );
 
         for a in [
             &action_open,
@@ -2730,177 +1988,6 @@ impl ScribeWindow {
         window.add_action(&action_sync_scroll);
         window.add_action(&action_focus);
         window.add_action(&action_typewriter);
-        window.add_action(&action_vault);
-        window.add_action(&action_open_vault);
-        window.add_action(&action_vault_unresolved);
-        window.add_action(&action_follow_link);
-        window.add_action(&action_vault_today);
-        window.add_action(&action_vault_inbox);
-        window.add_action(&action_vault_sort);
-
-        // Las órdenes del vault entran y salen con el modo (#293). Además de
-        // irse del menú se deshabilitan, porque algunas tienen atajo: con el
-        // modo apagado un atajo del vault no debe hacer nada, ni siquiera
-        // avisar de que no hay vault.
-        let aplicar_modo_vault: Rc<dyn Fn(bool)> = {
-            let menu_vault = menu_vault.clone();
-            let dependientes = [
-                action_vault_today.clone(),
-                action_vault_inbox.clone(),
-                action_vault_unresolved.clone(),
-                action_vault_sort.clone(),
-            ];
-            Rc::new(move |encendido: bool| {
-                menu_vault.mostrar_vault(encendido);
-                for accion in &dependientes {
-                    accion.set_enabled(encendido);
-                }
-            })
-        };
-        aplicar_modo_vault(settings.vault_mode());
-
-        {
-            // Sin vault conectado o sin enlace bajo el cursor no hace nada:
-            // el atajo no es de edición, así que callar es mejor que avisar.
-            let active_document = active_document.clone();
-            action_follow_link.connect_activate(move |_, _| {
-                if let Some(doc) = active_document() {
-                    if let Some(target) = doc.editor.wikilink_at_cursor() {
-                        doc.editor.follow_vault_link(&target);
-                    }
-                }
-            });
-        }
-
-        {
-            // Hoy y la bandeja (#282). Las dos escriben una nota y la abren,
-            // así que comparten el mismo remate: reindexar para que entre en
-            // la lista y abrirla por el camino de siempre.
-            let abrir_nota_nueva: Rc<dyn Fn(std::io::Result<PathBuf>)> = {
-                let refresh_vault = refresh_vault.clone();
-                let open_path_at = open_path_at.clone();
-                let toast = toast.clone();
-                Rc::new(move |hecho: std::io::Result<PathBuf>| match hecho {
-                    Ok(path) => {
-                        refresh_vault();
-                        open_path_at(&gio::File::for_path(&path), 1, 1);
-                    }
-                    // Escribir puede fallar (permisos, disco lleno): callar
-                    // dejaría al usuario esperando una nota que no llegó.
-                    // Misma cadena que al seguir un enlace roto (#278): es
-                    // el mismo fallo y no hay por qué traducirlo dos veces.
-                    Err(e) => toast(&format!(
-                        "{}: {e}",
-                        gettext("The note could not be created")
-                    )),
-                })
-            };
-            // Sin vault no hay dónde crearla, y el botón solo se ve con el
-            // modo encendido, así que esto solo salta por el atajo o el menú.
-            let sin_vault = {
-                let toast = toast.clone();
-                move || toast(&gettext("Open a folder as a vault first"))
-            };
-
-            {
-                let vault_index = vault_index.clone();
-                let abrir = abrir_nota_nueva.clone();
-                let sin_vault = sin_vault.clone();
-                action_vault_today.connect_activate(move |_, _| {
-                    // El índice se suelta antes de abrir: `refresh_vault` lo
-                    // vuelve a tomar prestado.
-                    let hecho = vault_index
-                        .borrow()
-                        .as_ref()
-                        .map(|index| index.open_or_create_daily(&vault::today_stamp()));
-                    match hecho {
-                        Some(hecho) => abrir(hecho),
-                        None => sin_vault(),
-                    }
-                });
-            }
-            {
-                let vault_index = vault_index.clone();
-                let abrir = abrir_nota_nueva.clone();
-                let sin_vault = sin_vault.clone();
-                action_vault_inbox.connect_activate(move |_, _| {
-                    // «Note» no se traduce, como «Inbox» y «Journal»: es un
-                    // nombre de fichero, y traducirlo haría que el mismo
-                    // vault criase notas distintas según el idioma de quien
-                    // lo abre. Si ya existe, el índice le pone un número.
-                    let hecho = vault_index
-                        .borrow()
-                        .as_ref()
-                        .map(|index| index.create_in_inbox("Note"));
-                    match hecho {
-                        Some(hecho) => abrir(hecho),
-                        None => sin_vault(),
-                    }
-                });
-            }
-            {
-                // El informe de enlaces que no llevan a ninguna parte (#284).
-                // Se saca del índice que ya hay en memoria, sin releer el
-                // disco: lo mantiene al día el guardado de cada nota (#280).
-                let vault_index = vault_index.clone();
-                let follow_wikilink = follow_wikilink.clone();
-                let open_path_at = open_path_at.clone();
-                let sin_vault = sin_vault.clone();
-                let window_debil = window.downgrade();
-                action_vault_unresolved.connect_activate(move |_, _| {
-                    let Some(window) = window_debil.upgrade() else {
-                        return;
-                    };
-                    // El informe se copia a datos propios antes de abrir el
-                    // diálogo: crear una nota desde él reindexa el vault, y
-                    // el diálogo no puede quedarse prestando el índice que se
-                    // va a reemplazar.
-                    let rotos = {
-                        let guard = vault_index.borrow();
-                        let Some(index) = guard.as_ref() else {
-                            drop(guard);
-                            sin_vault();
-                            return;
-                        };
-                        index
-                            .unresolved_by_target()
-                            .into_iter()
-                            .map(|(destino, apariciones)| vault_report::Roto {
-                                destino,
-                                apariciones: apariciones
-                                    .into_iter()
-                                    .map(|(nota, enlace)| vault_report::Aparicion {
-                                        nota: nota.rel.clone(),
-                                        path: nota.path.clone(),
-                                        linea: enlace.line,
-                                        contexto: enlace.context.clone(),
-                                    })
-                                    .collect(),
-                            })
-                            .collect()
-                    };
-                    let abrir_en_linea: vault_report::AbrirEnLinea = {
-                        let open_path_at = open_path_at.clone();
-                        Rc::new(move |path: &std::path::Path, linea: u32| {
-                            open_path_at(&gio::File::for_path(path), linea, 1);
-                        })
-                    };
-                    vault_report::present(&window, rotos, follow_wikilink.clone(), abrir_en_linea);
-                });
-            }
-        }
-        {
-            // El orden de la lista, con estado para que el botón salga
-            // hundido y la entrada del menú marcada (#282).
-            let settings = settings.clone();
-            let paint_vault = paint_vault.clone();
-            action_vault_sort.connect_activate(move |action, _| {
-                let next = !settings.vault_sort_recent();
-                settings.set_vault_sort_recent(next);
-                action.set_state(&next.to_variant());
-                paint_vault();
-            });
-        }
 
         // ---- formato: siempre sobre la pestaña activa, resuelta al vuelo ----
         for (action, marker) in [
@@ -3096,7 +2183,6 @@ impl ScribeWindow {
             let refresh_recents = refresh_recents.clone();
             let refresh_tabs = refresh_tabs.clone();
             let toast = toast.clone();
-            let note_saved = note_saved.clone();
             move |_: &gio::SimpleAction, _: Option<&glib::Variant>| {
                 let Some(window) = window.upgrade() else {
                     return;
@@ -3126,7 +2212,6 @@ impl ScribeWindow {
                 // mover lo capturado por este closure Fn).
                 let documents = documents.clone();
                 let tab_view = tab_view.clone();
-                let note_saved = note_saved.clone();
                 file_manager.save(
                     &window,
                     path.as_ref(),
@@ -3183,10 +2268,6 @@ impl ScribeWindow {
                             refresh_recents("");
                             // Actualiza título y tooltip (ruta) de la pestaña.
                             refresh_tabs();
-                            // Lo que se acaba de escribir es lo que el índice
-                            // del vault no sabía: sus enlaces y su título
-                            // entran ahora (#280).
-                            note_saved(&p);
                             // Issue #132: sin toast tras guardar; el feedback
                             // ya está en la pestaña y el texto era literal
                             // en español.
@@ -3302,136 +2383,6 @@ impl ScribeWindow {
                 action.set_state(&next.to_variant());
             });
         }
-        // Aviso de beta del vault (#288). El modo es lo más joven del editor
-        // y lo único que lee una carpeta entera por su cuenta, así que lo
-        // dice la primera vez que se enciende. Una vez: un aviso que vuelve
-        // cada arranque se aprende a cerrar sin leerlo.
-        //
-        // Se enciende por dos caminos, la orden del menú y elegir carpeta, y
-        // los dos pasan por aquí: si solo avisara uno, quien entrara por el
-        // otro no se enteraría nunca.
-        let avisar_beta: Rc<dyn Fn()> = {
-            let settings = settings.clone();
-            let window = window.downgrade();
-            Rc::new(move || {
-                if settings.vault_beta_seen() {
-                    return;
-                }
-                let Some(window) = window.upgrade() else {
-                    return;
-                };
-                // Se marca antes de enseñarlo y no en la respuesta: cerrar el
-                // diálogo con Escape o con la cruz también cuenta como visto.
-                settings.set_vault_beta_seen(true);
-                let dialog = adw::MessageDialog::new(
-                    Some(&window),
-                    Some(&gettext("The vault is still in beta")),
-                    Some(&gettext(
-                        "Scribe will read the folder you choose and index its notes to \
-                         find links between them. It only reads; nothing is moved or \
-                         rewritten unless you ask for it. This part of the editor is \
-                         newer than the rest and may still change.",
-                    )),
-                );
-                dialog.add_response("ok", &gettext("_Got It"));
-                dialog.set_default_response(Some("ok"));
-                dialog.set_close_response("ok");
-                dialog.present();
-            })
-        };
-
-        {
-            // Modo vault (#274). Encenderlo abre la barra lateral: el modo se
-            // ve ahí, y encenderlo sin que la barra esté abierta no enseñaría
-            // nada y parecería que la orden no hace nada. Apagarlo no la
-            // cierra, porque la barra tiene sus propias secciones.
-            let split_view = split_view.clone();
-            let settings = settings.clone();
-            let refresh_vault = refresh_vault.clone();
-            let action_sidebar = action_sidebar.clone();
-            let avisar_beta = avisar_beta.clone();
-            let aplicar_modo_vault = aplicar_modo_vault.clone();
-            action_vault.connect_activate(move |action, _| {
-                let next = !settings.vault_mode();
-                settings.set_vault_mode(next);
-                action.set_state(&next.to_variant());
-                // El menú sigue al modo (#293): encenderlo trae sus órdenes,
-                // apagarlo se las lleva.
-                aplicar_modo_vault(next);
-                if next {
-                    avisar_beta();
-                    if !split_view.shows_sidebar() {
-                        split_view.set_show_sidebar(true);
-                        action_sidebar.set_state(&true.to_variant());
-                        settings.set_show_sidebar(true);
-                    }
-                }
-                refresh_vault();
-            });
-        }
-        {
-            // Elegir carpeta enciende el modo: quien elige un vault quiere
-            // verlo, y dejarlo elegido pero apagado no se entendería.
-            let window = window.downgrade();
-            let file_manager = file_manager.clone();
-            let settings = settings.clone();
-            let refresh_vault = refresh_vault.clone();
-            let action_vault = action_vault.clone();
-            let split_view = split_view.clone();
-            let action_sidebar = action_sidebar.clone();
-            let toast = toast.clone();
-            let avisar_beta = avisar_beta.clone();
-            let aplicar_modo_vault = aplicar_modo_vault.clone();
-            action_open_vault.connect_activate(move |_, _| {
-                let Some(window) = window.upgrade() else {
-                    return;
-                };
-                let settings = settings.clone();
-                let refresh_vault = refresh_vault.clone();
-                let action_vault = action_vault.clone();
-                let split_view = split_view.clone();
-                let action_sidebar = action_sidebar.clone();
-                let toast = toast.clone();
-                let avisar_beta = avisar_beta.clone();
-                let aplicar_modo_vault = aplicar_modo_vault.clone();
-                let actual = {
-                    let uri = settings.vault_uri();
-                    (!uri.is_empty()).then(|| gio::File::for_uri(&uri))
-                };
-                file_manager.select_vault(&window, actual.as_ref(), move |outcome| match outcome {
-                    Outcome::Ok(folder) => {
-                        if folder.path().is_none() {
-                            // El índice recorre el disco con `std::fs`: una
-                            // carpeta sin ruta local no se puede indexar, y
-                            // decirlo es mejor que enseñar un vault vacío.
-                            toast(&gettext("A vault has to be a folder on this computer"));
-                            return;
-                        }
-                        settings.set_vault_uri(&folder.uri());
-                        let encendiendo = !settings.vault_mode();
-                        settings.set_vault_mode(true);
-                        action_vault.set_state(&true.to_variant());
-                        // Elegir carpeta también enciende el modo, así que
-                        // también trae sus órdenes al menú (#293).
-                        aplicar_modo_vault(true);
-                        // Solo al encender: cambiar de carpeta con el modo ya
-                        // en marcha no estrena nada.
-                        if encendiendo {
-                            avisar_beta();
-                        }
-                        if !split_view.shows_sidebar() {
-                            split_view.set_show_sidebar(true);
-                            action_sidebar.set_state(&true.to_variant());
-                            settings.set_show_sidebar(true);
-                        }
-                        refresh_vault();
-                    }
-                    Outcome::Error(e) => toast(&e),
-                    Outcome::Cancelled => {}
-                });
-            });
-        }
-
         // ---- estilos (issue #36) ----
         {
             // El estado inicial del menú sale del ajuste; a partir de aquí menú
@@ -3697,15 +2648,8 @@ impl ScribeWindow {
             let search_bar = search_bar.clone();
             let apply_find = apply_find.clone();
             let update_find_count = update_find_count.clone();
-            let paint_backlinks = paint_backlinks.clone();
             tab_view.connect_selected_page_notify(move |tv| {
                 refresh_tabs();
-                // Los backlinks son los de la nota activa, así que cambian
-                // con la pestaña igual que el índice de contenidos. Va antes
-                // de las salidas de abajo: al cerrar la última pestaña hay
-                // que vaciar la sección, no dejar los de la nota que ya no
-                // está (#280).
-                paint_backlinks();
                 let (Some(docs), Some(page)) = (documents.upgrade(), tv.selected_page()) else {
                     return;
                 };
@@ -3757,7 +2701,6 @@ impl ScribeWindow {
             let file_manager = file_manager.clone();
             let finish_close = finish_close.clone();
             let toast = toast.clone();
-            let note_saved = note_saved.clone();
             tab_view.connect_close_page(move |_, page| {
                 // Veto siempre (Stop): el cierre y su limpieza los rematamos
                 // nosotros con close_page_finish. Solo se deja pasar el
@@ -3815,7 +2758,6 @@ impl ScribeWindow {
                 let finish_close = finish_close.clone();
                 let toast = toast.clone();
                 let file_manager = file_manager.clone();
-                let note_saved = note_saved.clone();
                 dialog.choose(gio::Cancellable::NONE, move |response| {
                     match response.as_str() {
                         "discard" => finish_close(&page, true),
@@ -3824,7 +2766,6 @@ impl ScribeWindow {
                             match path {
                                 Some(p) => {
                                     let texto = doc.editor.text();
-                                    let p2 = p.clone();
                                     crate::guardado::escribir_texto_async(
                                         &p,
                                         &texto,
@@ -3833,7 +2774,6 @@ impl ScribeWindow {
                                             Ok(()) => {
                                                 doc.is_modified.set(false);
                                                 doc.borrar_snapshot();
-                                                note_saved(&p2);
                                                 finish_close(&page, true);
                                             }
                                             // Un guardado fallido aborta el
@@ -3862,10 +2802,9 @@ impl ScribeWindow {
                                         move |outcome| match outcome {
                                             Outcome::Ok(p) => {
                                                 doc.editor.set_base_dir(base_dir_de(&p));
-                                                *doc.current_file.borrow_mut() = Some(p.clone());
+                                                *doc.current_file.borrow_mut() = Some(p);
                                                 doc.is_modified.set(false);
                                                 doc.borrar_snapshot();
-                                                note_saved(&p);
                                                 finish_close(&page, true);
                                             }
                                             Outcome::Error(e) => {
@@ -3897,38 +2836,6 @@ impl ScribeWindow {
         }
 
         {
-            // Un backlink abre la nota que enlaza, en la línea del enlace:
-            // llegar al párrafo exacto es la mitad de la utilidad del panel.
-            let backlinks_targets = backlinks_targets.clone();
-            let open_path_at = open_path_at.clone();
-            backlinks_list.connect_row_activated(move |_, row| {
-                let destino = backlinks_targets
-                    .borrow()
-                    .get(row.index() as usize)
-                    .cloned();
-                if let Some((path, line)) = destino {
-                    open_path_at(&gio::File::for_path(&path), line, 1);
-                }
-            });
-        }
-        {
-            // La nota se abre por el mismo camino que cualquier otro documento
-            // (`open_path_at`), así que conserva recuperación, recientes,
-            // deduplicación por ruta y marca de modificado.
-            let vault_paths = vault_paths.clone();
-            let open_path_at = open_path_at.clone();
-            vault_list.connect_row_activated(move |_, row| {
-                let path = vault_paths
-                    .borrow()
-                    .get(row.index() as usize)
-                    .cloned()
-                    .flatten();
-                if let Some(path) = path {
-                    open_path_at(&gio::File::for_path(&path), 1, 1);
-                }
-            });
-        }
-        {
             let toc_lines = toc_lines.clone();
             let active_document = active_document.clone();
             toc_list.connect_row_activated(move |_, row| {
@@ -3940,13 +2847,8 @@ impl ScribeWindow {
         }
         {
             let refresh_recents = refresh_recents.clone();
-            let paint_vault = paint_vault.clone();
-            sidebar_filter.connect_search_changed(move |entry| {
-                refresh_recents(entry.text().as_str());
-                // Repintar, no reindexar: el vault lee el filtro de la propia
-                // entrada y filtrar no cambia lo que hay en disco.
-                paint_vault();
-            });
+            sidebar_filter
+                .connect_search_changed(move |entry| refresh_recents(entry.text().as_str()));
         }
 
         // ---- autoguardado (D4/R1): UN temporizador de ventana que itera
@@ -3960,7 +2862,6 @@ impl ScribeWindow {
             let refresh_tabs = refresh_tabs.clone();
             let toast = toast.clone();
             let alive = alive.clone();
-            let note_saved = note_saved.clone();
             glib::timeout_add_seconds_local(5, move || {
                 if !alive.get() {
                     return glib::ControlFlow::Break;
@@ -3990,8 +2891,6 @@ impl ScribeWindow {
                     let doc = doc.clone();
                     let refresh_tabs = refresh_tabs.clone();
                     let toast = toast.clone();
-                    let note_saved = note_saved.clone();
-                    let guardado = file.clone();
                     let texto = doc.editor.text();
                     crate::guardado::escribir_texto_async(&file, &texto, None, move |escrito| {
                         match escrito {
@@ -4003,10 +2902,6 @@ impl ScribeWindow {
                                 // pestañas no activas (D4).
                                 refresh_tabs();
                                 doc.autosave_failed.set(false);
-                                // El autoguardado también mueve el disco: el
-                                // índice del vault se entera por aquí sin
-                                // releer la carpeta entera (#280).
-                                note_saved(&guardado);
                             }
                             // Sin este aviso el usuario confía en una copia
                             // automática que no existe.
@@ -4121,11 +3016,6 @@ impl ScribeWindow {
             documents,
             tab_view,
             tab_bar,
-            vault_index,
-            refresh_vault,
-            backlinks_list,
-            backlinks_section,
-            vault_list,
             paned,
             preview,
             editor_pane,
@@ -4174,92 +3064,10 @@ impl ScribeWindow {
         self.tab_view.n_pages()
     }
 
-    /// Notas indexadas del vault, y `None` con el modo apagado, que es la
-    /// diferencia que importa: apagado no se lee ninguna carpeta (#274).
-    #[allow(dead_code)]
-    pub fn vault_note_count(&self) -> Option<usize> {
-        self.vault_index.borrow().as_ref().map(|v| v.notes.len())
-    }
-
-    /// Repinta la sección del vault tras cambiar los ajustes (smoke tests).
-    #[allow(dead_code)]
-    pub fn refresh_vault(&self) {
-        (self.refresh_vault)();
-    }
-
-    /// ¿Los documentos abiertos están conectados al vault? Con el modo
-    /// apagado ninguno lo está y un `[[enlace]]` es texto normal (#278).
-    #[allow(dead_code)]
-    pub fn documents_with_vault_links(&self) -> usize {
-        self.documents
-            .borrow()
-            .iter()
-            .filter(|d| d.editor.has_vault_links())
-            .count()
-    }
-
     /// Número de documentos vivos en la lista interna (smoke tests).
     #[allow(dead_code)]
     pub fn document_count(&self) -> usize {
         self.documents.borrow().len()
-    }
-
-    /// Lo que muestra la sección de backlinks: título y contexto de cada
-    /// fila, o `None` si la sección está oculta, que es lo que debe pasar sin
-    /// vault o con un documento de fuera (#280).
-    #[allow(dead_code)]
-    pub fn backlink_rows(&self) -> Option<Vec<(String, String)>> {
-        if !self.backlinks_section.is_visible() {
-            return None;
-        }
-        let mut filas = Vec::new();
-        let mut child = self.backlinks_list.first_child();
-        while let Some(c) = child {
-            if let Ok(row) = c.clone().downcast::<adw::ActionRow>() {
-                use libadwaita::prelude::PreferencesRowExt;
-                filas.push((
-                    row.title().to_string(),
-                    row.subtitle().unwrap_or_default().to_string(),
-                ));
-            }
-            child = c.next_sibling();
-        }
-        Some(filas)
-    }
-
-    /// Lo que enseña la lista de notas: título y nombre del icono de la
-    /// carpeta, en el orden en que están (#282).
-    #[allow(dead_code)]
-    pub fn vault_rows(&self) -> Vec<(String, Option<String>)> {
-        use libadwaita::prelude::PreferencesRowExt;
-        let mut filas = Vec::new();
-        let mut child = self.vault_list.first_child();
-        while let Some(c) = child {
-            if let Ok(row) = c.clone().downcast::<adw::ActionRow>() {
-                // El icono es el prefijo de la fila; se busca por el árbol
-                // porque AdwActionRow no da acceso a lo que le pusiste.
-                let mut icono = None;
-                buscar_icono(&row.clone().upcast(), &mut icono);
-                filas.push((row.title().to_string(), icono));
-            }
-            child = c.next_sibling();
-        }
-        filas
-    }
-
-    /// Qué nota se está mirando y dónde está el cursor, para comprobar que
-    /// un salto aterriza donde dijo que aterrizaría (#284).
-    #[allow(dead_code)]
-    pub fn active_file_and_cursor(&self) -> Option<(PathBuf, i32)> {
-        self.documents
-            .borrow()
-            .iter()
-            .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
-            .and_then(|d| {
-                d.fichero()
-                    .and_then(|f| f.path())
-                    .map(|p| (p, d.editor.cursor_position().0))
-            })
     }
 
     /// Qué parte del documento enseña cada lado: la línea de la fuente que
@@ -4306,20 +3114,6 @@ impl ScribeWindow {
     #[allow(dead_code)]
     pub fn action_enabled(&self, name: &str) -> bool {
         gtk4::prelude::ActionGroupExt::is_action_enabled(&self.window, name)
-    }
-
-    /// La sección de backlinks, para comprobar en los tests que se pliega y
-    /// que el pliegue se recuerda (#280).
-    #[allow(dead_code)]
-    pub fn backlinks_section_for_tests(&self) -> gtk4::Expander {
-        self.backlinks_section.clone()
-    }
-
-    /// La lista de backlinks, para que el test pueda activar una fila: un
-    /// clic sintético bajo Xvfb, sin gestor de ventanas, solo hace hover.
-    #[allow(dead_code)]
-    pub fn backlinks_list_for_tests(&self) -> gtk4::ListBox {
-        self.backlinks_list.clone()
     }
 
     /// Buffer del documento activo (smoke tests; el binario no lo usa).
@@ -4482,10 +3276,7 @@ mod tests {
         // perdió su botón en la cabecera (#151), así que quien no abriera la
         // ventana de atajos no podía saber que existe. Tiene que estar en el
         // menú, junto a las demás alternancias de vista.
-        let menu = construir_menu_principal();
-        // Con el vault encendido está todo lo que la aplicación ofrece.
-        menu.mostrar_vault(true);
-        let acciones = acciones_del_menu(menu.modelo.upcast_ref());
+        let acciones = acciones_del_menu(construir_menu_principal().upcast_ref());
         for esperada in [
             "win.toggle-sidebar",
             "win.toggle-preview",
@@ -4497,66 +3288,11 @@ mod tests {
             "win.sync-scroll",
             "win.focus-mode",
             "win.typewriter-mode",
-            // El modo vault entra ya con su entrada de menú (#274): no se
-            // repite el error de dejar una orden solo en un atajo.
-            "win.toggle-vault",
-            "win.open-vault",
-            // El informe de enlaces rotos (#284) tiene botón en la sección
-            // del vault, pero el botón solo existe con el modo encendido: la
-            // entrada del menú es la que lo hace encontrable.
-            "win.vault-unresolved",
         ] {
             assert!(
                 acciones.iter().any(|a| a == esperada),
                 "{esperada} tiene que estar en el menú; hay {acciones:?}"
             );
         }
-    }
-
-    #[test]
-    fn el_vault_apagado_no_ocupa_el_menu() {
-        // #293: el vault es opcional y nace apagado, así que apagado el menú
-        // tiene que quedar como si el vault no existiera salvo por las dos
-        // órdenes que lo gobiernan. Antes salían siempre sus cuatro órdenes
-        // de navegación, y tres de ellas, sin vault, solo servían para avisar
-        // de que no hay vault.
-        let menu = construir_menu_principal();
-        menu.mostrar_vault(false);
-        let apagado = acciones_del_menu(menu.modelo.upcast_ref());
-        for ausente in [
-            "win.vault-today",
-            "win.vault-inbox",
-            "win.vault-unresolved",
-            "win.vault-sort-recent",
-        ] {
-            assert!(
-                !apagado.iter().any(|a| a == ausente),
-                "{ausente} no puede estar en el menú con el modo apagado; hay {apagado:?}"
-            );
-        }
-        // La puerta de entrada y el interruptor se quedan: sin ellos no
-        // habría por dónde encender el modo.
-        for presente in ["win.open-vault", "win.toggle-vault"] {
-            assert!(
-                apagado.iter().any(|a| a == presente),
-                "{presente} tiene que estar siempre; hay {apagado:?}"
-            );
-        }
-
-        // Encender trae sus órdenes y apagar se las vuelve a llevar, sin
-        // dejar duplicados por el camino.
-        menu.mostrar_vault(true);
-        let encendido = acciones_del_menu(menu.modelo.upcast_ref());
-        assert_eq!(
-            encendido.iter().filter(|a| *a == "win.vault-today").count(),
-            1,
-            "las órdenes del vault se duplicaron; hay {encendido:?}"
-        );
-        menu.mostrar_vault(false);
-        assert_eq!(
-            acciones_del_menu(menu.modelo.upcast_ref()),
-            apagado,
-            "apagar el modo tiene que dejar el menú como estaba"
-        );
     }
 }
