@@ -5,6 +5,117 @@ All notable changes to Scribe will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-21
+
+Thank you [@pivica](https://github.com/pivica) for the sticky table header and
+for sending the two table fixes yourself,
+[@eexpress](https://github.com/eexpress) for the print preview report that
+turned into three separate PDF bugs,
+[@mhofbauer06](https://github.com/mhofbauer06) for the checkbox alignment,
+[@qaxyri](https://github.com/qaxyri) for insisting that a document was not
+being saved, which it was not, and
+[@NearestWater262](https://github.com/NearestWater262) for asking for a way to
+read a document without the editor in the way.
+
+### Added
+
+- **Documents on network locations** (#250): a folder shared over SMB, SFTP,
+  WebDAV or anything else your file manager can reach opens, saves and recovers
+  in place. Reading and writing go through GIO instead of `std::fs`, a document
+  is identified by its location and not by a local path, and the recovery copy
+  stores that location as a URI, so a document on a share comes back on the
+  share. Images resolve and load from there too, and pasting or dropping a
+  picture into such a document writes it next to the document. Inside the
+  Flatpak sandbox the locations are reached through the document portal. Along
+  the way, reading and writing stopped holding up the window: a slow share no
+  longer freezes the editor while it saves.
+
+- **Reading mode** (#285, asked for in #246): View > Reading Mode hides the
+  editor and leaves the rendered document with the whole window. Asking for it
+  with the panel closed opens it, because an order to read has to show
+  something, and leaving goes back to exactly what was there before.
+
+- **The table header stays on top while the table scrolls** (#242): long tables
+  keep their first row visible instead of scrolling it away.
+
+### Changed
+
+- **The niche view modes live in the shortcuts window** (#306): typewriter
+  mode, the split view and the synchronised scrolling are no longer in the View
+  menu. They still work, with their shortcuts, and the shortcuts window is
+  where they are now documented. The menu is for what most people use.
+
+- **Preferences stops repeating the view modes and names the print colours**
+  (#296): the modes were listed in two places that could disagree, and the
+  print colour rows did not say what they printed.
+
+### Fixed
+
+- **CJK text in the PDF export** (#236, reported in #234): the export drew text
+  with cairo's toy font API, which has no font fallback, so anything outside
+  the chosen font came out as boxes. It renders through PangoLayout now, which
+  falls back to a font that covers the characters.
+
+- **Inline images and line breaks inside table cells** (#234): a cell with
+  `![alt](src)` printed the Markdown source, and a `<br>` printed the tag. Both
+  render now, with the image scaled to its cell.
+
+- **Tables get their outer frame and zebra stripes in the PDF** (#237): the
+  export drew the inner rules only, so a table ended up open on all four sides.
+
+- **An empty cell keeps its column** (#243, fixed by @pivica): a row with an
+  empty cell shifted every cell after it one column to the left.
+
+- **A wide table scrolls sideways and follows the window width** (#244, fixed by
+  @pivica): a table wider than the window was cut off with no way to reach the
+  rest.
+
+- **Task checkboxes line up with their text** (#232): the box sat above the
+  baseline of the line it belonged to.
+
+- **The preview follows the text theme instead of the GTK one** (#299): in the
+  split view the panel kept the light or dark theme of the desktop, so the two
+  sides of the same document could show different colours.
+
+- **Every text theme has its own background and base text** (#298): a theme
+  that only set the headings left the body text to GTK, which could leave it
+  grey on its own background.
+
+- **The split view keeps both sides on the same text** (#286, #266): the panel
+  drifted away from the text being typed, and the two sides scrolled
+  independently.
+
+- **The sidebar filter filters** (#276): it shared its name with the search in
+  the document, so typing in it did nothing.
+
+- **The recovery dialog shows on top of the window** (#292) and **every
+  recovered document gets its snapshot** (#263), not only the first one.
+
+- **A document is not called saved when the buffer moved on** (#247): writing
+  is asynchronous, so the text can change between taking it and the write
+  finishing. Clearing the modified mark there was a lie, and the dot on the
+  tab, the question when closing and the deletion of the recovery copy all hang
+  from it. The document now stays modified and keeps its copy, and the close is
+  aborted with a message instead of taking the tab with it (#308).
+
+- **Locations without a local path are reported instead of silently discarded**
+  (#251).
+
+### Internal
+
+- **The tests that need a display are run** (#301): there were 58 of them
+  marked `#[ignore]` that nothing ever executed, in CI or anywhere else. GTK
+  only initialises from one thread per process, so they go one test per
+  process, under their own Xvfb and D-Bus session, launched by
+  `scripts/check-gui.sh` and by the new `gui` job. 75 pass in CI, 2 are skipped
+  with their reason printed, which is how a GTK bug that only shows below 4.20
+  came to light (#310).
+
+- **The test suite no longer talks to a gvfs daemon** (#290): `make check` died
+  with SIGSEGV now and then, and the core showed the crash inside the gvfs
+  client, reached by asking a made-up remote URI for its local path from
+  several test threads at once.
+
 ## [0.3.54] - 2026-12-11
 
 Thank you [@MLX-JAY](https://github.com/MLX-JAY) for the report about the body

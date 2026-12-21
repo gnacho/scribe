@@ -110,13 +110,23 @@ actually use to draft notes and docs.
 - **Any GtkSourceView style scheme**: Preferences > Appearance lists the
   schemes installed on the system and paints the body text and the background
   with the chosen one. Automatic keeps the current behaviour.
+- **Reading mode** (View > Reading Mode) hides the editor and leaves the
+  rendered document with the whole window. Asking for it with the panel closed
+  opens it, and leaving goes back to exactly what was there before.
 - **Focus mode** (Ctrl+Shift+F) dims everything except the current paragraph.
-- **Typewriter mode** (Ctrl+Shift+T) keeps the cursor vertically centered.
-- **Split preview on the right** (Ctrl+Shift+P, or the header icon) renders the
-  full document in a side panel using the same `GtkTextTag` engine, so you can
-  keep an eye on the outline while you write.
+- **Typewriter mode** (Ctrl+Shift+T, or the header icon) keeps the cursor
+  vertically centered.
+- **Split preview on the right** (Ctrl+Shift+P) renders the full document in a
+  side panel using the same `GtkTextTag` engine, so you can keep an eye on the
+  outline while you write. It is a keyboard shortcut, listed in the shortcuts
+  window: the View menu keeps the modes most people use.
 - **Find in the document** (Ctrl+F): a search bar inside the editor pane, with a
   match counter, next/previous buttons and Enter/Shift+Enter.
+- **Spell checking** through Enchant, with the dictionary of the system locale
+  (hunspell `es_ES`, `en_US` and so on) and English as the fallback. Misspelt
+  words are underlined without recolouring the text, and right-clicking one
+  offers the suggestions. Switch in Preferences > Editor. With no dictionary
+  installed nothing is marked.
 - **Ctrl+B/I/K** wraps the selection in `**`, `*` or backticks.
 - **Align tables** (Ctrl+Alt+T) reformats all tables in the document so their
   columns line up in the source.
@@ -241,7 +251,7 @@ pre { background-color: #f5f5f5 }
   not interpreted: it stays as dimmed text in the editor and is dropped in the
   split preview. The result is an approximation of the Markdown, not a copy of
   a browser rendering.
-- **No export to HTML, and no spell checking.** The find bar (Ctrl+F)
+- **No export to HTML.** The find bar (Ctrl+F)
   searches the active document, with case sensitivity and regular expressions as
   options. Ctrl+H reveals a second row with Replace and Replace All, so the
   replacement is done in place, not in a dialog.
@@ -280,7 +290,7 @@ thumbnails referenced by the text are downloaded to be painted and cached under
   <img alt="Main editor window with headings, bold, italic, a quote, a list, an aligned table and a picture painted from a URL" src="assets/hero-en-light.png" width="800">
 </picture>
 
-**Split preview (toggled from the header icon) and find in the document**
+**Split preview (Ctrl+Shift+P) and find in the document**
 
 <p align="center">
   <img alt="Editor with the split preview on the right rendering the same document" src="assets/screenshot-split-en-light.png" width="800">

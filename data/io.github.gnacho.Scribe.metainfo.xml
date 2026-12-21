@@ -53,6 +53,14 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.4.0" date="2026-12-21">
+      <description>
+        <p>Documents can live on network locations: a folder shared over SMB, SFTP or WebDAV opens, saves and recovers in place, images included, and reading or writing no longer holds up the window. The editor also gained a reading mode that leaves the rendered document with the whole window.</p>
+        <p xml:lang="es">Los documentos pueden vivir en ubicaciones de red: una carpeta compartida por SMB, SFTP o WebDAV se abre, se guarda y se recupera en su sitio, imagenes incluidas, y leer o escribir ya no detiene la ventana. El editor estrena ademas un modo lectura que deja el documento renderizado con toda la ventana.</p>
+        <p>The PDF export renders CJK text, inline images and line breaks inside table cells, and draws the table frame and its stripes. A wide table scrolls sideways and keeps its header on top, task checkboxes line up with their text, the preview follows the text theme instead of the GTK one, and the sidebar filter filters again. Saving is stricter about what counts as saved: if the text changed while the file was being written, the document stays modified, keeps its recovery copy and the tab does not close behind your back.</p>
+        <p xml:lang="es">La exportacion a PDF dibuja texto CJK, imagenes en linea y saltos de linea dentro de las celdas de una tabla, y pinta su marco y sus franjas. Una tabla ancha se desplaza en horizontal y conserva la cabecera arriba, las casillas de tarea se alinean con su texto, la vista previa sigue el tema del texto en vez del de GTK y el filtro de la barra lateral vuelve a filtrar. Guardar es mas estricto con lo que cuenta como guardado: si el texto cambio mientras se escribia el fichero, el documento sigue marcado, conserva su copia de recuperacion y la pestana no se cierra a tus espaldas.</p>
+      </description>
+    </release>
     <release version="0.3.54" date="2026-12-11">
       <description>
         <p>The document text and background can use any style scheme installed on the system, chosen in Preferences > Appearance, and an indented code block keeps its lines aligned while you type.</p>

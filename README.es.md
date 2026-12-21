@@ -119,15 +119,24 @@ con GTK4 y ha terminado siendo algo que uso de verdad para borradores y notas.
 - **Cualquier esquema de estilo de GtkSourceView**: Preferencias > Apariencia
   lista los esquemas instalados en el sistema y pinta con el elegido el cuerpo
   del texto y el fondo. Automático mantiene el comportamiento actual.
+- **Modo lectura** (Ver > Modo lectura) oculta el editor y deja el documento
+  renderizado con toda la ventana. Pedirlo con el panel cerrado lo abre, y al
+  salir se vuelve exactamente a lo que había antes.
 - **Modo foco** (Ctrl+Shift+F) atenúa todo salvo el párrafo actual.
-- **Máquina de escribir** (Ctrl+Shift+T) mantiene el cursor centrado
-  verticalmente.
-- **Vista dividida a la derecha** (Ctrl+Shift+P o el icono de la cabecera) con
-  render completo en un panel lateral usando el mismo motor de `GtkTextTag`, de
-  modo que puedes seguir el índice mientras escribes.
+- **Máquina de escribir** (Ctrl+Shift+T o el icono de la cabecera) mantiene el
+  cursor centrado verticalmente.
+- **Vista dividida a la derecha** (Ctrl+Shift+P) con render completo en un panel
+  lateral usando el mismo motor de `GtkTextTag`, de modo que puedes seguir el
+  índice mientras escribes. Es un atajo de teclado, listado en la ventana de
+  atajos: el menú Ver se queda con los modos que usa casi todo el mundo.
 - **Buscar en el documento** (Ctrl+F): barra de búsqueda dentro del panel del
   editor, con contador de coincidencias, botones de anterior/siguiente e
   Intro/Mayús+Intro.
+- **Corrección ortográfica** vía Enchant, con el diccionario del locale del
+  sistema (hunspell `es_ES`, `en_US`...) e inglés como alternativa. Las
+  palabras mal escritas se subrayan sin recolorear el texto, y al pulsar con el
+  botón derecho salen las sugerencias. Interruptor en Preferencias > Editor.
+  Sin diccionario instalado no se marca nada.
 - **Ctrl+B/I/K** envuelve la selección en `**`, `*` o backticks.
 - **Alinear tablas** (Ctrl+Alt+T) reformatea todas las tablas del documento
   para que las columnas cuadren en el fuente.
@@ -245,7 +254,7 @@ salida anterior tal cual.
   El HTML del fuente no se interpreta: queda como texto atenuado en el editor y
   se descarta en la vista dividida. El resultado es una aproximación del
   Markdown, no una copia del render de un navegador.
-- **Sin exportar a HTML y sin corrección ortográfica.** La barra de buscar
+- **Sin exportar a HTML.** La barra de buscar
   (Ctrl+F) busca en el documento activo, con sensibilidad a mayúsculas y
   expresiones regulares como opciones. Ctrl+H despliega una segunda fila con
   Reemplazar y Reemplazar todo, así que el reemplazo se hace en el sitio, no en
@@ -287,7 +296,7 @@ cachean en `~/.cache/scribe/images`. Nunca se sube nada. Ver
   <img alt="Ventana principal del editor con cabeceras, negrita, cursiva, una cita, una lista, una tabla alineada y una imagen pintada desde una URL" src="assets/hero-es-light.png" width="800">
 </picture>
 
-**Vista dividida (con el icono de la cabecera) y buscar en el documento**
+**Vista dividida (Ctrl+Shift+P) y buscar en el documento**
 
 <p align="center">
   <img alt="Editor con la vista dividida a la derecha renderizando el mismo documento" src="assets/screenshot-split-es-light.png" width="800">
