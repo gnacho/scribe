@@ -67,6 +67,48 @@ jobs:
       # binario mata a todos los tests menos al primero.
       - run: make check-gui
 
+  # El mismo conjunto, sobre un GTK actual (#310).
+  #
+  # El job de arriba corre en ubuntu-24.04, que trae GTK 4.14.5, y hasta GTK
+  # 4.20 `GtkTextView` no sumaba el margen superior al reanclar la vista tras
+  # cambiar el buffer. Los dos tests que vigilan eso se saltan allí diciéndolo,
+  # así que lo que arregló #265 no lo comprobaba nadie: ni en el runner viejo,
+  # porque se salta, ni en ningún otro, porque no había otro.
+  #
+  # Fedora trae 4.24, que es el orden de GTK que de verdad usan los usuarios:
+  # el Flatpak y la AppImage empaquetan un runtime moderno. Y aquí SIN_SALTOS=1
+  # exige que no se salte nada, porque un job cuyos tests se saltan comprueba
+  # exactamente lo mismo que no tenerlo.
+  gui-current-gtk:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Dependencias del sistema
+        run: |
+          dnf install -y gcc make pkgconf-pkg-config gettext \
+            gtk4-devel libadwaita-devel gtksourceview5-devel glib2-devel \
+            enchant2-devel gdk-pixbuf2-devel \
+            xorg-x11-server-Xvfb dbus-daemon gvfs poppler-utils hunspell-es \
+            dejavu-sans-fonts google-noto-sans-cjk-fonts
+
+      - name: Versión de GTK
+        run: pkg-config --modversion gtk4
+
+      - name: rustup
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --default-toolchain stable --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: gui-fedora
+
+      - run: SIN_SALTOS=1 make check-gui
+
   msrv:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
