@@ -356,6 +356,9 @@ pub enum Ornament {
         alt: String,
         /// Tamaño y alineación pedidos en el alt (`![foto|480|right](x)`).
         options: ImageOptions,
+        /// What to draw instead of `[ imagen: … ]` when the image does not
+        /// load. The editor sets it when it resolves `dest`.
+        missing_text: Option<String>,
     },
     /// Referencia a un vídeo de YouTube que es el único contenido de su línea
     /// (enlace de markdown, URL suelta o `<iframe>`): se pinta como tarjeta con
@@ -1879,6 +1882,7 @@ pub fn analyze(text: &str) -> Analysis {
                                 dest,
                                 alt,
                                 options,
+                                missing_text: None,
                             }),
                         }
                         // Reserva bajo la línea el hueco donde se pinta.
@@ -3573,7 +3577,8 @@ mod tests {
                 line: 0,
                 dest: String::new(),
                 alt: String::new(),
-                options: ImageOptions::default()
+                options: ImageOptions::default(),
+                missing_text: None,
             }
             .family(),
             OrnamentFamily::Additive
@@ -3620,6 +3625,7 @@ mod tests {
             dest: "/tmp/g.png".to_string(),
             alt: "gato".to_string(),
             options: ImageOptions::default(),
+            missing_text: None,
         }));
         // El hueco lo reserva el span de estilo `imagegap`, sobre la línea.
         assert_eq!(find(&a.spans, "imagegap").len(), 1);
@@ -4130,6 +4136,7 @@ mod prueba_tmp {
                 height: None,
                 align: ImageAlign::Right,
             },
+            missing_text: None,
         }));
         // Las opciones del alt son sintaxis: se marcan como el resto.
         let mut marcas: Vec<(usize, usize)> = a

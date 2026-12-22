@@ -16,7 +16,8 @@ telemetry, no analytics, no crash reporting, no accounts and no cloud sync.
   retried behind your back.
 - Documents are plain Markdown files on your disk. Scribe reads and writes only
   the files you open or save.
-- Preferences are stored through GSettings in your user profile. Templates are
-  plain files under `~/.local/share/scribe/templates`.
+- Preferences are stored through GSettings in your user profile. So is the list
+  of folders you allowed Scribe to use in the Flatpak. Templates are plain files
+  under `~/.local/share/scribe/templates`.
 
 Everything you write stays on your machine.

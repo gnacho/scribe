@@ -1053,6 +1053,7 @@ mod imp {
                     dest,
                     alt,
                     options,
+                    missing_text,
                 } = ornament
                 else {
                     continue;
@@ -1102,8 +1103,17 @@ mod imp {
                         } else {
                             alt.as_str()
                         };
-                        let layout =
-                            view.create_pango_layout(Some(&format!("[ imagen: {label} ]")));
+                        let text = missing_text
+                            .clone()
+                            .unwrap_or_else(|| format!("[ imagen: {label} ]"));
+                        let layout = view.create_pango_layout(Some(&text));
+                        // A long text wraps in the column and ends in `…`
+                        // where the space under the line does.
+                        let units = gtk4::pango::SCALE as f32;
+                        layout.set_width((max_w * units) as i32);
+                        layout.set_height(((gap - 6.0) * units) as i32);
+                        layout.set_wrap(gtk4::pango::WrapMode::WordChar);
+                        layout.set_ellipsize(gtk4::pango::EllipsizeMode::End);
                         if let Some(desc) = view.pango_context().font_description() {
                             let size = desc.size();
                             if size > 0 {

@@ -184,12 +184,11 @@ pub struct Editor {
     /// Aviso transitorio (toast) que la ventana conecta al crear el editor;
     /// se usa para los avisos de pegado/soltado de imágenes.
     on_toast: ToastCallback,
-    /// ¿Ya se avisó de que este documento vino del portal sin su carpeta?
+    /// Should the window offer access to this document's folder?
     ///
-    /// Garantiza que el aviso sale como mucho una vez por documento (issue
-    /// #316). Se marca solo cuando de verdad se avisa, para que la pestaña
-    /// virgen, sin documento todavía, no lo consuma antes de acoger el primero.
-    aviso_portal_dado: Cell<bool>,
+    /// Decided when the base folder is set, and cleared when the user closes
+    /// the bar (issue #316). The window reads it for the active tab.
+    offers_folder: Cell<bool>,
     /// Ajustes de búsqueda del documento (patrón, vuelta al final).
     search_settings: gtksourceview5::SearchSettings,
     /// Contexto de búsqueda del documento, vivo toda la vida del editor: el
@@ -1305,7 +1304,18 @@ fn decorate(
             // Las rutas relativas se resuelven contra el directorio del
             // documento: el painter solo trabaja con rutas absolutas (o con
             // URLs, que no carga: pinta el placeholder).
-            Ornament::Image { dest, .. } => {
+            Ornament::Image {
+                dest,
+                alt,
+                missing_text,
+                ..
+            } => {
+                if no_access_to_image(dest, &base_dir.borrow()) {
+                    let label = if alt.is_empty() { &*dest } else { &*alt };
+                    *missing_text = Some(
+                        gettext("[ No access to this image: {label} ]").replace("{label}", label),
+                    );
+                }
                 *dest = resolve_image_dest(dest, &base_dir.borrow());
             }
             _ => {}
@@ -1753,34 +1763,70 @@ fn insertar_enlace_imagen(
     view.grab_focus();
 }
 
-/// ¿La carpeta base la sirve el portal de documentos?
+/// Is this base folder the one of a document that the portal delivered alone?
 ///
-/// Un documento abierto sin acceso a su carpeta real llega por el portal en
-/// `/run/user/<uid>/doc/<id>/`: ese directorio solo contiene el documento, no
-/// hay dónde crear `images/` ni de dónde leer las imágenes hermanas (issue
-/// #316). Reutiliza `guardado::ruta_de_portal` en vez de repetir la condición.
+/// A document opened without access to its real folder arrives through the
+/// portal in `/run/user/<uid>/doc/<id>/`. That directory holds only the
+/// document: `images/` cannot be created there, and the images next to the
+/// document cannot be read (issue #316). A folder the user allowed is served
+/// below it under its own name, `/run/user/<uid>/doc/<id>/notes`, and is a
+/// real folder. Uses `guardado::ruta_de_portal` instead of repeating the
+/// condition.
 pub(crate) fn base_es_portal(base: &gio::File) -> bool {
-    base.path().is_some_and(|p| guardado::ruta_de_portal(&p))
+    base.path().is_some_and(|p| {
+        guardado::ruta_de_portal(&p) && !p.parent().is_some_and(guardado::ruta_de_portal)
+    })
 }
 
-/// ¿El texto enlaza al menos una imagen con destino relativo?
+/// Is this image link the path of a file? A URI and a `data:` link are not.
+fn is_file_path(dest: &str) -> bool {
+    let is_data = dest
+        .get(..5)
+        .is_some_and(|start| start.eq_ignore_ascii_case("data:"));
+    !tiene_esquema(dest) && !is_data
+}
+
+/// Does this image link stay in the document's folder or below it?
 ///
-/// Se usa para avisar al abrir un documento del portal: ahí las imágenes
-/// relativas no se pueden cargar (no hay carpeta hermana).
-pub(crate) fn hay_imagen_relativa(texto: &str) -> bool {
-    analyze(texto)
+/// Only a relative path can. `.` and `..` are resolved first, so
+/// `images/../a.png` stays and `images/../../b.png` leaves.
+fn stays_in_folder(dest: &str, folder: &gio::File) -> bool {
+    is_file_path(dest)
+        && es_destino_relativo(dest)
+        && folder.resolve_relative_path(dest).has_prefix(folder)
+}
+
+/// Does the text link at least one image in the document's folder or below it?
+///
+/// Used to offer access to the folder of a document from the portal: these are
+/// the images that the access makes readable.
+fn links_image_in_folder(text: &str, folder: &gio::File) -> bool {
+    analyze(text)
         .images
         .iter()
-        .any(|img| es_destino_relativo(&img.dest))
+        .any(|img| stays_in_folder(&img.dest, folder))
 }
 
-/// ¿Hay que avisar de que las imágenes no se pueden guardar ni cargar?
+/// Is this an image that access to the document's folder cannot show?
 ///
-/// Condición conjunta del aviso de apertura: carpeta del portal y, además, al
-/// menos una imagen relativa en el texto (si no las hay, no hay nada que
-/// avisar).
+/// True for a document from the portal, alone or in an allowed folder, when the
+/// link is a full path or leaves the folder and the sandbox has no such file.
+fn no_access_to_image(dest: &str, base: &Option<gio::File>) -> bool {
+    base.as_ref().is_some_and(|folder| {
+        folder.path().is_some_and(|p| guardado::ruta_de_portal(&p))
+            && is_file_path(dest)
+            && !stays_in_folder(dest, folder)
+            && !Path::new(&resolve_image_dest(dest, base)).exists()
+    })
+}
+
+/// Should the user be told that the images cannot be loaded?
+///
+/// Both must be true: the portal delivered the document alone, and the text
+/// links at least one image in its folder. Without one, access does not help.
 pub(crate) fn debe_avisar_portal(base: &Option<gio::File>, texto: &str) -> bool {
-    base.as_ref().is_some_and(base_es_portal) && hay_imagen_relativa(texto)
+    base.as_ref()
+        .is_some_and(|folder| base_es_portal(folder) && links_image_in_folder(texto, folder))
 }
 
 /// Guarda `bytes` (reescalados a PNG) en `images/` junto al documento y enlaza
@@ -2214,7 +2260,7 @@ impl Editor {
         let base_dir = Rc::new(RefCell::new(None));
         let unclosed_fences = Rc::new(RefCell::new(Vec::new()));
         let on_toast = Rc::new(RefCell::new(None));
-        let aviso_portal_dado = Cell::new(false);
+        let offers_folder = Cell::new(false);
         let decoracion_ctx = DecoracionCtx {
             view: view.downgrade(),
             buffer: buffer.downgrade(),
@@ -2324,7 +2370,7 @@ impl Editor {
             base_dir,
             unclosed_fences,
             on_toast,
-            aviso_portal_dado,
+            offers_folder,
             search_settings,
             search_context,
             decoracion_ctx,
@@ -3032,8 +3078,25 @@ impl Editor {
     }
 
     pub fn set_base_dir(&self, dir: Option<gio::File>) {
+        // Saving sets the same folder again, and that must not reopen a bar
+        // the user has closed.
+        let uri = |d: &Option<gio::File>| d.as_ref().map(|d| d.uri());
+        if uri(&self.base_dir.borrow()) != uri(&dir) {
+            self.offers_folder
+                .set(debe_avisar_portal(&dir, &self.text()));
+        }
         *self.base_dir.borrow_mut() = dir;
         self.refresh();
+    }
+
+    /// Should the window offer access to the document's folder (issue #316)?
+    pub fn offers_folder(&self) -> bool {
+        self.offers_folder.get()
+    }
+
+    /// The user closed the bar: it does not come back for this document.
+    pub fn dismiss_folder_offer(&self) {
+        self.offers_folder.set(false);
     }
 
     pub fn connect_changed<F: Fn(&str) + 'static>(&self, callback: F) {
@@ -3044,26 +3107,6 @@ impl Editor {
     /// editor; se usa para avisar cuando falta un fichero al pegar imágenes.
     pub fn connect_toast<F: Fn(&str) + 'static>(&self, callback: F) {
         *self.on_toast.borrow_mut() = Some(Box::new(callback));
-    }
-
-    /// Avisa, una sola vez, de que el documento se abrió por el portal sin su
-    /// carpeta y por eso sus imágenes relativas no se pueden cargar.
-    ///
-    /// La ventana lo llama justo al abrir un documento (no al teclear, guardar
-    /// ni cambiar de pestaña), y `aviso_portal_dado` garantiza el «una sola
-    /// vez» aunque la apertura se recorriera dos veces sobre el mismo editor.
-    pub fn avisar_portal_si_procede(&self) {
-        if self.aviso_portal_dado.get() {
-            return;
-        }
-        if !debe_avisar_portal(&self.base_dir.borrow(), &self.text()) {
-            return;
-        }
-        self.aviso_portal_dado.set(true);
-        emit_toast(
-            &self.on_toast,
-            &gettext("This document was opened without its folder, so the images stored next to it cannot be shown."),
-        );
     }
 
     pub fn cursor_position(&self) -> (i32, i32) {
@@ -3545,24 +3588,67 @@ mod tests {
         assert!(!es_destino_relativo("smb://nas/x.png"));
     }
 
-    /// Una imagen relativa en el texto se detecta; las absolutas o con esquema
-    /// no disparan el aviso, y sin imágenes tampoco (issue #316).
+    /// Access to the folder helps an image in it or below it. It does not help
+    /// one that leaves the folder, a full path, a URI or a text without images
+    /// (issue #316).
     #[test]
-    fn una_imagen_relativa_se_detecta_en_el_texto() {
-        assert!(hay_imagen_relativa("![alt](imagen.svg)"));
-        assert!(hay_imagen_relativa("texto\n![alt](images/foto.png)\n"));
-        assert!(!hay_imagen_relativa("![alt](/tmp/foto.png)"));
-        assert!(!hay_imagen_relativa("![alt](https://ejemplo.org/x.png)"));
-        assert!(!hay_imagen_relativa("solo texto sin imágenes"));
-        assert!(!hay_imagen_relativa(""));
+    fn an_image_in_the_folder_is_found_in_the_text() {
+        let folder = gio::File::for_path("/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA");
+        let found = |text| links_image_in_folder(text, &folder);
+
+        assert!(found("![alt](imagen.svg)"));
+        assert!(found("texto\n![alt](images/foto.png)\n"));
+        assert!(found("![alt](images/../a.png)"));
+        assert!(!found("![alt](images/../../b.png)"));
+        assert!(!found("![alt](/tmp/foto.png)"));
+        assert!(!found("![alt](https://ejemplo.org/x.png)"));
+        assert!(!found("![alt](DATA:image/png;base64,AAAA)"));
+        assert!(!found("solo texto sin imágenes"));
+        assert!(!found(""));
+
+        // One image in the folder is enough.
+        assert!(found("![alt](../b.png)\n\n![alt](a.png)\n"));
     }
 
-    /// La carpeta base se reconoce como del portal por su ruta; una carpeta
-    /// normal, una de gvfs o una remota no (issue #316).
+    /// Only an image that access to the folder cannot show says that there is
+    /// no access to it (issue #316).
+    #[test]
+    fn an_image_out_of_reach_is_recognised() {
+        let alone = Some(gio::File::for_path(
+            "/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA",
+        ));
+        let allowed = Some(gio::File::for_path(
+            "/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA/notes",
+        ));
+        let local = Some(gio::File::for_path("/home/ana/notas"));
+
+        for base in [&alone, &allowed] {
+            assert!(no_access_to_image("../images/b.png", base));
+            assert!(no_access_to_image("/home/ana/notas/a.png", base));
+            // It waits for the bar, or the allowed folder does not have it.
+            assert!(!no_access_to_image("images/a.png", base));
+            assert!(!no_access_to_image("https://ejemplo.org/x.png", base));
+            assert!(!no_access_to_image("data:image/png;base64,AAAA", base));
+        }
+        // The sandbox can read this full path.
+        let readable = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+        assert!(!no_access_to_image(readable, &allowed));
+        // Outside the portal the file is just missing.
+        assert!(!no_access_to_image("../images/b.png", &local));
+        assert!(!no_access_to_image("../images/b.png", &None));
+    }
+
+    /// The folder of a document that the portal delivered alone is recognised
+    /// by its path. An allowed folder, a normal one, one from gvfs and a
+    /// remote one are not (issue #316).
     #[test]
     fn la_carpeta_base_del_portal_se_detecta() {
         assert!(base_es_portal(&gio::File::for_path(
             "/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA"
+        )));
+        // A folder the user allowed: it can be read and written.
+        assert!(!base_es_portal(&gio::File::for_path(
+            "/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA/notes"
         )));
         assert!(!base_es_portal(&gio::File::for_path("/home/ana/notas")));
         assert!(!base_es_portal(&gio::File::for_path(

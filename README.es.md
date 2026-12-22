@@ -87,7 +87,9 @@ con GTK4 y ha terminado siendo algo que uso de verdad para borradores y notas.
   línea y el fichero existe (relativo al documento), se pinta escalado bajo la
   marca (máx. 144 px, límite de 20 MB, caché de 64). Los ficheros ausentes
   muestran un placeholder discreto. El buffer nunca se modifica: no se insertan
-  widgets ni caracteres.
+  widgets ni caracteres. En el Flatpak, un documento puede llegar sin su carpeta.
+  Si enlaza imágenes de esa carpeta, una barra ofrece darle acceso, y Scribe
+  recuerda las carpetas que permitiste.
 - **Tamaño y alineación desde el alt**: escribe `![Una foto|480](foto.png)` para
   verla a 480 px de ancho, `|480x320` para limitar los dos lados, y `|center` o
   `|right` para colocarla en la columna. Es la forma que usa Obsidian, y los

@@ -7,7 +7,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-use crate::editor::Editor;
+use crate::editor::{base_es_portal, Editor};
 use crate::export_pdf;
 use crate::file_manager::{FileManager, OpenOutcome, Outcome};
 use crate::preferences;
@@ -23,6 +23,9 @@ type NewDocument = Rc<dyn Fn()>;
 /// Factoría de documentos: texto inicial y fichero asociado (si lo hay).
 /// Devuelve el documento creado, ya insertado en el TabView y seleccionado.
 type CreateDocument = Rc<dyn Fn(String, Option<gio::File>) -> Rc<Document>>;
+
+/// Applies the folder the user chose for a document: `(document, folder)`.
+type FolderChosen = Rc<dyn Fn(&gio::File, &gio::File)>;
 
 /// Un documento abierto: su editor, su estado de guardado y su pestaña.
 /// La ventana guarda `RefCell<Vec<Rc<Document>>>` y localiza cada documento
@@ -477,6 +480,13 @@ pub struct ScribeWindow {
     /// pero su presencia es estructural.
     #[allow(dead_code)]
     documents: Rc<RefCell<Vec<Rc<Document>>>>,
+    /// The bar that offers access to the document's folder (#316), and what
+    /// happens once a folder is chosen. Only the tests read these two: the
+    /// buttons are already connected.
+    #[allow(dead_code)]
+    pub folder_bar: gtk4::Revealer,
+    #[allow(dead_code)]
+    folder_chosen: FolderChosen,
     /// Igual que `documents`: ancla del TabView y superficie de los tests.
     #[allow(dead_code)]
     tab_view: adw::TabView,
@@ -524,13 +534,20 @@ fn nombre_de(file: &gio::File) -> String {
         .unwrap_or_else(|| gettext("Untitled"))
 }
 
-/// Directorio contra el que se resuelven las imágenes relativas del documento.
+/// Folder that the document's relative images are resolved against.
 ///
-/// Es la carpeta del propio fichero, venga de donde venga: desde la fase 6 de
-/// #250 el editor resuelve y carga imágenes también cuando el documento vive
-/// en un disco de red.
+/// It is the folder of the file itself, wherever that is: since phase 6 of
+/// #250 the editor also resolves and loads images when the document lives on a
+/// network drive. A document that the portal delivered alone comes without
+/// its folder; then it is the one the user allowed before, if it is the
+/// document's own (#316).
 fn base_dir_de(file: &gio::File) -> Option<gio::File> {
-    file.parent()
+    let parent = file.parent()?;
+    if !base_es_portal(&parent) {
+        return Some(parent);
+    }
+    let folders = AppSettings::new().document_folders();
+    Some(crate::guardado::remembered_folder_of(&folders, file).unwrap_or(parent))
 }
 
 /// Carpeta que se enseña bajo el nombre, en la cabecera.
@@ -1035,8 +1052,49 @@ impl ScribeWindow {
         search_bar.connect_entry(&search_entry);
         search_bar.set_key_capture_widget(Some(&window));
 
+        // ============================= FOLDER BAR =============================
+        // A document that arrives through the portal without its folder cannot
+        // show the images next to it (issue #316). This is not an AdwBanner
+        // because that one cannot be closed, and a user who does not want to
+        // give access should not have to keep the bar. The CSS names are the
+        // ones AdwBanner uses, which gives the bar the same look. It sits in
+        // the editor pane, where the images are painted.
+        let folder_label = gtk4::Label::builder()
+            .label(gettext(
+                "Scribe needs access to this document’s folder to show its images.",
+            ))
+            .wrap(true)
+            .xalign(0.0)
+            .hexpand(true)
+            .margin_start(6)
+            .build();
+        let folder_allow_button = gtk4::Button::builder()
+            .label(gettext("_Show Images…"))
+            .use_underline(true)
+            .valign(gtk4::Align::Center)
+            .action_name("win.allow-folder")
+            .build();
+        let folder_close_button = gtk4::Button::builder()
+            .icon_name("window-close-symbolic")
+            .tooltip_text(gettext("Close"))
+            .valign(gtk4::Align::Center)
+            .css_classes(vec!["flat".to_string()])
+            .build();
+        let folder_row = gtk4::Box::builder()
+            .orientation(gtk4::Orientation::Horizontal)
+            .spacing(6)
+            .css_name("widget")
+            .build();
+        folder_row.append(&folder_label);
+        folder_row.append(&folder_allow_button);
+        folder_row.append(&folder_close_button);
+        let folder_bar = gtk4::Revealer::builder().child(&folder_row).build();
+        let folder_banner = gtk4::Box::builder().css_name("banner").build();
+        folder_banner.append(&folder_bar);
+
         // ============================== CONTENIDO ==============================
         let editor_pane = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        editor_pane.append(&folder_banner);
         editor_pane.append(&search_bar);
         editor_pane.append(&tab_view);
 
@@ -1269,19 +1327,96 @@ impl ScribeWindow {
             let documents = Rc::downgrade(&documents);
             let title_widget = title_widget.clone();
             let tab_view = tab_view.downgrade();
+            // Weak: the bar's own close button captures this closure.
+            let folder_bar = folder_bar.downgrade();
             Rc::new(move || {
-                let (Some(window), Some(docs), Some(tab_view)) =
-                    (window.upgrade(), documents.upgrade(), tab_view.upgrade())
-                else {
+                let (Some(window), Some(docs), Some(tab_view), Some(folder_bar)) = (
+                    window.upgrade(),
+                    documents.upgrade(),
+                    tab_view.upgrade(),
+                    folder_bar.upgrade(),
+                ) else {
                     return;
                 };
                 let selected = tab_view.selected_page();
                 for doc in docs.borrow().iter() {
                     let is_active = selected.as_ref() == Some(&doc.page);
                     refresh_doc_tab(doc, &window, &title_widget, is_active);
+                    if is_active {
+                        folder_bar.set_reveal_child(doc.editor.offers_folder());
+                    }
                 }
             })
         };
+
+        // ---- access to the document's folder (issue #316) ----
+        // What happens after the choice, without the dialog: the system opens
+        // the folder picker, and a test cannot click in it.
+        let folder_chosen: FolderChosen = {
+            let documents = Rc::downgrade(&documents);
+            let settings = settings.clone();
+            let toast = toast.clone();
+            let refresh_tabs = refresh_tabs.clone();
+            Rc::new(move |document: &gio::File, folder: &gio::File| {
+                let Some(docs) = documents.upgrade() else {
+                    return;
+                };
+                if !crate::guardado::is_folder_of(folder, document) {
+                    toast(&gettext("That is not this document’s folder."));
+                    return;
+                }
+                settings.push_document_folder(&folder.uri());
+                // It applies to every tab with a document from that folder.
+                for doc in docs.borrow().iter() {
+                    if doc
+                        .fichero()
+                        .is_some_and(|f| crate::guardado::is_folder_of(folder, &f))
+                    {
+                        doc.editor.set_base_dir(Some(folder.clone()));
+                    }
+                }
+                refresh_tabs();
+            })
+        };
+        {
+            let action_allow_folder = gio::SimpleAction::new("allow-folder", None);
+            window.add_action(&action_allow_folder);
+            // Weak: see action_preferences.
+            let window = window.downgrade();
+            let active_document = active_document.clone();
+            let file_manager = file_manager.clone();
+            let folder_chosen = folder_chosen.clone();
+            let toast = toast.clone();
+            action_allow_folder.connect_activate(move |_, _| {
+                let (Some(window), Some(document)) = (
+                    window.upgrade(),
+                    active_document().and_then(|doc| doc.fichero()),
+                ) else {
+                    return;
+                };
+                let folder_chosen = folder_chosen.clone();
+                let toast = toast.clone();
+                file_manager.request_folder(
+                    &window,
+                    &document.clone(),
+                    move |outcome| match outcome {
+                        Outcome::Ok(folder) => folder_chosen(&document, &folder),
+                        Outcome::Error(e) => toast(&e),
+                        Outcome::Cancelled => {}
+                    },
+                );
+            });
+        }
+        {
+            let active_document = active_document.clone();
+            let refresh_tabs = refresh_tabs.clone();
+            folder_close_button.connect_clicked(move |_| {
+                if let Some(doc) = active_document() {
+                    doc.editor.dismiss_folder_offer();
+                    refresh_tabs();
+                }
+            });
+        }
 
         // ---- recarga en vivo (issue #20): decisión por documento ----
         // Consulta el flag del monitor y decide con la función pura. Solo se
@@ -1569,9 +1704,6 @@ impl ScribeWindow {
                     let toast = toast.clone();
                     editor.connect_toast(move |msg| toast(msg));
                 }
-                // Aviso al abrir: si el documento llega por el portal y enlaza
-                // imágenes relativas, avisar de que no se pueden cargar (#316).
-                editor.avisar_portal_si_procede();
 
                 // El contador de búsqueda sigue al documento activo; con
                 // documentos grandes el recuento llega por señal, no al fijar
@@ -1789,9 +1921,6 @@ impl ScribeWindow {
                 if let Some(doc) = pristine {
                     doc.editor.set_text(&content);
                     doc.editor.set_base_dir(base_dir_de(&file));
-                    // Mismo aviso que en `create_document`: la pestaña virgen
-                    // reutilizada es una apertura, no un recálculo (#316).
-                    doc.editor.avisar_portal_si_procede();
                     *doc.display_name.borrow_mut() = nombre_de(&file);
                     *doc.current_file.borrow_mut() = Some(file.clone());
                     doc.is_modified.set(false);
@@ -3139,6 +3268,8 @@ impl ScribeWindow {
             open_untitled,
             open_recovered,
             documents,
+            folder_bar,
+            folder_chosen,
             tab_view,
             tab_bar,
             paned,
@@ -3251,6 +3382,32 @@ impl ScribeWindow {
             .iter()
             .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
             .map(|d| d.is_modified.get())
+    }
+
+    /// Chooses `folder` for the active document as if it came from the folder
+    /// picker (#316). It exists for the tests: the dialog belongs to the system.
+    #[allow(dead_code)]
+    pub fn choose_folder(&self, folder: &gio::File) {
+        let document = self
+            .documents
+            .borrow()
+            .iter()
+            .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
+            .and_then(|d| d.fichero());
+        if let Some(document) = document {
+            (self.folder_chosen)(&document, folder);
+        }
+    }
+
+    /// Drops `value` on the active document, like `Editor::soltar_para_prueba`:
+    /// where the copy lands shows which folder the document works with (#316).
+    #[allow(dead_code)]
+    pub fn drop_on_active(&self, value: &glib::Value) -> bool {
+        self.documents
+            .borrow()
+            .iter()
+            .find(|d| self.tab_view.selected_page().as_ref() == Some(&d.page))
+            .is_some_and(|d| d.editor.soltar_para_prueba(value, 10.0, 10.0))
     }
 
     /// Buffer del documento activo (smoke tests; el binario no lo usa).

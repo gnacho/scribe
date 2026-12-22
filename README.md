@@ -82,7 +82,9 @@ actually use to draft notes and docs.
   the file exists (relative to the document), it is painted scaled below the
   mark (max 144 px, 20 MB limit, cache of 64). Missing files show a discreet
   placeholder. The buffer is never modified: no widgets, no characters
-  inserted.
+  inserted. In the Flatpak, a document can arrive without its folder. If it links
+  images in that folder, a bar offers to allow access to it, and Scribe remembers
+  the folders you allowed.
 - **Image size and alignment from the alt**: write `![A photo|480](photo.png)` to
   show it 480 px wide, `|480x320` to cap both sides, and `|center` or `|right`
   to place it in the column. It is the form Obsidian uses, and other renderers
