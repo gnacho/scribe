@@ -205,3 +205,12 @@ if [ "$fallados" -gt 0 ]; then
     cat "$FALLOS"
     exit 1
 fi
+# Un salto es legítimo donde el toolkit no trae el arreglo que el test vigila,
+# y es un agujero donde sí lo trae. Con SIN_SALTOS=1 la tanda exige que no se
+# salte nada: lo usa el job de CI que corre sobre un GTK actual, porque un job
+# cuyos tests se saltan comprueba lo mismo que no tenerlo (#310).
+if [ "${SIN_SALTOS:-0}" = "1" ] && [ "$saltados" -gt 0 ]; then
+    echo
+    echo "SIN_SALTOS=1 y $saltados saltados: en esta máquina tenían que correr." >&2
+    exit 1
+fi
