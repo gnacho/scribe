@@ -1,4 +1,4 @@
-use crate::guardado::escribir_texto_async;
+use crate::guardado::{escribir_texto_async, ruta_de_portal};
 use gettextrs::gettext;
 // `path()` y `uri()` llegan por el trait `FileExt` de gio, no por el de gtk4.
 use gio::prelude::*;
@@ -47,10 +47,26 @@ fn with_md_suffix(file: gio::File) -> gio::File {
     con_sufijo.push(".md");
     // Sin padre no hay dónde colgar el nombre nuevo: se deja como está en vez
     // de inventar una ubicación.
-    match (file.parent(), con_sufijo.to_str()) {
-        (Some(padre), Some(nombre)) => padre.child(nombre),
-        _ => file,
+    let Some(padre) = file.parent() else {
+        return file;
+    };
+    // Un documento que llega por el portal vive solo en su directorio, y ahí un
+    // hermano se escribe SIN error y aterriza en una vista FUSE que nadie más
+    // ve: el documento parecería guardado y no estaría donde se eligió (#320).
+    // Guardar sin extensión es un problema mucho menor que guardar en el vacío.
+    if ruta_de_portal_de(&padre) {
+        return file;
     }
+    match con_sufijo.to_str() {
+        Some(nombre) => padre.child(nombre),
+        None => file,
+    }
+}
+
+/// ¿Vive este directorio bajo el portal de documentos? Reutiliza
+/// `guardado::ruta_de_portal` en vez de repetir la condición (#316, #320).
+fn ruta_de_portal_de(dir: &gio::File) -> bool {
+    dir.path().is_some_and(|p| ruta_de_portal(&p))
 }
 
 pub struct FileManager;
@@ -177,6 +193,29 @@ mod tests {
         assert_eq!(
             with_md_suffix(local).path().as_deref(),
             Some(std::path::Path::new("/tmp/scribe-test/plan.md"))
+        );
+    }
+
+    #[test]
+    fn un_destino_del_portal_no_recibe_el_sufijo_porque_el_hermano_no_se_ve() {
+        // #320: en `/run/user/<uid>/doc/<id>/` un hermano se escribe SIN error y
+        // no aparece en la carpeta que eligió el usuario. Guardar sin extensión
+        // en el fichero que el portal sí concedió es el mal menor.
+        let elegido = gio::File::for_path("/run/user/1000/doc/QJdz_MVe0co/notas");
+        assert_eq!(
+            with_md_suffix(elegido).path().as_deref(),
+            Some(std::path::Path::new("/run/user/1000/doc/QJdz_MVe0co/notas"))
+        );
+    }
+
+    #[test]
+    fn fuera_del_portal_el_sufijo_se_sigue_poniendo() {
+        // La excepción del portal no puede comerse el caso normal: un destino
+        // cualquiera sin extensión sigue recibiendo `.md`.
+        let elegido = gio::File::for_path("/run/user/1000/otra-cosa/notas");
+        assert_eq!(
+            with_md_suffix(elegido).path().as_deref(),
+            Some(std::path::Path::new("/run/user/1000/otra-cosa/notas.md"))
         );
     }
 
