@@ -516,14 +516,16 @@ fn apply_column_margins_deferred(
     ctx: &DecoracionCtx,
     margin: i32,
 ) {
-    if view.left_margin() == margin {
+    // A view that is still hidden goes on with unchanged margins too: a narrow
+    // window keeps the initial ones, and the idle is what gets the view revealed.
+    if view.left_margin() == margin && ctx.revelada.get() {
         return;
     }
     let view = view.clone();
     let tags = tags.clone();
     let ctx = ctx.clone();
     glib::idle_add_local_once(move || {
-        if view.left_margin() == margin {
+        if view.left_margin() == margin && ctx.revelada.get() {
             return;
         }
         view.set_left_margin(margin);
@@ -3254,6 +3256,11 @@ impl Editor {
         self.column_width.set(width.clamp(480, 1400));
         if let Some(hadj) = self.view.hadjustment() {
             let available = hadj.page_size() as i32;
+            // No width yet: the margins would be wrong, and the view must stay
+            // hidden until the first page-size notification.
+            if available <= 0 {
+                return;
+            }
             let margin = ((available - self.column_width.get()) / 2).max(MIN_MARGIN);
             apply_column_margins_deferred(&self.view, &self.tags, &self.decoracion_ctx, margin);
         }
