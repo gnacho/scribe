@@ -612,6 +612,37 @@ fn arranque_sin_salto_de_ancho() {
         ancho / 8,
         "el margen acotado ya esta aplicado al revelar ({ancho} px)"
     );
+    win.destroy();
+
+    // In a narrow window the margins stay at their initial minimum. The text
+    // still has to show with the first width, not with the 2 s safety timer.
+    let editor = Editor::new();
+    let win = gtk4::Window::builder()
+        .default_width(700)
+        .default_height(500)
+        .build();
+    win.set_child(Some(&editor.widget));
+    let initial_margin = editor.view.left_margin();
+    editor.set_column_width(720);
+    editor.set_text("# Doc\n\nsome text to decorate\n");
+    pump(&ctx, 100);
+    assert_eq!(
+        editor.view.opacity(),
+        0.0,
+        "the view stays hidden while its width is unknown"
+    );
+    win.present();
+    pump(&ctx, 700);
+    assert_eq!(
+        editor.view.left_margin(),
+        initial_margin,
+        "a narrow window keeps the initial margin"
+    );
+    assert_eq!(
+        editor.view.opacity(),
+        1.0,
+        "the text shows without waiting for the safety timer"
+    );
 }
 
 /// Corrector (issue #62): las acciones spellcheck.* anaden al diccionario,
