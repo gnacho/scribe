@@ -1,15 +1,19 @@
-//! Documentos servidos por el portal de documentos (#316): sin carpeta hermana
-//! las imágenes no se pueden guardar ni cargar, y el aviso sale una sola vez.
+//! Documents served by the document portal (#316): without the folder next to
+//! them, images can be neither saved nor loaded, and the window offers access
+//! to the folder.
 //!
-//! El portal no se monta de verdad en el test: `ruta_de_portal` solo mira la
-//! ruta (`/run/user/<uid>/doc/...`), así que basta con fijar esa carpeta base.
-//! El `mkdir` de `images/` no debe llegar a intentarse, de modo que el directorio
-//! que no existe no es un problema.
+//! The tests do not mount the real portal. Most only need its path: setting
+//! `/run/user/<uid>/doc/...` as the base folder is enough, and it does not
+//! matter that the directory does not exist, because the `mkdir` of `images/`
+//! must never be tried. The tests that need files make a folder that stands for
+//! the mount (see `Portal`).
 //!
-//! Un solo test por binario a propósito: GTK solo se inicializa una vez por
-//! proceso.
+//! Each test runs in its own process: GTK can only be initialised from one
+//! thread per process, and the test harness gives every test its own thread.
 //!
-//! Ejecutar: xvfb-run -a cargo test --test portal_images -- --ignored --test-threads=1
+//! Run them through the script, which also keeps them away from your own
+//! settings:
+//! xvfb-run -a dbus-run-session -- sh scripts/check-gui.sh portal_images
 
 #![allow(dead_code)]
 
@@ -20,16 +24,34 @@ mod tema;
 mod editor;
 #[path = "../src/esquema.rs"]
 mod esquema;
+#[path = "../src/export_css.rs"]
+mod export_css;
+#[path = "../src/export_pdf.rs"]
+mod export_pdf;
+#[path = "../src/export_themes.rs"]
+mod export_themes;
+#[path = "../src/file_manager.rs"]
+mod file_manager;
 #[path = "../src/guardado.rs"]
 mod guardado;
+#[path = "../src/identidad.rs"]
+mod identidad;
 #[path = "../src/linediff.rs"]
 mod linediff;
 #[path = "../src/markdown_render.rs"]
 mod markdown_render;
 #[path = "../src/markdown_view.rs"]
 mod markdown_view;
+#[path = "../src/preferences.rs"]
+mod preferences;
+#[path = "../src/preview.rs"]
+mod preview;
+#[path = "../src/recovery.rs"]
+mod recovery;
 #[path = "../src/settings.rs"]
 mod settings;
+#[path = "../src/window.rs"]
+mod window;
 
 use gtk4::glib;
 use gtk4::prelude::*;
@@ -127,28 +149,389 @@ fn soltar_sobre_un_documento_del_portal_avisa_sin_escribir() {
     );
 }
 
-/// El aviso de apertura sale una sola vez por documento.
+/// Does `condition` stay true while the main loop runs? Long enough for the
+/// editor to go through its text again after a change.
+fn stays(condition: impl Fn() -> bool) -> bool {
+    !espera_hasta(300, || !condition())
+}
+
+/// Reloading and saving decide the offer again, and that does not reopen the
+/// bar the user closed.
 #[test]
-#[ignore = "requiere display: lo ejecuta make check-gui"]
-fn el_aviso_del_portal_no_se_repite() {
-    let _guardia = markdown_view::tests::gtk_compartido();
+#[ignore = "needs a display: make check-gui runs it"]
+fn a_reload_updates_the_offer_and_does_not_reopen_a_closed_bar() {
+    let _guard = markdown_view::tests::gtk_compartido();
 
     let ed = editor::Editor::new();
-    let window = gtk4::Window::new();
-    window.set_default_size(700, 500);
-    window.set_child(Some(&ed.widget));
-    window.present();
-
-    ed.set_text("![alt](imagen.svg)\n");
+    ed.set_text("Text\n");
     ed.set_base_dir(Some(base_portal()));
-    let avisos = captura_avisos(&ed);
+    assert!(stays(|| !ed.offers_folder()), "no image needs the folder");
 
-    ed.avisar_portal_si_procede();
-    ed.avisar_portal_si_procede();
-
-    assert_eq!(avisos.borrow().len(), 1, "el aviso sale una sola vez");
-    assert_eq!(
-        avisos.borrow()[0],
-        "This document was opened without its folder, so the images stored next to it cannot be shown."
+    ed.reload_text("Text\n\n![alt](image.svg)\n");
+    assert!(
+        espera_hasta(5000, || ed.offers_folder()),
+        "the image needs it"
     );
+
+    ed.dismiss_folder_offer();
+    // Saving sets the base folder again.
+    ed.set_base_dir(Some(base_portal()));
+    assert!(stays(|| !ed.offers_folder()), "it stays closed on saving");
+    ed.reload_text("Text\n");
+    assert!(stays(|| !ed.offers_folder()), "and without the image");
+    ed.reload_text("Text\n\n![alt](image.svg)\n");
+    assert!(stays(|| !ed.offers_folder()), "and when it returns");
+}
+
+/// The application window, as the binary opens it.
+fn open_window(id: &str) -> window::ScribeWindow {
+    let app = libadwaita::Application::builder()
+        .application_id(id)
+        .build();
+    app.register(gtk4::gio::Cancellable::NONE)
+        .expect("register the test app");
+    let win = window::ScribeWindow::new(&app, &Rc::new(settings::AppSettings::new()));
+    win.present();
+    win
+}
+
+fn activate(win: &window::ScribeWindow, action: &str) {
+    WidgetExt::activate_action(&win.window, action, None).expect("activate the action");
+}
+
+/// The first widget that matches: `w` itself or one inside it.
+fn find(w: &gtk4::Widget, matches: &dyn Fn(&gtk4::Widget) -> bool) -> Option<gtk4::Widget> {
+    if matches(w) {
+        return Some(w.clone());
+    }
+    let mut child = w.first_child();
+    while let Some(c) = child {
+        if let Some(found) = find(&c, matches) {
+            return Some(found);
+        }
+        child = c.next_sibling();
+    }
+    None
+}
+
+fn close_bar(win: &window::ScribeWindow) {
+    find(win.folder_bar.upcast_ref(), &|w| {
+        w.tooltip_text().as_deref() == Some("Close")
+    })
+    .and_downcast::<gtk4::Button>()
+    .expect("the close button")
+    .emit_clicked();
+}
+
+/// Is there a label with this text?
+fn shows_text(w: &gtk4::Widget, text: &str) -> bool {
+    find(w, &|w| {
+        w.downcast_ref::<gtk4::Label>()
+            .is_some_and(|l| l.text() == text)
+    })
+    .is_some()
+}
+
+/// The folder bar shows on the tab of the document that lacks its folder and
+/// not on the others, and closing it lasts for the rest of the session.
+#[test]
+#[ignore = "needs a display: make check-gui runs it"]
+fn the_folder_bar_follows_its_document_and_can_be_closed() {
+    let _guard = markdown_view::tests::gtk_compartido();
+    libadwaita::init().expect("libadwaita init");
+    let win = open_window("io.github.gnacho.Scribe.PortalBar");
+    assert!(!win.folder_bar.reveals_child(), "no bar without a document");
+
+    let text = "![alt](image.svg)\n";
+    win.open_recovered(text.to_string(), Some(base_portal().child("note.md")));
+    assert!(
+        espera_hasta(5000, || win.folder_bar.reveals_child()),
+        "the document lacks its folder"
+    );
+
+    win.open_untitled(text.to_string());
+    assert!(!win.folder_bar.reveals_child(), "a draft has no folder");
+    activate(&win, "win.tab-prev");
+    assert!(
+        win.folder_bar.reveals_child(),
+        "it returns with its document"
+    );
+
+    close_bar(&win);
+    assert!(!win.folder_bar.reveals_child(), "closed");
+    activate(&win, "win.tab-next");
+    activate(&win, "win.tab-prev");
+    assert!(!win.folder_bar.reveals_child(), "and it does not come back");
+}
+
+/// The bar follows the images in the text while the user writes, and a closed
+/// bar stays closed.
+#[test]
+#[ignore = "needs a display: make check-gui runs it"]
+fn the_folder_bar_follows_the_images_in_the_text() {
+    let _guard = markdown_view::tests::gtk_compartido();
+    libadwaita::init().expect("libadwaita init");
+    let win = open_window("io.github.gnacho.Scribe.PortalText");
+    win.open_recovered("Text\n".to_string(), Some(base_portal().child("note.md")));
+    assert!(
+        stays(|| !win.folder_bar.reveals_child()),
+        "no image needs the folder"
+    );
+
+    let buffer = win.active_buffer().expect("the document's buffer");
+    let write = |text: &str| buffer.insert(&mut buffer.end_iter(), text);
+    write("\n![alt](image.svg)\n");
+    assert!(
+        espera_hasta(5000, || win.folder_bar.reveals_child()),
+        "the new image needs it"
+    );
+    buffer.delete(
+        &mut buffer.iter_at_line(1).expect("the added lines"),
+        &mut buffer.end_iter(),
+    );
+    assert!(
+        espera_hasta(5000, || !win.folder_bar.reveals_child()),
+        "no image is left"
+    );
+
+    write("\n![alt](image.svg)\n");
+    assert!(
+        espera_hasta(5000, || win.folder_bar.reveals_child()),
+        "and one more"
+    );
+    close_bar(&win);
+    assert!(!win.folder_bar.reveals_child(), "closed");
+    write("\n![alt](second.svg)\n");
+    assert!(
+        stays(|| !win.folder_bar.reveals_child()),
+        "another image does not reopen it"
+    );
+}
+
+/// An image that is dropped cannot be stored without the folder. The bar offers
+/// the access then too, although the text links no image yet.
+#[test]
+#[ignore = "needs a display: make check-gui runs it"]
+fn dropping_an_image_offers_the_folder() {
+    let _guard = markdown_view::tests::gtk_compartido();
+    libadwaita::init().expect("libadwaita init");
+    let root = std::env::temp_dir().join(format!("scribe-drop-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).expect("create the folder");
+    std::fs::write(root.join("photo.png"), png_minimo()).expect("write the image to drop");
+    let file = valor_de_ficheros(&[gtk4::gio::File::for_path(root.join("photo.png"))]);
+    // An image without a file takes the way of a pasted one.
+    let texture = gtk4::gdk::Texture::from_filename(root.join("photo.png"))
+        .expect("load the image")
+        .to_value();
+
+    let win = open_window("io.github.gnacho.Scribe.PortalDrop");
+    for (name, value) in [("a.md", &file), ("b.md", &texture)] {
+        let document = base_portal().child(name);
+        win.open_recovered("Text\n".to_string(), Some(document));
+        assert!(
+            stays(|| !win.folder_bar.reveals_child()),
+            "{name}: no image needs the folder"
+        );
+        assert!(win.drop_on_active(value), "{name}: the drop is accepted");
+        assert!(
+            espera_hasta(5000, || win.folder_bar.reveals_child()),
+            "{name}: the image needs it"
+        );
+        // Text without an image does not take the offer back.
+        let buffer = win.active_buffer().expect("the document's buffer");
+        buffer.insert(&mut buffer.end_iter(), "More text\n");
+        assert!(
+            stays(|| win.folder_bar.reveals_child()),
+            "{name}: writing keeps the offer"
+        );
+
+        close_bar(&win);
+        assert!(win.drop_on_active(value), "{name}: the drop is accepted");
+        assert!(
+            stays(|| !win.folder_bar.reveals_child()),
+            "{name}: a closed bar stays closed"
+        );
+    }
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A folder that stands for the portal's mount, for a portal that gives the
+/// real paths. `real` holds the files, and `doc` serves them as the portal
+/// does: each document alone in a directory of its own, and an allowed folder
+/// under its own name. The attribute is set on the files themselves.
+struct Portal {
+    root: std::path::PathBuf,
+}
+
+impl Portal {
+    /// `None`, after saying so, where the attribute cannot be set.
+    fn new(name: &str) -> Option<Self> {
+        let root = std::env::temp_dir().join(format!("scribe-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let portal = Self { root };
+        std::fs::create_dir_all(portal.root.join("doc/folder")).expect("create the mount");
+        let notes = portal.root.join("real/notes");
+        std::fs::create_dir_all(&notes).expect("create the folder");
+        std::env::set_var("SCRIBE_TEST_PORTAL", portal.root.join("doc"));
+        if let Err(e) = set_host_path(&notes) {
+            println!(
+                "SALTADO: no extended attributes in {}: {e}",
+                notes.display()
+            );
+            return None;
+        }
+        std::os::unix::fs::symlink(&notes, portal.root.join("doc/folder/notes"))
+            .expect("serve the folder");
+        Some(portal)
+    }
+
+    /// Writes a document in the folder and returns the path it is served at.
+    fn document(&self, name: &str) -> std::path::PathBuf {
+        let real = self.root.join("real/notes").join(name);
+        std::fs::write(&real, format!("# {name}\n\n![alt](image.svg)\n"))
+            .expect("write the document");
+        set_host_path(&real).expect("set the attribute");
+        let served = self.root.join("doc").join(format!("id-{name}")).join(name);
+        std::fs::create_dir_all(served.parent().unwrap()).expect("create its directory");
+        std::fs::hard_link(&real, &served).expect("serve the document");
+        served
+    }
+
+    /// The document's folder, as the folder picker returns it.
+    fn folder(&self) -> gtk4::gio::File {
+        gtk4::gio::File::for_path(self.root.join("doc/folder/notes"))
+    }
+}
+
+impl Drop for Portal {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+fn set_host_path(path: &std::path::Path) -> Result<(), glib::Error> {
+    gtk4::gio::File::for_path(path).set_attribute_string(
+        "xattr::document-portal.host-path",
+        path.to_str().expect("a temporary path in ASCII"),
+        gtk4::gio::FileQueryInfoFlags::NONE,
+        gtk4::gio::Cancellable::NONE,
+    )
+}
+
+/// Opens a document and waits until it is the active one.
+fn open_document(win: &window::ScribeWindow, path: &std::path::Path) {
+    let text = std::fs::read_to_string(path).expect("read the document");
+    win.open_path(path);
+    let shown = || {
+        win.active_buffer()
+            .is_some_and(|b| b.text(&b.start_iter(), &b.end_iter(), true) == text)
+    };
+    assert!(espera_hasta(5000, shown), "the document opens");
+}
+
+/// One grant takes the bar away from every open document of that folder, and a
+/// document that is opened again finds the folder that was remembered.
+#[test]
+#[ignore = "needs a display: make check-gui runs it"]
+fn one_grant_applies_to_every_tab_and_to_a_reopened_document() {
+    let _guard = markdown_view::tests::gtk_compartido();
+    libadwaita::init().expect("libadwaita init");
+    let Some(portal) = Portal::new("grant") else {
+        return;
+    };
+    let (plan, todo) = (portal.document("plan.md"), portal.document("todo.md"));
+    let win = open_window("io.github.gnacho.Scribe.PortalGrant");
+    let shown = || win.folder_bar.reveals_child();
+
+    open_document(&win, &plan);
+    assert!(espera_hasta(5000, shown), "the first lacks its folder");
+    open_document(&win, &todo);
+    assert!(espera_hasta(5000, shown), "and so does the second");
+
+    win.choose_folder(&portal.folder());
+    assert!(
+        espera_hasta(5000, || !shown()),
+        "the bar goes after the choice"
+    );
+    assert!(stays(|| !shown()), "and does not return");
+    activate(&win, "win.tab-prev");
+    assert!(stays(|| !shown()), "nor in the other tab");
+
+    // The document is closed and opened again: nothing is asked, and an image
+    // lands in the real folder.
+    activate(&win, "win.close-tab");
+    assert!(
+        espera_hasta(5000, || win.document_count() == 1),
+        "the tab closes"
+    );
+    open_document(&win, &plan);
+    assert!(stays(|| !shown()), "the folder is remembered");
+    std::fs::write(portal.root.join("photo.png"), png_minimo()).expect("write the image to drop");
+    let value = valor_de_ficheros(&[gtk4::gio::File::for_path(portal.root.join("photo.png"))]);
+    assert!(win.drop_on_active(&value), "the drop is accepted");
+    let copy = portal.root.join("real/notes/images/photo.png");
+    assert!(
+        espera_hasta(5000, || copy.exists()),
+        "the copy lands next to the real document"
+    );
+}
+
+/// Choosing the document's folder makes the document work with it and remembers
+/// it. Choosing another one says so and changes nothing.
+///
+/// The portal delivers the document alone, in a directory with nothing else.
+/// Here that directory holds a link to the document: the same file at another
+/// path, without the images next to it.
+#[test]
+#[ignore = "needs a display: make check-gui runs it"]
+fn choosing_the_documents_folder_applies_and_remembers_it() {
+    let _guard = markdown_view::tests::gtk_compartido();
+    libadwaita::init().expect("libadwaita init");
+
+    let root = std::env::temp_dir().join(format!("scribe-choose-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for sub in ["notes", "alone", "other"] {
+        std::fs::create_dir_all(root.join(sub)).expect("create the folder");
+    }
+    std::fs::write(root.join("notes/plan.md"), "# Plan\n").expect("write the document");
+    std::os::unix::fs::symlink(root.join("notes/plan.md"), root.join("alone/plan.md"))
+        .expect("create the link");
+    std::fs::write(root.join("other/plan.md"), "# Other plan\n").expect("write the other document");
+    std::fs::write(root.join("photo.png"), png_minimo()).expect("write the image to drop");
+
+    let win = open_window("io.github.gnacho.Scribe.PortalFolder");
+    win.open_path(&root.join("alone/plan.md"));
+    assert!(
+        espera_hasta(5000, || win
+            .active_buffer()
+            .is_some_and(|b| b.char_count() > 0)),
+        "the document opens"
+    );
+    let remembered = || settings::AppSettings::new().document_folders();
+
+    win.choose_folder(&gtk4::gio::File::for_path(root.join("other")));
+    assert!(
+        shows_text(
+            win.window.upcast_ref(),
+            "That is not this document’s folder."
+        ),
+        "the window says it is the wrong folder"
+    );
+    assert!(remembered().is_empty(), "and does not remember it");
+
+    let notes = gtk4::gio::File::for_path(root.join("notes"));
+    win.choose_folder(&notes);
+    assert_eq!(remembered(), [notes.uri()], "the folder is remembered");
+
+    // The dropped image lands in `images/` of the chosen folder.
+    let value = valor_de_ficheros(&[gtk4::gio::File::for_path(root.join("photo.png"))]);
+    assert!(win.drop_on_active(&value), "the drop is accepted");
+    assert!(
+        espera_hasta(5000, || root.join("notes/images/photo.png").exists()),
+        "the copy lands next to the real document"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
 }

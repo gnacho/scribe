@@ -144,6 +144,12 @@
       <default>[]</default>
       <summary>Recent files</summary>
     </key>
+    <!-- Inside a sandbox a document can arrive without its folder (#316). These
+         are the folders the user allowed, as the document portal serves them. -->
+    <key name="document-folders" type="as">
+      <default>[]</default>
+      <summary>Folders the user allowed, so the images next to a document can be shown</summary>
+    </key>
 
     <!-- With the split view open, scrolling one side moves the other (#270).
          On by default: it is what the split view is for. Someone reading one

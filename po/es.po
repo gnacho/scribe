@@ -280,9 +280,33 @@ msgstr "Guarda el documento antes de soltar imágenes"
 msgid "Images cannot be saved next to a document that was opened without its folder. Save the document somewhere else first."
 msgstr "No se pueden guardar imágenes junto a un documento abierto sin su carpeta. Guarda antes el documento en otro sitio."
 
-#: src/editor.rs:3065
-msgid "This document was opened without its folder, so the images stored next to it cannot be shown."
-msgstr "Este documento se abrió sin su carpeta, así que las imágenes que lo acompañan no se pueden mostrar."
+#: src/editor.rs:1316
+msgid "[ No access to this image: {label} ]"
+msgstr "[ Sin acceso a esta imagen: {label} ]"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "Scribe necesita acceso a la carpeta de este documento para mostrar sus imágenes."
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "_Mostrar imágenes…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "Cerrar"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "Esa no es la carpeta de este documento."
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "¿Permitir el acceso a esta carpeta?"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "_Permitir acceso"
 
 #: src/editor.rs:2535
 msgid "Small"

@@ -633,6 +633,31 @@ impl AppSettings {
         });
     }
 
+    /// Folders the user allowed so the images of their documents can be shown,
+    /// as URIs (#316). The portal keeps the permission; this only remembers
+    /// the path it serves each folder at.
+    pub fn document_folders(&self) -> Vec<String> {
+        self.get(Vec::new(), |s| {
+            s.strv("document-folders")
+                .iter()
+                .map(|g| g.to_string())
+                .collect()
+        })
+    }
+
+    pub fn push_document_folder(&self, uri: &str) {
+        let mut list = self.document_folders();
+        list.retain(|u| u != uri);
+        list.insert(0, uri.to_string());
+        list.truncate(50);
+        self.set(|s| {
+            let refs: Vec<&str> = list.iter().map(|s| s.as_str()).collect();
+            if let Err(e) = s.set_strv("document-folders", refs) {
+                log_set_error("document-folders", e);
+            }
+        });
+    }
+
     /// Si el panel sigue al editor al desplazarse, y al revés (#270).
     pub fn sync_scroll(&self) -> bool {
         self.get(true, |s| s.boolean("sync-scroll"))

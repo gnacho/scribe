@@ -21,6 +21,7 @@
 
 use gettextrs::gettext;
 use gio::prelude::*;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 /// Convierte en texto los bytes que devuelve GIO.
@@ -279,6 +280,12 @@ pub fn es_escribible(path: &Path) -> bool {
 /// dónde vive el documento de verdad, así que no aporta nada en el subtítulo
 /// de la cabecera (issue #212).
 pub fn ruta_de_portal(path: &Path) -> bool {
+    // A test cannot create files in the real mount, so it names a folder that
+    // stands for it.
+    #[cfg(test)]
+    if let Some(mount) = std::env::var_os("SCRIBE_TEST_PORTAL") {
+        return path != Path::new(&mount) && path.starts_with(&mount);
+    }
     let texto = path.to_string_lossy();
     let Some(resto) = texto.strip_prefix("/run/user/") else {
         return false;
@@ -287,6 +294,84 @@ pub fn ruta_de_portal(path: &Path) -> bool {
     let uid = partes.next().unwrap_or("");
     let cola = partes.next().unwrap_or("");
     !uid.is_empty() && uid.chars().all(|c| c.is_ascii_digit()) && cola.starts_with("doc/")
+}
+
+/// The one of these `folders` (URIs) that holds this very `document`.
+pub fn remembered_folder_of(folders: &[String], document: &gio::File) -> Option<gio::File> {
+    folders
+        .iter()
+        .map(|uri| gio::File::for_uri(uri))
+        .find(|folder| is_folder_of(folder, document))
+}
+
+/// Is `folder` the one that holds this very `document`?
+///
+/// The portal serves the two at different paths, so their paths do not tell.
+/// Where it gives the real path of both, those decide.
+///
+/// Where one of the real paths is missing, as on an older portal, the folder
+/// must hold a file with the same name, size and dates. The change time
+/// (`ctime`) is what rules out a copy: the kernel sets it and it cannot be
+/// copied, so a copy of the document in another folder does not pass, even with
+/// the same content and modification time (issue #316).
+///
+/// Two files written at the same moment, as `git clone` does, can share even
+/// the `ctime`. The access time tells them apart: opening the document changes
+/// it on that file and not on the other. Two cases still pass this check:
+/// a link to the document in another folder, and a file with the same dates on
+/// a disk that does not record reads (`noatime`).
+pub fn is_folder_of(folder: &gio::File, document: &gio::File) -> bool {
+    match (host_path(folder), host_path(document)) {
+        (Some(folder), Some(document)) => is_host_folder_of(&folder, &document),
+        _ => document.basename().is_some_and(|name| {
+            let expected = fingerprint(document);
+            expected.is_some() && fingerprint(&folder.child(name)) == expected
+        }),
+    }
+}
+
+/// The real path of a file that the portal serves. xdg-desktop-portal gives it
+/// from 1.20 on.
+///
+/// GIO writes the bytes that are not plain ASCII as `\xNN`, so this is for
+/// comparing, not for opening the file.
+fn host_path(file: &gio::File) -> Option<String> {
+    let info = file
+        .query_info(
+            HOST_PATH_ATTRIBUTE,
+            gio::FileQueryInfoFlags::NONE,
+            gio::Cancellable::NONE,
+        )
+        .ok()?;
+    let path = info.attribute_as_string(HOST_PATH_ATTRIBUTE)?;
+    // Its first versions count the NUL at the end as well.
+    Some(path.strip_suffix("\\x00").unwrap_or(&path).to_string())
+}
+
+/// The extended attribute `user.document-portal.host-path`, as GIO names it.
+const HOST_PATH_ATTRIBUTE: &str = "xattr::document-portal.host-path";
+
+/// Is the document directly in the folder? The portal serves a document under
+/// its real name, so only the part before the name has to be compared.
+fn is_host_folder_of(folder: &str, document: &str) -> bool {
+    document
+        .rsplit_once('/')
+        .is_some_and(|(parent, _)| parent == folder)
+}
+
+/// The size and the dates of a file: what the portal passes on unchanged from
+/// the real one.
+fn fingerprint(file: &gio::File) -> Option<[i64; 7]> {
+    let m = std::fs::metadata(file.path()?).ok()?;
+    Some([
+        m.size() as i64,
+        m.mtime(),
+        m.mtime_nsec(),
+        m.ctime(),
+        m.ctime_nsec(),
+        m.atime(),
+        m.atime_nsec(),
+    ])
 }
 
 #[cfg(test)]
@@ -305,6 +390,213 @@ mod tests {
         assert!(!ruta_de_portal(Path::new("/run/user/1000/gvfs/x.md")));
         assert!(!ruta_de_portal(Path::new("/home/nacho/notas/nota.md")));
         assert!(!ruta_de_portal(Path::new("/run/media/doc/x.md")));
+    }
+
+    #[test]
+    fn the_folder_of_a_copy_is_not_the_folder_of_the_document() {
+        let dir = std::env::temp_dir().join(format!("scribe-copy-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for sub in ["notes", "copy", "empty"] {
+            std::fs::create_dir_all(dir.join(sub)).expect("create the folder");
+        }
+        let original = dir.join("notes/plan.md");
+        std::fs::write(&original, "# Plan\n").expect("write the document");
+        // The same file at another path, which is how the portal delivers it.
+        std::os::unix::fs::symlink(dir.join("notes"), dir.join("alone")).expect("create the link");
+        let document = gio::File::for_path(dir.join("alone/plan.md"));
+
+        // The closest copy possible, as `cp -p` makes it: same name, content,
+        // modification time and access time. The wait is the resolution of the
+        // clock the kernel dates files with: without it, both files could get
+        // the same `ctime`.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let copy = dir.join("copy/plan.md");
+        std::fs::copy(&original, &copy).expect("copy the document");
+        let m = std::fs::metadata(&original).expect("read the dates");
+        let times = std::fs::FileTimes::new()
+            .set_modified(m.modified().expect("modification time"))
+            .set_accessed(m.accessed().expect("access time"));
+        std::fs::File::options()
+            .write(true)
+            .open(&copy)
+            .and_then(|f| f.set_times(times))
+            .expect("set the same dates");
+
+        let matches = |sub: &str| is_folder_of(&gio::File::for_path(dir.join(sub)), &document);
+        assert!(matches("notes"), "the folder of the document");
+        assert!(!matches("copy"), "a copy is not the document");
+        assert!(!matches("empty"), "the document is not there");
+
+        let uri = |sub: &str| gio::File::for_path(dir.join(sub)).uri().to_string();
+        let found = |folders: &[String]| {
+            remembered_folder_of(folders, &document).map(|folder| folder.uri().to_string())
+        };
+        assert_eq!(
+            found(&[uri("copy"), uri("notes")]),
+            Some(uri("notes")),
+            "the right folder is found behind the wrong one"
+        );
+        assert_eq!(
+            found(&[uri("copy")]),
+            None,
+            "no folder is better than a wrong one"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_folder_of_a_file_created_at_the_same_moment_is_not_the_folder_of_the_document() {
+        let dir = std::env::temp_dir().join(format!("scribe-twins-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = |n: u32, sub: &str| dir.join(format!("{n}/{sub}/plan.md"));
+        for n in 0..50 {
+            for sub in ["notes", "twin"] {
+                std::fs::create_dir_all(dir.join(format!("{n}/{sub}"))).expect("create the folder");
+            }
+        }
+        // All files are written before any is looked at: reading the dates of a
+        // file makes the kernel use a finer clock, and no two would match.
+        for n in 0..50 {
+            std::fs::write(path(n, "notes"), "# Plan\n").expect("write the document");
+            std::fs::write(path(n, "twin"), "# Plan\n").expect("write its twin");
+        }
+        let created = |path: &Path| {
+            let m = std::fs::metadata(path).expect("read the dates");
+            (m.mtime(), m.mtime_nsec(), m.ctime(), m.ctime_nsec())
+        };
+        // On a file system where no two files get the same dates, there is
+        // nothing to tell apart.
+        let Some(n) = (0..50).find(|&n| created(&path(n, "notes")) == created(&path(n, "twin")))
+        else {
+            println!(
+                "SALTADO: no two files with the same dates in {}",
+                dir.display()
+            );
+            let _ = std::fs::remove_dir_all(&dir);
+            return;
+        };
+
+        // Opening the document reads it. The wait is the resolution of the
+        // kernel's clock: without it, the access time could equal the creation
+        // time.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let accessed = || {
+            std::fs::metadata(path(n, "notes"))
+                .and_then(|m| m.accessed())
+                .ok()
+        };
+        let before = accessed();
+        std::fs::read(path(n, "notes")).expect("read the document");
+        // A disk mounted with `noatime` does not record reads.
+        let records_reads = accessed() != before;
+        if !records_reads {
+            println!("SALTADO: reads are not recorded in {}", dir.display());
+        }
+
+        let document = gio::File::for_path(path(n, "notes"));
+        let matches = |sub: &str| {
+            is_folder_of(
+                &gio::File::for_path(dir.join(format!("{n}/{sub}"))),
+                &document,
+            )
+        };
+        assert!(matches("notes"), "the folder of the document");
+        assert!(!matches("twin") || !records_reads, "the folder of its twin");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_host_paths_must_match_exactly() {
+        assert!(is_host_folder_of("/home/ana/notes", "/home/ana/notes/a.md"));
+        assert!(!is_host_folder_of(
+            "/home/ana/notes",
+            "/home/ana/other/a.md"
+        ));
+        assert!(!is_host_folder_of(
+            "/home/ana/notes",
+            "/home/ana/notes2/a.md"
+        ));
+        assert!(!is_host_folder_of("/home/ana", "/home/ana/notes/a.md"));
+        assert!(!is_host_folder_of(
+            "/home/ana/notes/b",
+            "/home/ana/notes/a.md"
+        ));
+    }
+
+    /// With the real paths, a file that only looks like the document does not
+    /// make its folder the document's: not a link to the document, and not a
+    /// file written at the same moment.
+    #[test]
+    fn the_host_paths_refuse_a_hardlink_a_symlink_and_a_twin() {
+        let dir = std::env::temp_dir().join(format!("scribe-host-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // Not ASCII, because GIO writes such a path in another form.
+        let folder = |sub: &str| gio::File::for_path(dir.join(format!("café/{sub}")));
+        for sub in ["notes", "twin", "hardlink", "symlink"] {
+            std::fs::create_dir_all(folder(sub).path().unwrap()).expect("create the folder");
+        }
+        let path = |sub: &str| folder(sub).child("plan.md").path().unwrap();
+        let set_host_path = |file: &gio::File, end: &str| {
+            let value = format!("{}{end}", file.path().unwrap().display());
+            let value: String = value.bytes().map(|b| format!("\\x{b:02x}")).collect();
+            file.set_attribute_string(
+                HOST_PATH_ATTRIBUTE,
+                &value,
+                gio::FileQueryInfoFlags::NONE,
+                gio::Cancellable::NONE,
+            )
+        };
+        for sub in ["notes", "twin", "hardlink", "symlink"] {
+            if let Err(e) = set_host_path(&folder(sub), "") {
+                println!("SALTADO: no extended attributes in {}: {e}", dir.display());
+                let _ = std::fs::remove_dir_all(&dir);
+                return;
+            }
+        }
+        let document = folder("notes").child("plan.md");
+        let twin = folder("twin").child("plan.md");
+        let same_dates = (0..50).any(|_| {
+            // New files each time: once the dates of a file were read, the
+            // kernel dates it with a finer clock.
+            for file in [&document, &twin] {
+                let _ = std::fs::remove_file(file.path().unwrap());
+            }
+            for file in [&document, &twin] {
+                std::fs::write(file.path().unwrap(), "# Plan\n").expect("write the file");
+            }
+            for file in [&document, &twin] {
+                set_host_path(file, "").expect("set the attribute");
+            }
+            fingerprint(&document) == fingerprint(&twin)
+        });
+        // Before the links are created: a new hardlink changes the `ctime`.
+        assert!(!is_folder_of(&folder("twin"), &document), "twin");
+        if !same_dates {
+            println!(
+                "SALTADO: no two files with the same dates in {}",
+                dir.display()
+            );
+        }
+
+        std::fs::hard_link(path("notes"), path("hardlink")).expect("create the hardlink");
+        std::os::unix::fs::symlink(path("notes"), path("symlink")).expect("create the symlink");
+        for sub in ["hardlink", "symlink"] {
+            assert!(!is_folder_of(&folder(sub), &document), "{sub}");
+        }
+        let uris =
+            ["hardlink", "symlink", "twin", "notes"].map(|sub| folder(sub).uri().to_string());
+        assert!(remembered_folder_of(&uris[..3], &document).is_none());
+        let found = remembered_folder_of(&uris, &document).expect("the document's folder");
+        assert!(found.equal(&folder("notes")));
+
+        // The value of the attribute's first versions ends in a NUL.
+        set_host_path(&folder("notes"), "\0").expect("set the attribute");
+        set_host_path(&document, "\0").expect("set the attribute");
+        assert!(is_folder_of(&folder("notes"), &document), "with a NUL");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

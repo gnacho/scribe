@@ -11,7 +11,7 @@ fn is_cancelled(e: &glib::Error) -> bool {
 }
 
 pub enum Outcome {
-    /// El fichero donde quedó guardado el documento.
+    /// The file the document was saved to, or the folder that was chosen.
     Ok(gio::File),
     Cancelled,
     Error(String),
@@ -111,6 +111,31 @@ impl FileManager {
                 Err(e) if is_cancelled(&e) => callback(OpenOutcome::Cancelled),
                 Err(e) => callback(OpenOutcome::Error(e.to_string())),
             }
+        });
+    }
+
+    /// Asks for the folder of a document that the portal delivered alone (#316).
+    ///
+    /// The dialog starts in the portal's folder, the only one known inside the
+    /// sandbox. The portal translates it to the real one, so the dialog opens
+    /// in the document's folder.
+    pub fn request_folder<F: FnOnce(Outcome) + 'static>(
+        &self,
+        parent: &impl IsA<gtk4::Window>,
+        document: &gio::File,
+        callback: F,
+    ) {
+        let dialog = gtk4::FileDialog::builder()
+            .title(gettext("Allow Access to This Folder?"))
+            .accept_label(gettext("_Allow Access"))
+            .build();
+        dialog.set_initial_folder(document.parent().as_ref());
+        dialog.select_folder(Some(parent), gio::Cancellable::NONE, move |result| {
+            callback(match result {
+                Ok(folder) => Outcome::Ok(folder),
+                Err(e) if is_cancelled(&e) => Outcome::Cancelled,
+                Err(e) => Outcome::Error(e.to_string()),
+            });
         });
     }
 
