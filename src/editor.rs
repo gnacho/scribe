@@ -12,7 +12,7 @@ use crate::guardado;
 use crate::linediff::{changed_line_ranges, line_start_offsets, MAX_COPY_BYTES};
 use crate::markdown_render::{
     analyze, canvas_layout, ornaments_for, pad_units, rewrite_image_alt, ImageAlign, ImageOptions,
-    LinkRef, Ornament, Span, SpanKind, UnclosedFence, CANVAS_ROW_PAD, IMAGE_GAP_HEIGHT,
+    ImageRef, LinkRef, Ornament, Span, SpanKind, UnclosedFence, CANVAS_ROW_PAD, IMAGE_GAP_HEIGHT,
     MAX_LIVE_BYTES,
 };
 use crate::markdown_view::{MarkdownView, OrnamentPalette, BLOCK_PADDING};
@@ -162,6 +162,44 @@ struct DecoracionCtx {
     /// siguiente pasada de decoracion revela la vista ya compuesta.
     revelada: Rc<Cell<bool>>,
     por_revelar: Rc<Cell<bool>>,
+    folder_offer: Rc<FolderOffer>,
+}
+
+/// Whether the window offers access to the document's folder (issue #316).
+#[derive(Default)]
+struct FolderOffer {
+    /// The text links images that the access would show. Every decoration pass
+    /// sets it from the images it has parsed.
+    linked: Cell<bool>,
+    /// A pasted or dropped image could not be stored next to the document.
+    refused: Cell<bool>,
+    /// The user closed the bar.
+    dismissed: Cell<bool>,
+    on_change: RefCell<Option<Box<dyn Fn()>>>,
+}
+
+impl FolderOffer {
+    fn is_open(&self) -> bool {
+        (self.linked.get() || self.refused.get()) && !self.dismissed.get()
+    }
+
+    /// Sets one of the reasons, and tells the window if that changes the offer.
+    fn set(&self, reason: &Cell<bool>, value: bool) {
+        let before = self.is_open();
+        reason.set(value);
+        if self.is_open() != before {
+            if let Some(cb) = self.on_change.borrow().as_ref() {
+                cb();
+            }
+        }
+    }
+
+    /// Another folder: nothing is known about it yet.
+    fn reset(&self) {
+        self.set(&self.linked, false);
+        self.set(&self.refused, false);
+        self.dismissed.set(false);
+    }
 }
 
 pub struct Editor {
@@ -184,11 +222,7 @@ pub struct Editor {
     /// Aviso transitorio (toast) que la ventana conecta al crear el editor;
     /// se usa para los avisos de pegado/soltado de imágenes.
     on_toast: ToastCallback,
-    /// Should the window offer access to this document's folder?
-    ///
-    /// Decided when the base folder is set, and cleared when the user closes
-    /// the bar (issue #316). The window reads it for the active tab.
-    offers_folder: Cell<bool>,
+    folder_offer: Rc<FolderOffer>,
     /// Ajustes de búsqueda del documento (patrón, vuelta al final).
     search_settings: gtksourceview5::SearchSettings,
     /// Contexto de búsqueda del documento, vivo toda la vida del editor: el
@@ -880,6 +914,8 @@ fn decorate(
     let text = buffer.text(&start, &end, true).to_string();
     if text.is_empty() || text.len() > MAX_LIVE_BYTES {
         unclosed_fences.borrow_mut().clear();
+        // Without decoration no image is painted, so access shows nothing.
+        ctx.folder_offer.set(&ctx.folder_offer.linked, false);
         view.set_ornaments(Vec::new(), Vec::new(), line_count);
         if !ctx.revelada.get() && !ctx.por_revelar.get() {
             ctx.revelada.set(true);
@@ -914,6 +950,8 @@ fn decorate(
 
     let analysis = analyze(&text);
     *unclosed_fences.borrow_mut() = analysis.unclosed_fences.clone();
+    let linked = debe_avisar_portal(&base_dir.borrow(), &analysis.images);
+    ctx.folder_offer.set(&ctx.folder_offer.linked, linked);
     let cursor_line = buffer.iter_at_offset(buffer.cursor_position()).line();
     // Offset del cursor en caracteres: la visibilidad por elemento (#117)
     // lo compara contra el rango de cada elemento inline.
@@ -1796,15 +1834,12 @@ fn stays_in_folder(dest: &str, folder: &gio::File) -> bool {
         && folder.resolve_relative_path(dest).has_prefix(folder)
 }
 
-/// Does the text link at least one image in the document's folder or below it?
+/// Is at least one of the text's images in the document's folder or below it?
 ///
 /// Used to offer access to the folder of a document from the portal: these are
 /// the images that the access makes readable.
-fn links_image_in_folder(text: &str, folder: &gio::File) -> bool {
-    analyze(text)
-        .images
-        .iter()
-        .any(|img| stays_in_folder(&img.dest, folder))
+fn links_image_in_folder(images: &[ImageRef], folder: &gio::File) -> bool {
+    images.iter().any(|img| stays_in_folder(&img.dest, folder))
 }
 
 /// Is this an image that access to the document's folder cannot show?
@@ -1824,9 +1859,9 @@ fn no_access_to_image(dest: &str, base: &Option<gio::File>) -> bool {
 ///
 /// Both must be true: the portal delivered the document alone, and the text
 /// links at least one image in its folder. Without one, access does not help.
-pub(crate) fn debe_avisar_portal(base: &Option<gio::File>, texto: &str) -> bool {
+fn debe_avisar_portal(base: &Option<gio::File>, images: &[ImageRef]) -> bool {
     base.as_ref()
-        .is_some_and(|folder| base_es_portal(folder) && links_image_in_folder(texto, folder))
+        .is_some_and(|folder| base_es_portal(folder) && links_image_in_folder(images, folder))
 }
 
 /// Guarda `bytes` (reescalados a PNG) en `images/` junto al documento y enlaza
@@ -1842,6 +1877,7 @@ fn guardar_e_insertar_imagen(
     view: &MarkdownView,
     base_dir: &Rc<RefCell<Option<gio::File>>>,
     on_toast: &ToastCallback,
+    folder_offer: &FolderOffer,
     bytes: &[u8],
     tallo: &str,
     aviso_sin_fichero: &str,
@@ -1854,10 +1890,11 @@ fn guardar_e_insertar_imagen(
         al_terminar(false);
         return;
     };
-    // Un documento del portal no tiene carpeta hermana: el `mkdir` de `images/`
-    // ahí devuelve EPERM. Avisar con un mensaje que diga qué pasa y no intentar
-    // escribir (issue #316).
+    // A document from the portal has no folder next to it: the `mkdir` of
+    // `images/` there returns EPERM. Say what happens, offer access to the real
+    // folder and do not try to write (issue #316).
     if base_es_portal(&base) {
+        folder_offer.set(&folder_offer.refused, true);
         emit_toast(
             on_toast,
             &gettext("Images cannot be saved next to a document that was opened without its folder. Save the document somewhere else first."),
@@ -1916,6 +1953,7 @@ fn pegar_desde_portapapeles(
     view: &MarkdownView,
     base_dir: &Rc<RefCell<Option<gio::File>>>,
     on_toast: &ToastCallback,
+    folder_offer: &Rc<FolderOffer>,
 ) {
     let Some(display) = gdk4::Display::default() else {
         return;
@@ -1924,6 +1962,7 @@ fn pegar_desde_portapapeles(
     let view = view.clone();
     let base_dir = base_dir.clone();
     let on_toast = on_toast.clone();
+    let folder_offer = folder_offer.clone();
     display
         .clipboard()
         .read_texture_async(None::<&gio::Cancellable>, move |resultado| {
@@ -1936,6 +1975,7 @@ fn pegar_desde_portapapeles(
                 &view,
                 &base_dir,
                 &on_toast,
+                &folder_offer,
                 bytes.as_ref(),
                 &tallo_temporal(),
                 &gettext("Save the document before pasting images"),
@@ -1947,11 +1987,13 @@ fn pegar_desde_portapapeles(
 
 /// Maneja un arrastre sobre el editor: textura o lista de ficheros. Devuelve
 /// `true` si aceptó el soltado.
+#[allow(clippy::too_many_arguments)]
 fn soltar_sobre_editor(
     view: &MarkdownView,
     buffer: &gtksourceview5::Buffer,
     base_dir: &Rc<RefCell<Option<gio::File>>>,
     on_toast: &ToastCallback,
+    folder_offer: &Rc<FolderOffer>,
     value: &glib::Value,
     x: f64,
     y: f64,
@@ -1994,6 +2036,7 @@ fn soltar_sobre_editor(
             view,
             base_dir,
             on_toast,
+            folder_offer,
             bytes.as_ref(),
             &tallo_temporal(),
             &gettext("Save the document before dropping images"),
@@ -2031,6 +2074,7 @@ fn soltar_sobre_editor(
                 view: view.clone(),
                 base_dir: base_dir.clone(),
                 on_toast: on_toast.clone(),
+                folder_offer: folder_offer.clone(),
                 carpeta: base,
                 objetivo,
             },
@@ -2055,6 +2099,7 @@ struct Cadena {
     view: MarkdownView,
     base_dir: Rc<RefCell<Option<gio::File>>>,
     on_toast: ToastCallback,
+    folder_offer: Rc<FolderOffer>,
     /// Carpeta del documento, para saber si la imagen ya vive dentro.
     carpeta: gio::File,
     objetivo: Option<gtk4::TextMark>,
@@ -2103,12 +2148,14 @@ fn soltar_ficheros(cadena: Cadena, imagenes: Vec<gio::File>, i: usize) {
         let view = cadena.view.clone();
         let base_dir = cadena.base_dir.clone();
         let on_toast = cadena.on_toast.clone();
+        let folder_offer = cadena.folder_offer.clone();
         let objetivo = cadena.objetivo.clone();
         guardar_e_insertar_imagen(
             &buffer,
             &view,
             &base_dir,
             &on_toast,
+            &folder_offer,
             &bytes,
             &tallo,
             &gettext("Save the document before dropping images"),
@@ -2260,7 +2307,7 @@ impl Editor {
         let base_dir = Rc::new(RefCell::new(None));
         let unclosed_fences = Rc::new(RefCell::new(Vec::new()));
         let on_toast = Rc::new(RefCell::new(None));
-        let offers_folder = Cell::new(false);
+        let folder_offer = Rc::new(FolderOffer::default());
         let decoracion_ctx = DecoracionCtx {
             view: view.downgrade(),
             buffer: buffer.downgrade(),
@@ -2271,6 +2318,7 @@ impl Editor {
             ortografia,
             revelada,
             por_revelar: por_revelar.clone(),
+            folder_offer: folder_offer.clone(),
         };
 
         // Acciones del corrector (issue #62): reemplazar por una sugerencia,
@@ -2370,7 +2418,7 @@ impl Editor {
             base_dir,
             unclosed_fences,
             on_toast,
-            offers_folder,
+            folder_offer,
             search_settings,
             search_context,
             decoracion_ctx,
@@ -2516,6 +2564,7 @@ impl Editor {
         let paste_view = self.view.clone();
         let paste_base_dir = self.base_dir.clone();
         let paste_on_toast = self.on_toast.clone();
+        let paste_folder_offer = self.folder_offer.clone();
         let paste_controller = gtk4::EventControllerKey::new();
         paste_controller.set_propagation_phase(gtk4::PropagationPhase::Capture);
         paste_controller.connect_key_pressed(move |_, key, _, state| {
@@ -2531,7 +2580,13 @@ impl Editor {
             if !portapapeles_tiene_imagen(&display.clipboard().formats()) {
                 return glib::Propagation::Proceed;
             }
-            pegar_desde_portapapeles(&paste_buffer, &paste_view, &paste_base_dir, &paste_on_toast);
+            pegar_desde_portapapeles(
+                &paste_buffer,
+                &paste_view,
+                &paste_base_dir,
+                &paste_on_toast,
+                &paste_folder_offer,
+            );
             glib::Propagation::Stop
         });
         self.view.add_controller(paste_controller);
@@ -2542,6 +2597,7 @@ impl Editor {
         let drop_view = self.view.clone();
         let drop_base_dir = self.base_dir.clone();
         let drop_on_toast = self.on_toast.clone();
+        let drop_folder_offer = self.folder_offer.clone();
         let drop_target =
             gtk4::DropTarget::new(gdk4::FileList::static_type(), gdk4::DragAction::COPY);
         drop_target.set_types(&[gdk4::FileList::static_type(), gdk4::Texture::static_type()]);
@@ -2551,6 +2607,7 @@ impl Editor {
                 &drop_buffer,
                 &drop_base_dir,
                 &drop_on_toast,
+                &drop_folder_offer,
                 value,
                 x,
                 y,
@@ -3071,6 +3128,7 @@ impl Editor {
             &self.buffer,
             &self.base_dir,
             &self.on_toast,
+            &self.folder_offer,
             value,
             x,
             y,
@@ -3082,8 +3140,7 @@ impl Editor {
         // the user has closed.
         let uri = |d: &Option<gio::File>| d.as_ref().map(|d| d.uri());
         if uri(&self.base_dir.borrow()) != uri(&dir) {
-            self.offers_folder
-                .set(debe_avisar_portal(&dir, &self.text()));
+            self.folder_offer.reset();
         }
         *self.base_dir.borrow_mut() = dir;
         self.refresh();
@@ -3091,12 +3148,19 @@ impl Editor {
 
     /// Should the window offer access to the document's folder (issue #316)?
     pub fn offers_folder(&self) -> bool {
-        self.offers_folder.get()
+        self.folder_offer.is_open()
     }
 
     /// The user closed the bar: it does not come back for this document.
     pub fn dismiss_folder_offer(&self) {
-        self.offers_folder.set(false);
+        self.folder_offer.dismissed.set(true);
+    }
+
+    /// Connects the window to changes of the offer: the text gets its first
+    /// image or loses its last one, an image cannot be stored, or the base
+    /// folder changes.
+    pub fn connect_folder_offer_changed<F: Fn() + 'static>(&self, callback: F) {
+        *self.folder_offer.on_change.borrow_mut() = Some(Box::new(callback));
     }
 
     pub fn connect_changed<F: Fn(&str) + 'static>(&self, callback: F) {
@@ -3594,7 +3658,7 @@ mod tests {
     #[test]
     fn an_image_in_the_folder_is_found_in_the_text() {
         let folder = gio::File::for_path("/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA");
-        let found = |text| links_image_in_folder(text, &folder);
+        let found = |text| links_image_in_folder(&analyze(text).images, &folder);
 
         assert!(found("![alt](imagen.svg)"));
         assert!(found("texto\n![alt](images/foto.png)\n"));
@@ -3658,19 +3722,20 @@ mod tests {
         assert!(!base_es_portal(&gio::File::for_uri("smb://nas/docs")));
     }
 
-    /// El aviso de apertura exige a la vez carpeta del portal e imagen relativa.
+    /// The bar needs both the portal's folder and a relative image.
     #[test]
     fn el_aviso_del_portal_pide_carpeta_de_portal_e_imagen_relativa() {
         let portal = Some(gio::File::for_path(
             "/run/user/1000/doc/1Wbk_g27S0XU8mlT1GDnsA",
         ));
         let local = Some(gio::File::for_path("/home/ana/notas"));
+        let offers = |base, text| debe_avisar_portal(base, &analyze(text).images);
 
-        assert!(debe_avisar_portal(&portal, "![alt](imagen.svg)"));
-        assert!(!debe_avisar_portal(&portal, "![alt](https://x.org/x.png)"));
-        assert!(!debe_avisar_portal(&portal, "sin imágenes"));
-        assert!(!debe_avisar_portal(&local, "![alt](imagen.svg)"));
-        assert!(!debe_avisar_portal(&None, "![alt](imagen.svg)"));
+        assert!(offers(&portal, "![alt](imagen.svg)"));
+        assert!(!offers(&portal, "![alt](https://x.org/x.png)"));
+        assert!(!offers(&portal, "sin imágenes"));
+        assert!(!offers(&local, "![alt](imagen.svg)"));
+        assert!(!offers(&None, "![alt](imagen.svg)"));
     }
 
     #[test]

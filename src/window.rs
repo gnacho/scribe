@@ -1704,6 +1704,16 @@ impl ScribeWindow {
                     let toast = toast.clone();
                     editor.connect_toast(move |msg| toast(msg));
                 }
+                // The folder bar follows the images in the text (#316). Weak:
+                // the editor's theme handler outlives the tab and keeps this.
+                {
+                    let refresh_tabs = Rc::downgrade(&refresh_tabs);
+                    editor.connect_folder_offer_changed(move || {
+                        if let Some(refresh_tabs) = refresh_tabs.upgrade() {
+                            refresh_tabs();
+                        }
+                    });
+                }
 
                 // El contador de búsqueda sigue al documento activo; con
                 // documentos grandes el recuento llega por señal, no al fijar
