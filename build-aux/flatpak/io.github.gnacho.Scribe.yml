@@ -10,8 +10,10 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  - --filesystem=xdg-documents
-  - --filesystem=xdg-download
+  # Sin `--filesystem`, igual que el manifiesto publicado en Flathub (#315).
+  # Los documentos llegan por el portal, y si el texto enlaza imágenes de su
+  # carpeta, Scribe la pide con el diálogo del portal (#316, #323). Dar aquí
+  # Documentos y Descargas solo escondía ese camino al probar en local.
   # Documentos en ubicaciones no locales (#250). Con estos dos permisos la
   # aplicación habla con los demonios de gvfs del equipo y abre por URI lo que
   # ya esté montado: un disco de red, un servidor SFTP, Google Drive.
