@@ -5,6 +5,63 @@ All notable changes to Scribe will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-27
+
+Thank you [@pivica](https://github.com/pivica) for writing the folder access
+feature and sending it as a pull request, and for catching that a new tab stayed
+blank in a narrow window.
+
+This release is about one thing: a document that reaches the Flatpak through the
+document portal arrives on its own, without the folder it lives in, so the
+images next to it cannot be read. Scribe used to blame itself for that in a
+message that explained nothing.
+
+### Added
+
+- **Access to the document's folder, offered when it is needed** (#316, sent as
+  #323): when a document arrives without its folder, a bar offers to allow
+  access to it through the system's folder dialog. The allowed folders are
+  remembered, so the question comes once per folder, not once per document. The
+  portal never reveals the real path, so the folder is recognised by the
+  document's name, size and dates inside it. An image that this access still
+  cannot show says so in its place instead of leaving a gap.
+
+### Fixed
+
+- **A document opened without its folder says why it has no images** (#318):
+  adding an image failed with "Could not save the image", because the write goes
+  into an `images/` subdirectory next to the document and `mkdir` returns EPERM
+  in the portal directory. Nothing was ever lost, but the message blamed Scribe
+  for a decision the sandbox had made. It now says that the document arrived
+  without its folder.
+- **Saving no longer invents a sibling path the user cannot reach** (#321):
+  given a name without a Markdown extension, `with_md_suffix` wrote to a path it
+  built itself, next to the one the save dialog had granted. Outside a sandbox
+  that sibling is the obvious thing; inside one it does not have to exist, and
+  worse, it does not have to fail.
+- **A new tab shows its text at once in a narrow window** (#325): the view
+  waited for its margins to change before showing the text, and in a narrow
+  window they stay at the minimum, so only the two second safety timer ever
+  showed it. The first known width is now enough.
+
+### Changed
+
+- **The Flatpak manifest in this repository matches the one users install**
+  (#315): `--filesystem=xdg-documents` and `--filesystem=xdg-download` are gone.
+  Flathub does not grant them, so having them here only hid the portal path
+  while testing locally, which is exactly the path #316 and #323 are about.
+
+### Internal
+
+- **The scroll tests now run on a GTK that carries the fix** (#322): two of the
+  display tests from #309 skip on ubuntu-24.04, which ships GTK 4.14.5, because
+  until 4.20 `GtkTextView` did not add the top margin back when it re-anchored
+  the view (#310). They measured the toolkit's bug rather than ours, which left
+  the whole point of #265, keeping the reader's place, checked by nobody. The
+  same set runs a second time on fedora:latest with GTK 4.24, which is the order
+  of GTK users actually have: both the Flatpak and the AppImage bundle a modern
+  runtime.
+
 ## [0.4.0] - 2026-12-21
 
 Thank you [@pivica](https://github.com/pivica) for the sticky table header and

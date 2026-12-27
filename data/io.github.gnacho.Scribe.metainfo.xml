@@ -53,6 +53,14 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.4.1" date="2026-12-27">
+      <description>
+        <p>A document that reaches the Flatpak through the document portal arrives without the folder it lives in, so the images next to it cannot be read. Scribe now offers to allow access to that folder with the system's folder dialog, remembers the folders already allowed, and says plainly that the document arrived without its folder instead of blaming itself for a decision the sandbox made.</p>
+        <p xml:lang="es">Un documento que llega al Flatpak por el portal de documentos viene sin la carpeta en la que vive, asi que no se pueden leer las imagenes que tiene al lado. Ahora Scribe ofrece dar acceso a esa carpeta con el dialogo del sistema, recuerda las carpetas ya autorizadas y dice con claridad que el documento llego sin su carpeta, en vez de culparse de una decision del aislamiento.</p>
+        <p>Saving a name without a Markdown extension no longer writes to a path built next to the one the dialog granted, and a new tab shows its text at once in a narrow window.</p>
+        <p xml:lang="es">Guardar un nombre sin extension Markdown ya no escribe en una ruta construida al lado de la que concedio el dialogo, y una pestana nueva muestra su texto de inmediato en una ventana estrecha.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-21">
       <description>
         <p>Documents can live on network locations: a folder shared over SMB, SFTP or WebDAV opens, saves and recovers in place, images included, and reading or writing no longer holds up the window. The editor also gained a reading mode that leaves the rendered document with the whole window.</p>
