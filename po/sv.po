@@ -1,0 +1,871 @@
+# Swedish translations for the scribe package.
+# Copyright (C) 2026 Scribe contributors
+# This file is distributed under the same license as the scribe package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: scribe\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"PO-Revision-Date: 2026-12-31 12:00+0100\n"
+"Last-Translator: Scribe contributors\n"
+"Language-Team: none\n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/main.rs:281
+msgid "Recover unsaved documents?"
+msgstr "Återställa ej sparade dokument?"
+
+#: src/main.rs:284
+msgid "_Recover All"
+msgstr "_Återställ alla"
+
+#: src/main.rs:285
+msgid "_Discard All"
+msgstr "_Förkasta alla"
+
+#: src/main.rs:286
+msgid "Decide Later"
+msgstr "Bestäm senare"
+
+#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+msgid "_Save"
+msgstr "_Spara"
+
+#: src/window.rs:201
+msgid "Save _As…"
+msgstr "Spara _som…"
+
+#: src/window.rs:202
+msgid "Export to _PDF…"
+msgstr "Exportera till _PDF…"
+
+#: src/window.rs:203
+msgid "Print Pre_view…"
+msgstr "Förhands_visa utskrift…"
+
+#: src/window.rs:212 src/shortcuts.ui:160
+msgid "Sidebar"
+msgstr "Sidopanel"
+
+#: src/window.rs:215 src/shortcuts.ui:166
+msgid "Reading Mode"
+msgstr "Läsläge"
+
+#: src/window.rs:216 src/shortcuts.ui:184
+msgid "Focus Mode"
+msgstr "Fokusläge"
+
+#: src/window.rs:220
+msgid "_Preferences"
+msgstr "_Inställningar"
+
+#: src/window.rs:222
+msgid "_Keyboard Shortcuts"
+msgstr "_Kortkommandon"
+
+#: src/window.rs:225
+msgid "_About Scribe"
+msgstr "_Om Scribe"
+
+#: src/window.rs:441 src/window.rs:1454
+msgid "File deleted on disk; save to recreate it"
+msgstr "Filen har raderats från disken; spara för att återskapa den"
+
+#: src/window.rs:443 src/window.rs:1446
+#, rust-format
+msgid "Could not reload: {e}"
+msgstr "Kunde inte läsa in igen: {e}"
+
+#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
+#: src/window.rs:2051
+msgid "Untitled"
+msgstr "Namnlös"
+
+#: src/window.rs:630
+msgid "Draft"
+msgstr "Utkast"
+
+#: src/window.rs:634
+msgid "Unsaved draft"
+msgstr "Ej sparat utkast"
+
+#: src/window.rs:724 src/window.rs:2978
+#, rust-format
+msgid "Save changes to “{name}”?"
+msgstr "Spara ändringar i ”{name}”?"
+
+#: src/window.rs:726 src/window.rs:2980
+msgid "If you close without saving, you will lose what you have written."
+msgstr "Om du stänger utan att spara förlorar du det du har skrivit."
+
+#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+msgid "_Cancel"
+msgstr "_Avbryt"
+
+#: src/window.rs:730 src/window.rs:2984
+msgid "_Discard"
+msgstr "_Förkasta"
+
+#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+msgid "The document changed while saving: save again to write the latest text"
+msgstr ""
+"Dokumentet ändrades medan det sparades: spara igen för att skriva den "
+"senaste texten"
+
+#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#, rust-format
+msgid "Could not save: {e}"
+msgstr "Kunde inte spara: {e}"
+
+#: src/window.rs:878
+msgid "Documents"
+msgstr "Dokument"
+
+#: src/window.rs:888
+msgid "Filter recents…"
+msgstr "Filtrera senaste…"
+
+#: src/window.rs:917
+msgid "Recents"
+msgstr "Senaste"
+
+#: src/window.rs:919
+msgid "Contents"
+msgstr "Innehåll"
+
+#: src/window.rs:977
+msgid "Search"
+msgstr "Sök"
+
+#: src/window.rs:984
+msgid "Match Case"
+msgstr "Skiftlägeskänslig"
+
+#: src/window.rs:988
+msgid "Regular Expression"
+msgstr "Reguljärt uttryck"
+
+#: src/window.rs:995 src/shortcuts.ui:114
+msgid "Find Previous"
+msgstr "Sök föregående"
+
+#: src/window.rs:1000 src/shortcuts.ui:108
+msgid "Find Next"
+msgstr "Sök nästa"
+
+#: src/window.rs:1007
+msgid "Search & Replace"
+msgstr "Sök och ersätt"
+
+#: src/window.rs:1021 src/shortcuts.ui:102
+msgid "Replace"
+msgstr "Ersätt"
+
+#: src/window.rs:1025
+msgid "_Replace"
+msgstr "_Ersätt"
+
+#: src/window.rs:1029
+msgid "Replace _All"
+msgstr "Ersätt _alla"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "Scribe behöver åtkomst till det här dokumentets mapp för att visa dess bilder."
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "_Visa bilder…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "Stäng"
+
+#: src/window.rs:1125 src/window.rs:1594
+msgid "No recent documents"
+msgstr "Inga senaste dokument"
+
+#: src/window.rs:1140
+msgid "_Open"
+msgstr "_Öppna"
+
+#: src/window.rs:1142
+msgid "Open a document (Ctrl+O)"
+msgstr "Öppna ett dokument (Ctrl+O)"
+
+#: src/window.rs:1156
+msgid "New Tab (Ctrl+N)"
+msgstr "Ny flik (Ctrl+N)"
+
+#: src/window.rs:1164
+msgid "Main menu"
+msgstr "Huvudmeny"
+
+#: src/window.rs:1172
+msgid "Find in the document (Ctrl+F)"
+msgstr "Sök i dokumentet (Ctrl+F)"
+
+#: src/window.rs:1186
+msgid "Typewriter Mode (Ctrl+Shift+T)"
+msgstr "Skrivmaskinsläge (Ctrl+Skift+T)"
+
+#: src/window.rs:1291
+#, rust-format
+msgid "{0} of {1}"
+msgstr "{0} av {1}"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "Det är inte det här dokumentets mapp."
+
+#: src/window.rs:1486
+msgid "This document is not linked to a file"
+msgstr "Det här dokumentet är inte kopplat till en fil"
+
+#: src/window.rs:1510
+#, rust-format
+msgid "Reload “{name}” and discard changes?"
+msgstr "Läsa in ”{name}” igen och förkasta ändringar?"
+
+#: src/window.rs:1512
+msgid "The file changed on disk. Reloading discards your unsaved edits."
+msgstr ""
+"Filen har ändrats på disken. Om du läser in igen förkastas dina osparade "
+"ändringar."
+
+#: src/window.rs:1516
+msgid "_Reload"
+msgstr "_Läs in igen"
+
+#: src/window.rs:1575
+msgid "Not found"
+msgstr "Hittades inte"
+
+#: src/window.rs:1596
+msgid "No results"
+msgstr "Inga resultat"
+
+#: src/window.rs:1971
+#, rust-format
+msgid "Could not open: {e}"
+msgstr "Kunde inte öppna: {e}"
+
+#: src/window.rs:2263
+msgid "Code fences closed"
+msgstr "Kodblock stängda"
+
+#: src/window.rs:2265
+msgid "No unclosed fences"
+msgstr "Inga öppna kodblock"
+
+#: src/window.rs:2437
+msgid "The open file is read-only. Choose where to save a copy."
+msgstr "Den öppna filen är skrivskyddad. Välj var du vill spara en kopia."
+
+#: src/window.rs:2489
+msgid "That file is already open in another tab"
+msgstr "Filen är redan öppen i en annan flik"
+
+#: src/window.rs:2691
+#, rust-format
+msgid "{n} occurrences replaced"
+msgstr "{n} förekomster ersatta"
+
+#: src/window.rs:3174
+#, rust-format
+msgid "Could not autosave: {e}"
+msgstr "Kunde inte spara automatiskt: {e}"
+
+#: src/editor.rs:1356
+#, rust-format
+msgid "[ No access to this image: {label} ]"
+msgstr "[ Ingen åtkomst till den här bilden: {label} ]"
+
+#: src/editor.rs:1902
+msgid ""
+"Images cannot be saved next to a document that was opened without its "
+"folder. Save the document somewhere else first."
+msgstr ""
+"Bilder kan inte sparas bredvid ett dokument som öppnades utan sin mapp. "
+"Spara dokumentet någon annanstans först."
+
+#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+msgid "Could not save the image"
+msgstr "Kunde inte spara bilden"
+
+#: src/editor.rs:1983
+msgid "Save the document before pasting images"
+msgstr "Spara dokumentet innan du klistrar in bilder"
+
+#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+msgid "Save the document before dropping images"
+msgstr "Spara dokumentet innan du släpper bilder"
+
+#: src/editor.rs:2699
+msgid "Small"
+msgstr "Liten"
+
+#: src/editor.rs:2700
+msgid "Medium"
+msgstr "Medel"
+
+#: src/editor.rs:2701
+msgid "Large"
+msgstr "Stor"
+
+#: src/editor.rs:2711
+msgid "Original size"
+msgstr "Originalstorlek"
+
+#: src/editor.rs:2717
+msgid "Image size"
+msgstr "Bildstorlek"
+
+#: src/editor.rs:2721
+msgid "Align left"
+msgstr "Vänsterjustera"
+
+#: src/editor.rs:2722
+msgid "Align centre"
+msgstr "Centrera"
+
+#: src/editor.rs:2723
+msgid "Align right"
+msgstr "Högerjustera"
+
+#: src/editor.rs:2732
+msgid "Alignment"
+msgstr "Justering"
+
+#: src/editor.rs:2760
+msgid "Ignore word"
+msgstr "Ignorera ord"
+
+#: src/editor.rs:2767
+msgid "Add to dictionary"
+msgstr "Lägg till i ordlista"
+
+#: src/editor.rs:2794
+#, rust-format
+msgid "Ctrl+click to open {url}"
+msgstr "Ctrl+klicka för att öppna {url}"
+
+#: src/preferences.rs:51
+msgid "Appearance"
+msgstr "Utseende"
+
+#: src/preferences.rs:56
+msgid "Theme"
+msgstr "Tema"
+
+#: src/preferences.rs:59
+msgid "Color scheme"
+msgstr "Färgschema"
+
+#: src/preferences.rs:60
+msgid "Follows the system unless you force one"
+msgstr "Följer systemet om du inte tvingar fram ett"
+
+#: src/preferences.rs:61 src/preferences.rs:511
+msgid "System"
+msgstr "System"
+
+#: src/preferences.rs:61 src/preferences.rs:512
+msgid "Light"
+msgstr "Ljus"
+
+#: src/preferences.rs:61 src/preferences.rs:513
+msgid "Dark"
+msgstr "Mörk"
+
+#: src/preferences.rs:69
+msgid "Automatic (follows the color scheme)"
+msgstr "Automatiskt (följer färgschemat)"
+
+#: src/preferences.rs:88
+msgid "Text theme"
+msgstr "Texttema"
+
+#: src/preferences.rs:89
+msgid "Semantic colors of the document, applied live"
+msgstr "Dokumentets semantiska färger, tillämpas direkt"
+
+#: src/preferences.rs:110
+msgid "Automatic"
+msgstr "Automatiskt"
+
+#: src/preferences.rs:129
+msgid "Style scheme"
+msgstr "Stilschema"
+
+#: src/preferences.rs:130 src/preferences.rs:158
+msgid "Document text and background colour"
+msgstr "Dokumenttextens och bakgrundens färg"
+
+#: src/preferences.rs:156
+msgid "The text theme sets it"
+msgstr "Ställs in av texttemat"
+
+#: src/preferences.rs:171
+msgid "Text"
+msgstr "Text"
+
+#: src/preferences.rs:172
+msgid "Code and tables always use a monospaced font"
+msgstr "Kod och tabeller använder alltid ett monospace-teckensnitt"
+
+#: src/preferences.rs:176 src/preferences.rs:519
+msgid "Font family"
+msgstr "Teckensnittsfamilj"
+
+#: src/preferences.rs:177 src/preferences.rs:520
+msgid "Document body"
+msgstr "Dokumenttext"
+
+#: src/preferences.rs:179 src/preferences.rs:522
+msgid "Sans (Cantarell)"
+msgstr "Sans (Cantarell)"
+
+#: src/preferences.rs:180 src/preferences.rs:523
+msgid "Serif"
+msgstr "Serif"
+
+#: src/preferences.rs:181 src/preferences.rs:524
+msgid "Monospace"
+msgstr "Monospace"
+
+#: src/preferences.rs:186
+msgid "Size"
+msgstr "Storlek"
+
+#: src/preferences.rs:187
+msgid "Pixels"
+msgstr "Pixlar"
+
+#: src/preferences.rs:192
+msgid "Line spacing"
+msgstr "Radavstånd"
+
+#: src/preferences.rs:193
+msgid "Multiplier on the font size"
+msgstr "Multiplikator för teckenstorleken"
+
+#: src/preferences.rs:198
+msgid "Column width"
+msgstr "Kolumnbredd"
+
+#: src/preferences.rs:199
+msgid "Maximum text width, in pixels"
+msgstr "Maximal textbredd, i pixlar"
+
+#: src/preferences.rs:262
+msgid "Editor"
+msgstr "Redigerare"
+
+#: src/preferences.rs:267
+msgid "Markup"
+msgstr "Markup"
+
+#: src/preferences.rs:269
+msgid "What to do with asterisks, hash marks and URLs while you write"
+msgstr ""
+"Vad som ska hända med asterisker, nummertecken och webbadresser medan du "
+"skriver"
+
+#: src/preferences.rs:281
+msgid "Markdown marks"
+msgstr "Markdown-tecken"
+
+#: src/preferences.rs:282
+msgid "“On focus” reveals them only on the cursor line"
+msgstr "”Vid fokus” visar dem bara på markörens rad"
+
+#: src/preferences.rs:284
+msgid "Always hide"
+msgstr "Dölj alltid"
+
+#: src/preferences.rs:285
+msgid "Show on focus"
+msgstr "Visa vid fokus"
+
+#: src/preferences.rs:286
+msgid "Always dim"
+msgstr "Tona ned alltid"
+
+#: src/preferences.rs:301
+msgid "Hide Markdown marks"
+msgstr "Dölj Markdown-tecken"
+
+#: src/preferences.rs:303
+msgid ""
+"Asterisks, hashes and URLs disappear while you write. Off keeps them dimmed "
+"instead."
+msgstr ""
+"Asterisker, nummertecken och webbadresser försvinner medan du skriver. Av "
+"behåller dem nedtonade i stället."
+
+#: src/preferences.rs:327
+msgid "Writing"
+msgstr "Skrivande"
+
+#: src/preferences.rs:330
+msgid "Continue lists"
+msgstr "Fortsätt listor"
+
+#: src/preferences.rs:332
+msgid "Enter repeats the dash or number; on an empty item, it closes the list"
+msgstr ""
+"Retur upprepar strecket eller numret; på ett tomt objekt stänger det listan"
+
+#: src/preferences.rs:343
+msgid "Spell checking"
+msgstr "Stavningskontroll"
+
+#: src/preferences.rs:345
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr "Stryker under felstavade ord; högerklick erbjuder rättelser"
+
+#: src/preferences.rs:350
+msgid "Tab width"
+msgstr "Tabbredd"
+
+#: src/preferences.rs:351
+msgid "Spaces per indent level"
+msgstr "Blanksteg per indenteringsnivå"
+
+#: src/preferences.rs:362
+msgid "Saving"
+msgstr "Spara"
+
+#: src/preferences.rs:365
+msgid "Autosave"
+msgstr "Spara automatiskt"
+
+#: src/preferences.rs:366
+msgid "Only when the document already has a file"
+msgstr "Endast när dokumentet redan har en fil"
+
+#: src/preferences.rs:370
+msgid "Interval"
+msgstr "Intervall"
+
+#: src/preferences.rs:371
+msgid "Seconds between saves"
+msgstr "Sekunder mellan sparningar"
+
+#: src/preferences.rs:388
+msgid "History"
+msgstr "Historik"
+
+#: src/preferences.rs:391
+msgid "Clear"
+msgstr "Rensa"
+
+#: src/preferences.rs:396
+msgid "Recent documents"
+msgstr "Senaste dokument"
+
+#: src/preferences.rs:397
+msgid "Clears the list shown in the sidebar"
+msgstr "Rensar listan som visas i sidopanelen"
+
+#: src/preferences.rs:468 src/preferences.rs:568
+msgid "None"
+msgstr "Ingen"
+
+#: src/preferences.rs:480
+msgid "Export"
+msgstr "Exportera"
+
+#: src/preferences.rs:485
+msgid "PDF"
+msgstr "PDF"
+
+#: src/preferences.rs:487
+msgid "These settings apply to PDF export only, not to the editor view"
+msgstr "De här inställningarna gäller bara PDF-export, inte redigerarvyn"
+
+#: src/preferences.rs:492
+msgid "Template"
+msgstr "Mall"
+
+#: src/preferences.rs:493
+msgid "Page layout preset; Custom uses the settings below"
+msgstr "Förinställning för sidlayout; Anpassad använder inställningarna nedan"
+
+#: src/preferences.rs:495
+msgid "Custom"
+msgstr "Anpassad"
+
+#: src/preferences.rs:496
+msgid "Article"
+msgstr "Artikel"
+
+#: src/preferences.rs:497
+msgid "Manuscript"
+msgstr "Manus"
+
+#: src/preferences.rs:498
+msgid "Letter"
+msgstr "Letter"
+
+#: src/preferences.rs:499
+msgid "Compact"
+msgstr "Kompakt"
+
+#: src/preferences.rs:508
+msgid "Print colours"
+msgstr "Utskriftsfärger"
+
+#: src/preferences.rs:509
+msgid "Monochrome prints everything in black on white"
+msgstr "Monokrom skriver ut allt i svart på vitt"
+
+#: src/preferences.rs:514
+msgid "Monochrome"
+msgstr "Monokrom"
+
+#: src/preferences.rs:529
+msgid "Font size"
+msgstr "Teckenstorlek"
+
+#: src/preferences.rs:530
+msgid "Points"
+msgstr "Punkter"
+
+#: src/preferences.rs:535
+msgid "Monospace font"
+msgstr "Monospace-teckensnitt"
+
+#: src/preferences.rs:536
+msgid "Used for code blocks and tables"
+msgstr "Används för kodblock och tabeller"
+
+#: src/preferences.rs:545
+msgid "Page size"
+msgstr "Sidstorlek"
+
+#: src/preferences.rs:546
+msgid "Paper"
+msgstr "Papper"
+
+#: src/preferences.rs:551
+msgid "Orientation"
+msgstr "Orientering"
+
+#: src/preferences.rs:552
+msgid "Paper orientation"
+msgstr "Pappersorientering"
+
+#: src/preferences.rs:553
+msgid "Portrait"
+msgstr "Stående"
+
+#: src/preferences.rs:553
+msgid "Landscape"
+msgstr "Liggande"
+
+#: src/preferences.rs:557 src/export_pdf.rs:2172
+msgid "Table of contents"
+msgstr "Innehållsförteckning"
+
+#: src/preferences.rs:559
+msgid "Starts the PDF with the headings and the page where each one falls"
+msgstr "Inleder PDF:en med rubrikerna och sidan där var och en hamnar"
+
+#: src/preferences.rs:565
+msgid "PDF theme"
+msgstr "PDF-tema"
+
+#: src/preferences.rs:566
+msgid "Typography and colours on top of the template"
+msgstr "Typografi och färger utöver mallen"
+
+#: src/preferences.rs:569
+msgid "Sepia"
+msgstr "Sepia"
+
+#: src/preferences.rs:570
+msgid "High contrast"
+msgstr "Hög kontrast"
+
+#: src/preferences.rs:571
+msgid "Technical"
+msgstr "Teknisk"
+
+#: src/preferences.rs:572
+msgid "Academic"
+msgstr "Akademisk"
+
+#: src/preferences.rs:577
+msgid "Stylesheet"
+msgstr "Stilmall"
+
+#: src/preferences.rs:581
+msgid "Load…"
+msgstr "Läs in…"
+
+#: src/preferences.rs:586
+msgid "Use the template as is"
+msgstr "Använd mallen som den är"
+
+#: src/preferences.rs:619
+msgid "Typography and colour"
+msgstr "Typografi och färg"
+
+#: src/preferences.rs:621
+msgid ""
+"A theme changes type and colours on top of the template. Your own stylesheet "
+"is applied last, so it wins over both"
+msgstr ""
+"Ett tema ändrar typsnitt och färger utöver mallen. Din egen stilmall "
+"tillämpas sist och vinner därför över båda"
+
+#: src/preferences.rs:713
+msgid "CSS stylesheets"
+msgstr "CSS-stilmallar"
+
+#: src/preferences.rs:718
+msgid "Choose a stylesheet"
+msgstr "Välj en stilmall"
+
+#: src/file_manager.rs:85
+msgid "Open Document"
+msgstr "Öppna dokument"
+
+#: src/file_manager.rs:92
+msgid "Markdown Documents"
+msgstr "Markdown-dokument"
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "Tillåta åtkomst till den här mappen?"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "_Tillåt åtkomst"
+
+#: src/file_manager.rs:161
+msgid "Save Document"
+msgstr "Spara dokument"
+
+#: src/guardado.rs:32
+msgid "This file is not valid UTF-8 text"
+msgstr "Den här filen är inte giltig UTF-8-text"
+
+#: src/shortcuts.ui:11
+msgid "File"
+msgstr "Arkiv"
+
+#: src/shortcuts.ui:14
+msgid "New Document"
+msgstr "Nytt dokument"
+
+#: src/shortcuts.ui:20
+msgid "Open"
+msgstr "Öppna"
+
+#: src/shortcuts.ui:26
+msgid "Save"
+msgstr "Spara"
+
+#: src/shortcuts.ui:32
+msgid "Save As"
+msgstr "Spara som"
+
+#: src/shortcuts.ui:38
+msgid "Reload"
+msgstr "Läs in igen"
+
+#: src/shortcuts.ui:44
+msgid "Export to PDF"
+msgstr "Exportera till PDF"
+
+#: src/shortcuts.ui:50
+msgid "New Window"
+msgstr "Nytt fönster"
+
+#: src/shortcuts.ui:56
+msgid "Quit"
+msgstr "Avsluta"
+
+#: src/shortcuts.ui:64
+msgid "Tabs"
+msgstr "Flikar"
+
+#: src/shortcuts.ui:67
+msgid "Close Tab"
+msgstr "Stäng flik"
+
+#: src/shortcuts.ui:73
+msgid "Next Tab"
+msgstr "Nästa flik"
+
+#: src/shortcuts.ui:79
+msgid "Previous Tab"
+msgstr "Föregående flik"
+
+#: src/shortcuts.ui:85
+msgid "Switch Tabs"
+msgstr "Växla flikar"
+
+#: src/shortcuts.ui:93
+msgid "Find"
+msgstr "Sök"
+
+#: src/shortcuts.ui:96
+msgid "Find in the Document"
+msgstr "Sök i dokumentet"
+
+#: src/shortcuts.ui:122
+msgid "Format"
+msgstr "Format"
+
+#: src/shortcuts.ui:125
+msgid "Bold"
+msgstr "Fet"
+
+#: src/shortcuts.ui:131
+msgid "Italic"
+msgstr "Kursiv"
+
+#: src/shortcuts.ui:137
+msgid "Code"
+msgstr "Kod"
+
+#: src/shortcuts.ui:143
+msgid "Align Tables"
+msgstr "Justera tabeller"
+
+#: src/shortcuts.ui:149
+msgid "Close Unclosed Fences"
+msgstr "Stäng öppna kodblock"
+
+#: src/shortcuts.ui:157
+msgid "View"
+msgstr "Visa"
+
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "Delad vy"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "Synkronisera rullning"
+
+#: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "Skrivmaskinsläge"
+
+#: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr "Zooma in eller ut"
+
+#: src/shortcuts.ui:202
+msgid "Preferences"
+msgstr "Inställningar"

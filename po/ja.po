@@ -1,0 +1,872 @@
+# Japanese translations for scribe.
+# Copyright (C) 2026 Scribe contributors
+# This file is distributed under the same license as the scribe package.
+# Scribe contributors, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: scribe\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"PO-Revision-Date: 2026-12-31 12:00+0100\n"
+"Last-Translator: Scribe contributors\n"
+"Language-Team: none\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/main.rs:281
+msgid "Recover unsaved documents?"
+msgstr "未保存のドキュメントを復元しますか？"
+
+#: src/main.rs:284
+msgid "_Recover All"
+msgstr "_すべて復元"
+
+#: src/main.rs:285
+msgid "_Discard All"
+msgstr "_すべて破棄"
+
+#: src/main.rs:286
+msgid "Decide Later"
+msgstr "後で決める"
+
+#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+msgid "_Save"
+msgstr "_保存"
+
+#: src/window.rs:201
+msgid "Save _As…"
+msgstr "_名前を付けて保存…"
+
+#: src/window.rs:202
+msgid "Export to _PDF…"
+msgstr "_PDF としてエクスポート…"
+
+#: src/window.rs:203
+msgid "Print Pre_view…"
+msgstr "_印刷プレビュー…"
+
+#: src/window.rs:212 src/shortcuts.ui:160
+msgid "Sidebar"
+msgstr "サイドバー"
+
+#: src/window.rs:215 src/shortcuts.ui:166
+msgid "Reading Mode"
+msgstr "閲覧モード"
+
+#: src/window.rs:216 src/shortcuts.ui:184
+msgid "Focus Mode"
+msgstr "フォーカスモード"
+
+#: src/window.rs:220
+msgid "_Preferences"
+msgstr "_設定"
+
+#: src/window.rs:222
+msgid "_Keyboard Shortcuts"
+msgstr "_キーボードショートカット"
+
+#: src/window.rs:225
+msgid "_About Scribe"
+msgstr "_Scribe について"
+
+#: src/window.rs:441 src/window.rs:1454
+msgid "File deleted on disk; save to recreate it"
+msgstr "ファイルはディスク上で削除されました。保存すると再作成されます"
+
+#: src/window.rs:443 src/window.rs:1446
+#, rust-format
+msgid "Could not reload: {e}"
+msgstr "再読み込みできませんでした: {e}"
+
+#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
+#: src/window.rs:2051
+msgid "Untitled"
+msgstr "無題"
+
+#: src/window.rs:630
+msgid "Draft"
+msgstr "下書き"
+
+#: src/window.rs:634
+msgid "Unsaved draft"
+msgstr "未保存の下書き"
+
+#: src/window.rs:724 src/window.rs:2978
+#, rust-format
+msgid "Save changes to “{name}”?"
+msgstr "「{name}」への変更を保存しますか？"
+
+#: src/window.rs:726 src/window.rs:2980
+msgid "If you close without saving, you will lose what you have written."
+msgstr "保存せずに閉じると、書き込んだ内容は失われます。"
+
+#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+msgid "_Cancel"
+msgstr "_キャンセル"
+
+#: src/window.rs:730 src/window.rs:2984
+msgid "_Discard"
+msgstr "_破棄"
+
+#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+msgid "The document changed while saving: save again to write the latest text"
+msgstr ""
+"保存中にドキュメントが変更されました。最新のテキストを書き込むにはもう一度保"
+"存してください"
+
+#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#, rust-format
+msgid "Could not save: {e}"
+msgstr "保存できませんでした: {e}"
+
+#: src/window.rs:878
+msgid "Documents"
+msgstr "ドキュメント"
+
+#: src/window.rs:888
+msgid "Filter recents…"
+msgstr "最近の項目を絞り込む…"
+
+#: src/window.rs:917
+msgid "Recents"
+msgstr "最近"
+
+#: src/window.rs:919
+msgid "Contents"
+msgstr "目次"
+
+#: src/window.rs:977
+msgid "Search"
+msgstr "検索"
+
+#: src/window.rs:984
+msgid "Match Case"
+msgstr "大文字と小文字を区別"
+
+#: src/window.rs:988
+msgid "Regular Expression"
+msgstr "正規表現"
+
+#: src/window.rs:995 src/shortcuts.ui:114
+msgid "Find Previous"
+msgstr "前を検索"
+
+#: src/window.rs:1000 src/shortcuts.ui:108
+msgid "Find Next"
+msgstr "次を検索"
+
+#: src/window.rs:1007
+msgid "Search & Replace"
+msgstr "検索と置換"
+
+#: src/window.rs:1021 src/shortcuts.ui:102
+msgid "Replace"
+msgstr "置換"
+
+#: src/window.rs:1025
+msgid "_Replace"
+msgstr "_置換"
+
+#: src/window.rs:1029
+msgid "Replace _All"
+msgstr "_すべて置換"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "画像を表示するには、Scribe がこのドキュメントのフォルダーにアクセスする必要があります。"
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "_画像を表示…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "閉じる"
+
+#: src/window.rs:1125 src/window.rs:1594
+msgid "No recent documents"
+msgstr "最近のドキュメントはありません"
+
+#: src/window.rs:1140
+msgid "_Open"
+msgstr "_開く"
+
+#: src/window.rs:1142
+msgid "Open a document (Ctrl+O)"
+msgstr "ドキュメントを開く (Ctrl+O)"
+
+#: src/window.rs:1156
+msgid "New Tab (Ctrl+N)"
+msgstr "新しいタブ (Ctrl+N)"
+
+#: src/window.rs:1164
+msgid "Main menu"
+msgstr "メインメニュー"
+
+#: src/window.rs:1172
+msgid "Find in the document (Ctrl+F)"
+msgstr "ドキュメント内を検索 (Ctrl+F)"
+
+#: src/window.rs:1186
+msgid "Typewriter Mode (Ctrl+Shift+T)"
+msgstr "タイプライターモード (Ctrl+Shift+T)"
+
+#: src/window.rs:1291
+#, rust-format
+msgid "{0} of {1}"
+msgstr "{1} 件中 {0} 件目"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "これはこのドキュメントのフォルダーではありません。"
+
+#: src/window.rs:1486
+msgid "This document is not linked to a file"
+msgstr "このドキュメントはファイルに関連付けられていません"
+
+#: src/window.rs:1510
+#, rust-format
+msgid "Reload “{name}” and discard changes?"
+msgstr "「{name}」を再読み込みして変更を破棄しますか？"
+
+#: src/window.rs:1512
+msgid "The file changed on disk. Reloading discards your unsaved edits."
+msgstr ""
+"ファイルがディスク上で変更されました。再読み込みすると未保存の編集内容は破棄"
+"されます。"
+
+#: src/window.rs:1516
+msgid "_Reload"
+msgstr "_再読み込み"
+
+#: src/window.rs:1575
+msgid "Not found"
+msgstr "見つかりません"
+
+#: src/window.rs:1596
+msgid "No results"
+msgstr "結果がありません"
+
+#: src/window.rs:1971
+#, rust-format
+msgid "Could not open: {e}"
+msgstr "開けませんでした: {e}"
+
+#: src/window.rs:2263
+msgid "Code fences closed"
+msgstr "コードフェンスを閉じました"
+
+#: src/window.rs:2265
+msgid "No unclosed fences"
+msgstr "閉じられていないフェンスはありません"
+
+#: src/window.rs:2437
+msgid "The open file is read-only. Choose where to save a copy."
+msgstr ""
+"開いているファイルは読み取り専用です。コピーを保存する場所を選択してくださ"
+"い。"
+
+#: src/window.rs:2489
+msgid "That file is already open in another tab"
+msgstr "そのファイルは別のタブで既に開いています"
+
+#: src/window.rs:2691
+#, rust-format
+msgid "{n} occurrences replaced"
+msgstr "{n} 件置換しました"
+
+#: src/window.rs:3174
+#, rust-format
+msgid "Could not autosave: {e}"
+msgstr "自動保存できませんでした: {e}"
+
+#: src/editor.rs:1356
+#, rust-format
+msgid "[ No access to this image: {label} ]"
+msgstr "[ この画像にアクセスできません: {label} ]"
+
+#: src/editor.rs:1902
+msgid ""
+"Images cannot be saved next to a document that was opened without its "
+"folder. Save the document somewhere else first."
+msgstr "フォルダーを指定せずに開いたドキュメントの隣に画像を保存することはできません。先にドキュメントを別の場所に保存してください。"
+
+#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+msgid "Could not save the image"
+msgstr "画像を保存できませんでした"
+
+#: src/editor.rs:1983
+msgid "Save the document before pasting images"
+msgstr "画像を貼り付ける前にドキュメントを保存してください"
+
+#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+msgid "Save the document before dropping images"
+msgstr "画像をドロップする前にドキュメントを保存してください"
+
+#: src/editor.rs:2699
+msgid "Small"
+msgstr "小"
+
+#: src/editor.rs:2700
+msgid "Medium"
+msgstr "中"
+
+#: src/editor.rs:2701
+msgid "Large"
+msgstr "大"
+
+#: src/editor.rs:2711
+msgid "Original size"
+msgstr "元のサイズ"
+
+#: src/editor.rs:2717
+msgid "Image size"
+msgstr "画像サイズ"
+
+#: src/editor.rs:2721
+msgid "Align left"
+msgstr "左揃え"
+
+#: src/editor.rs:2722
+msgid "Align centre"
+msgstr "中央揃え"
+
+#: src/editor.rs:2723
+msgid "Align right"
+msgstr "右揃え"
+
+#: src/editor.rs:2732
+msgid "Alignment"
+msgstr "配置"
+
+#: src/editor.rs:2760
+msgid "Ignore word"
+msgstr "単語を無視"
+
+#: src/editor.rs:2767
+msgid "Add to dictionary"
+msgstr "辞書に追加"
+
+#: src/editor.rs:2794
+#, rust-format
+msgid "Ctrl+click to open {url}"
+msgstr "Ctrl+クリックで {url} を開く"
+
+#: src/preferences.rs:51
+msgid "Appearance"
+msgstr "外観"
+
+#: src/preferences.rs:56
+msgid "Theme"
+msgstr "テーマ"
+
+#: src/preferences.rs:59
+msgid "Color scheme"
+msgstr "カラースキーム"
+
+#: src/preferences.rs:60
+msgid "Follows the system unless you force one"
+msgstr "強制指定しない限りシステムに従います"
+
+#: src/preferences.rs:61 src/preferences.rs:511
+msgid "System"
+msgstr "システム"
+
+#: src/preferences.rs:61 src/preferences.rs:512
+msgid "Light"
+msgstr "ライト"
+
+#: src/preferences.rs:61 src/preferences.rs:513
+msgid "Dark"
+msgstr "ダーク"
+
+#: src/preferences.rs:69
+msgid "Automatic (follows the color scheme)"
+msgstr "自動 (カラースキームに従う)"
+
+#: src/preferences.rs:88
+msgid "Text theme"
+msgstr "テキストテーマ"
+
+#: src/preferences.rs:89
+msgid "Semantic colors of the document, applied live"
+msgstr "ドキュメントの意味的な色をリアルタイムに適用"
+
+#: src/preferences.rs:110
+msgid "Automatic"
+msgstr "自動"
+
+#: src/preferences.rs:129
+msgid "Style scheme"
+msgstr "スタイルスキーム"
+
+#: src/preferences.rs:130 src/preferences.rs:158
+msgid "Document text and background colour"
+msgstr "ドキュメントのテキストと背景色"
+
+#: src/preferences.rs:156
+msgid "The text theme sets it"
+msgstr "テキストテーマで設定されます"
+
+#: src/preferences.rs:171
+msgid "Text"
+msgstr "テキスト"
+
+#: src/preferences.rs:172
+msgid "Code and tables always use a monospaced font"
+msgstr "コードと表には常に等幅フォントが使われます"
+
+#: src/preferences.rs:176 src/preferences.rs:519
+msgid "Font family"
+msgstr "フォントファミリー"
+
+#: src/preferences.rs:177 src/preferences.rs:520
+msgid "Document body"
+msgstr "ドキュメント本文"
+
+#: src/preferences.rs:179 src/preferences.rs:522
+msgid "Sans (Cantarell)"
+msgstr "サンセリフ (Cantarell)"
+
+#: src/preferences.rs:180 src/preferences.rs:523
+msgid "Serif"
+msgstr "セリフ"
+
+#: src/preferences.rs:181 src/preferences.rs:524
+msgid "Monospace"
+msgstr "等幅"
+
+#: src/preferences.rs:186
+msgid "Size"
+msgstr "サイズ"
+
+#: src/preferences.rs:187
+msgid "Pixels"
+msgstr "ピクセル"
+
+#: src/preferences.rs:192
+msgid "Line spacing"
+msgstr "行間"
+
+#: src/preferences.rs:193
+msgid "Multiplier on the font size"
+msgstr "フォントサイズの倍率"
+
+#: src/preferences.rs:198
+msgid "Column width"
+msgstr "列幅"
+
+#: src/preferences.rs:199
+msgid "Maximum text width, in pixels"
+msgstr "テキストの最大幅 (ピクセル)"
+
+#: src/preferences.rs:262
+msgid "Editor"
+msgstr "エディター"
+
+#: src/preferences.rs:267
+msgid "Markup"
+msgstr "マークアップ"
+
+#: src/preferences.rs:269
+msgid "What to do with asterisks, hash marks and URLs while you write"
+msgstr "入力中のアスタリスク、ハッシュ記号、URL の扱い"
+
+#: src/preferences.rs:281
+msgid "Markdown marks"
+msgstr "Markdown 記法"
+
+#: src/preferences.rs:282
+msgid "“On focus” reveals them only on the cursor line"
+msgstr "「フォーカス時」ではカーソル行でのみ表示します"
+
+#: src/preferences.rs:284
+msgid "Always hide"
+msgstr "常に非表示"
+
+#: src/preferences.rs:285
+msgid "Show on focus"
+msgstr "フォーカス時に表示"
+
+#: src/preferences.rs:286
+msgid "Always dim"
+msgstr "常に淡色表示"
+
+#: src/preferences.rs:301
+msgid "Hide Markdown marks"
+msgstr "Markdown 記法を隠す"
+
+#: src/preferences.rs:303
+msgid ""
+"Asterisks, hashes and URLs disappear while you write. Off keeps them dimmed "
+"instead."
+msgstr ""
+"入力中にアスタリスク、ハッシュ、URL が消えます。オフの場合は淡色表示のままに"
+"なります。"
+
+#: src/preferences.rs:327
+msgid "Writing"
+msgstr "入力"
+
+#: src/preferences.rs:330
+msgid "Continue lists"
+msgstr "リストを継続"
+
+#: src/preferences.rs:332
+msgid "Enter repeats the dash or number; on an empty item, it closes the list"
+msgstr "Enter でハイフンや番号を繰り返します。空の項目ではリストを終了します"
+
+#: src/preferences.rs:343
+msgid "Spell checking"
+msgstr "スペルチェック"
+
+#: src/preferences.rs:345
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr "綴りが間違った単語に下線を引き、右クリックで修正候補を表示します"
+
+#: src/preferences.rs:350
+msgid "Tab width"
+msgstr "タブ幅"
+
+#: src/preferences.rs:351
+msgid "Spaces per indent level"
+msgstr "インデントレベルごとのスペース数"
+
+#: src/preferences.rs:362
+msgid "Saving"
+msgstr "保存"
+
+#: src/preferences.rs:365
+msgid "Autosave"
+msgstr "自動保存"
+
+#: src/preferences.rs:366
+msgid "Only when the document already has a file"
+msgstr "ドキュメントに既にファイルがある場合のみ"
+
+#: src/preferences.rs:370
+msgid "Interval"
+msgstr "間隔"
+
+#: src/preferences.rs:371
+msgid "Seconds between saves"
+msgstr "保存の間隔 (秒)"
+
+#: src/preferences.rs:388
+msgid "History"
+msgstr "履歴"
+
+#: src/preferences.rs:391
+msgid "Clear"
+msgstr "クリア"
+
+#: src/preferences.rs:396
+msgid "Recent documents"
+msgstr "最近のドキュメント"
+
+#: src/preferences.rs:397
+msgid "Clears the list shown in the sidebar"
+msgstr "サイドバーに表示されるリストを消去します"
+
+#: src/preferences.rs:468 src/preferences.rs:568
+msgid "None"
+msgstr "なし"
+
+#: src/preferences.rs:480
+msgid "Export"
+msgstr "エクスポート"
+
+#: src/preferences.rs:485
+msgid "PDF"
+msgstr "PDF"
+
+#: src/preferences.rs:487
+msgid "These settings apply to PDF export only, not to the editor view"
+msgstr ""
+"これらの設定は PDF エクスポートにのみ適用され、エディターの表示には適用されま"
+"せん"
+
+#: src/preferences.rs:492
+msgid "Template"
+msgstr "テンプレート"
+
+#: src/preferences.rs:493
+msgid "Page layout preset; Custom uses the settings below"
+msgstr ""
+"ページレイアウトのプリセットです。「カスタム」では以下の設定が使われます"
+
+#: src/preferences.rs:495
+msgid "Custom"
+msgstr "カスタム"
+
+#: src/preferences.rs:496
+msgid "Article"
+msgstr "記事"
+
+#: src/preferences.rs:497
+msgid "Manuscript"
+msgstr "原稿"
+
+#: src/preferences.rs:498
+msgid "Letter"
+msgstr "レター"
+
+#: src/preferences.rs:499
+msgid "Compact"
+msgstr "コンパクト"
+
+#: src/preferences.rs:508
+msgid "Print colours"
+msgstr "印刷色"
+
+#: src/preferences.rs:509
+msgid "Monochrome prints everything in black on white"
+msgstr "モノクロではすべてを白地に黒で印刷します"
+
+#: src/preferences.rs:514
+msgid "Monochrome"
+msgstr "モノクロ"
+
+#: src/preferences.rs:529
+msgid "Font size"
+msgstr "フォントサイズ"
+
+#: src/preferences.rs:530
+msgid "Points"
+msgstr "ポイント"
+
+#: src/preferences.rs:535
+msgid "Monospace font"
+msgstr "等幅フォント"
+
+#: src/preferences.rs:536
+msgid "Used for code blocks and tables"
+msgstr "コードブロックと表に使用されます"
+
+#: src/preferences.rs:545
+msgid "Page size"
+msgstr "ページサイズ"
+
+#: src/preferences.rs:546
+msgid "Paper"
+msgstr "用紙"
+
+#: src/preferences.rs:551
+msgid "Orientation"
+msgstr "向き"
+
+#: src/preferences.rs:552
+msgid "Paper orientation"
+msgstr "用紙の向き"
+
+#: src/preferences.rs:553
+msgid "Portrait"
+msgstr "縦"
+
+#: src/preferences.rs:553
+msgid "Landscape"
+msgstr "横"
+
+#: src/preferences.rs:557 src/export_pdf.rs:2172
+msgid "Table of contents"
+msgstr "目次"
+
+#: src/preferences.rs:559
+msgid "Starts the PDF with the headings and the page where each one falls"
+msgstr "PDF の先頭に見出しとそのページ番号を付けます"
+
+#: src/preferences.rs:565
+msgid "PDF theme"
+msgstr "PDF テーマ"
+
+#: src/preferences.rs:566
+msgid "Typography and colours on top of the template"
+msgstr "テンプレートに重ねてフォントと色を適用"
+
+#: src/preferences.rs:569
+msgid "Sepia"
+msgstr "セピア"
+
+#: src/preferences.rs:570
+msgid "High contrast"
+msgstr "ハイコントラスト"
+
+#: src/preferences.rs:571
+msgid "Technical"
+msgstr "テクニカル"
+
+#: src/preferences.rs:572
+msgid "Academic"
+msgstr "アカデミック"
+
+#: src/preferences.rs:577
+msgid "Stylesheet"
+msgstr "スタイルシート"
+
+#: src/preferences.rs:581
+msgid "Load…"
+msgstr "読み込む…"
+
+#: src/preferences.rs:586
+msgid "Use the template as is"
+msgstr "テンプレートをそのまま使用"
+
+#: src/preferences.rs:619
+msgid "Typography and colour"
+msgstr "フォントと色"
+
+#: src/preferences.rs:621
+msgid ""
+"A theme changes type and colours on top of the template. Your own stylesheet "
+"is applied last, so it wins over both"
+msgstr ""
+"テーマはテンプレートに重ねてフォントと色を変更します。独自のスタイルシートは"
+"最後に適用されるため、両方より優先されます"
+
+#: src/preferences.rs:713
+msgid "CSS stylesheets"
+msgstr "CSS スタイルシート"
+
+#: src/preferences.rs:718
+msgid "Choose a stylesheet"
+msgstr "スタイルシートを選択"
+
+#: src/file_manager.rs:85
+msgid "Open Document"
+msgstr "ドキュメントを開く"
+
+#: src/file_manager.rs:92
+msgid "Markdown Documents"
+msgstr "Markdown ドキュメント"
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "このフォルダーへのアクセスを許可しますか？"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "_アクセスを許可"
+
+#: src/file_manager.rs:161
+msgid "Save Document"
+msgstr "ドキュメントを保存"
+
+#: src/guardado.rs:32
+msgid "This file is not valid UTF-8 text"
+msgstr "このファイルは有効な UTF-8 テキストではありません"
+
+#: src/shortcuts.ui:11
+msgid "File"
+msgstr "ファイル"
+
+#: src/shortcuts.ui:14
+msgid "New Document"
+msgstr "新しいドキュメント"
+
+#: src/shortcuts.ui:20
+msgid "Open"
+msgstr "開く"
+
+#: src/shortcuts.ui:26
+msgid "Save"
+msgstr "保存"
+
+#: src/shortcuts.ui:32
+msgid "Save As"
+msgstr "名前を付けて保存"
+
+#: src/shortcuts.ui:38
+msgid "Reload"
+msgstr "再読み込み"
+
+#: src/shortcuts.ui:44
+msgid "Export to PDF"
+msgstr "PDF としてエクスポート"
+
+#: src/shortcuts.ui:50
+msgid "New Window"
+msgstr "新しいウィンドウ"
+
+#: src/shortcuts.ui:56
+msgid "Quit"
+msgstr "終了"
+
+#: src/shortcuts.ui:64
+msgid "Tabs"
+msgstr "タブ"
+
+#: src/shortcuts.ui:67
+msgid "Close Tab"
+msgstr "タブを閉じる"
+
+#: src/shortcuts.ui:73
+msgid "Next Tab"
+msgstr "次のタブ"
+
+#: src/shortcuts.ui:79
+msgid "Previous Tab"
+msgstr "前のタブ"
+
+#: src/shortcuts.ui:85
+msgid "Switch Tabs"
+msgstr "タブを切り替え"
+
+#: src/shortcuts.ui:93
+msgid "Find"
+msgstr "検索"
+
+#: src/shortcuts.ui:96
+msgid "Find in the Document"
+msgstr "ドキュメント内を検索"
+
+#: src/shortcuts.ui:122
+msgid "Format"
+msgstr "書式"
+
+#: src/shortcuts.ui:125
+msgid "Bold"
+msgstr "太字"
+
+#: src/shortcuts.ui:131
+msgid "Italic"
+msgstr "斜体"
+
+#: src/shortcuts.ui:137
+msgid "Code"
+msgstr "コード"
+
+#: src/shortcuts.ui:143
+msgid "Align Tables"
+msgstr "表を整列"
+
+#: src/shortcuts.ui:149
+msgid "Close Unclosed Fences"
+msgstr "閉じられていないフェンスを閉じる"
+
+#: src/shortcuts.ui:157
+msgid "View"
+msgstr "表示"
+
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "分割表示"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "スクロールを同期"
+
+#: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "タイプライターモード"
+
+#: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr "拡大または縮小"
+
+#: src/shortcuts.ui:202
+msgid "Preferences"
+msgstr "設定"

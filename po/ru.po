@@ -1,0 +1,869 @@
+# ru translations for scribe.
+# Copyright (C) 2026 Scribe contributors
+# This file is distributed under the same license as the scribe package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: scribe\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"PO-Revision-Date: 2026-12-31 12:00+0100\n"
+"Last-Translator: Scribe contributors\n"
+"Language-Team: none\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+#: src/main.rs:281
+msgid "Recover unsaved documents?"
+msgstr "Восстановить несохранённые документы?"
+
+#: src/main.rs:284
+msgid "_Recover All"
+msgstr "_Восстановить все"
+
+#: src/main.rs:285
+msgid "_Discard All"
+msgstr "_Отбросить все"
+
+#: src/main.rs:286
+msgid "Decide Later"
+msgstr "Решить позже"
+
+#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+msgid "_Save"
+msgstr "_Сохранить"
+
+#: src/window.rs:201
+msgid "Save _As…"
+msgstr "Сохранить _как…"
+
+#: src/window.rs:202
+msgid "Export to _PDF…"
+msgstr "Экспортировать в _PDF…"
+
+#: src/window.rs:203
+msgid "Print Pre_view…"
+msgstr "_Предварительный просмотр…"
+
+#: src/window.rs:212 src/shortcuts.ui:160
+msgid "Sidebar"
+msgstr "Боковая панель"
+
+#: src/window.rs:215 src/shortcuts.ui:166
+msgid "Reading Mode"
+msgstr "Режим чтения"
+
+#: src/window.rs:216 src/shortcuts.ui:184
+msgid "Focus Mode"
+msgstr "Режим фокуса"
+
+#: src/window.rs:220
+msgid "_Preferences"
+msgstr "_Параметры"
+
+#: src/window.rs:222
+msgid "_Keyboard Shortcuts"
+msgstr "_Сочетания клавиш"
+
+#: src/window.rs:225
+msgid "_About Scribe"
+msgstr "_О программе Scribe"
+
+#: src/window.rs:441 src/window.rs:1454
+msgid "File deleted on disk; save to recreate it"
+msgstr "Файл удалён с диска; сохраните, чтобы создать его заново"
+
+#: src/window.rs:443 src/window.rs:1446
+#, rust-format
+msgid "Could not reload: {e}"
+msgstr "Не удалось перезагрузить: {e}"
+
+#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
+#: src/window.rs:2051
+msgid "Untitled"
+msgstr "Без названия"
+
+#: src/window.rs:630
+msgid "Draft"
+msgstr "Черновик"
+
+#: src/window.rs:634
+msgid "Unsaved draft"
+msgstr "Несохранённый черновик"
+
+#: src/window.rs:724 src/window.rs:2978
+#, rust-format
+msgid "Save changes to “{name}”?"
+msgstr "Сохранить изменения в «{name}»?"
+
+#: src/window.rs:726 src/window.rs:2980
+msgid "If you close without saving, you will lose what you have written."
+msgstr "Если закрыть без сохранения, написанное будет потеряно."
+
+#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+msgid "_Cancel"
+msgstr "_Отмена"
+
+#: src/window.rs:730 src/window.rs:2984
+msgid "_Discard"
+msgstr "_Отклонить"
+
+#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+msgid "The document changed while saving: save again to write the latest text"
+msgstr ""
+"Документ изменился во время сохранения: сохраните ещё раз, чтобы записать "
+"последний текст"
+
+#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#, rust-format
+msgid "Could not save: {e}"
+msgstr "Не удалось сохранить: {e}"
+
+#: src/window.rs:878
+msgid "Documents"
+msgstr "Документы"
+
+#: src/window.rs:888
+msgid "Filter recents…"
+msgstr "Фильтр недавних…"
+
+#: src/window.rs:917
+msgid "Recents"
+msgstr "Недавние"
+
+#: src/window.rs:919
+msgid "Contents"
+msgstr "Содержание"
+
+#: src/window.rs:977
+msgid "Search"
+msgstr "Поиск"
+
+#: src/window.rs:984
+msgid "Match Case"
+msgstr "Учитывать регистр"
+
+#: src/window.rs:988
+msgid "Regular Expression"
+msgstr "Регулярное выражение"
+
+#: src/window.rs:995 src/shortcuts.ui:114
+msgid "Find Previous"
+msgstr "Найти предыдущее"
+
+#: src/window.rs:1000 src/shortcuts.ui:108
+msgid "Find Next"
+msgstr "Найти следующее"
+
+#: src/window.rs:1007
+msgid "Search & Replace"
+msgstr "Поиск и замена"
+
+#: src/window.rs:1021 src/shortcuts.ui:102
+msgid "Replace"
+msgstr "Заменить"
+
+#: src/window.rs:1025
+msgid "_Replace"
+msgstr "_Заменить"
+
+#: src/window.rs:1029
+msgid "Replace _All"
+msgstr "Заменить _все"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "Scribe нужен доступ к папке этого документа, чтобы показать его изображения."
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "_Показать изображения…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/window.rs:1125 src/window.rs:1594
+msgid "No recent documents"
+msgstr "Нет недавних документов"
+
+#: src/window.rs:1140
+msgid "_Open"
+msgstr "_Открыть"
+
+#: src/window.rs:1142
+msgid "Open a document (Ctrl+O)"
+msgstr "Открыть документ (Ctrl+O)"
+
+#: src/window.rs:1156
+msgid "New Tab (Ctrl+N)"
+msgstr "Новая вкладка (Ctrl+N)"
+
+#: src/window.rs:1164
+msgid "Main menu"
+msgstr "Главное меню"
+
+#: src/window.rs:1172
+msgid "Find in the document (Ctrl+F)"
+msgstr "Найти в документе (Ctrl+F)"
+
+#: src/window.rs:1186
+msgid "Typewriter Mode (Ctrl+Shift+T)"
+msgstr "Режим пишущей машинки (Ctrl+Shift+T)"
+
+#: src/window.rs:1291
+#, rust-format
+msgid "{0} of {1}"
+msgstr "{0} из {1}"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "Это не папка этого документа."
+
+#: src/window.rs:1486
+msgid "This document is not linked to a file"
+msgstr "Этот документ не связан с файлом"
+
+#: src/window.rs:1510
+#, rust-format
+msgid "Reload “{name}” and discard changes?"
+msgstr "Перезагрузить «{name}» и отменить изменения?"
+
+#: src/window.rs:1512
+msgid "The file changed on disk. Reloading discards your unsaved edits."
+msgstr "Файл изменился на диске. Перезагрузка отменит несохранённые правки."
+
+#: src/window.rs:1516
+msgid "_Reload"
+msgstr "_Перезагрузить"
+
+#: src/window.rs:1575
+msgid "Not found"
+msgstr "Не найдено"
+
+#: src/window.rs:1596
+msgid "No results"
+msgstr "Нет результатов"
+
+#: src/window.rs:1971
+#, rust-format
+msgid "Could not open: {e}"
+msgstr "Не удалось открыть: {e}"
+
+#: src/window.rs:2263
+msgid "Code fences closed"
+msgstr "Блоки кода закрыты"
+
+#: src/window.rs:2265
+msgid "No unclosed fences"
+msgstr "Незакрытых блоков кода нет"
+
+#: src/window.rs:2437
+msgid "The open file is read-only. Choose where to save a copy."
+msgstr ""
+"Открытый файл доступен только для чтения. Выберите место для сохранения "
+"копии."
+
+#: src/window.rs:2489
+msgid "That file is already open in another tab"
+msgstr "Этот файл уже открыт в другой вкладке"
+
+#: src/window.rs:2691
+#, rust-format
+msgid "{n} occurrences replaced"
+msgstr "Заменено вхождений: {n}"
+
+#: src/window.rs:3174
+#, rust-format
+msgid "Could not autosave: {e}"
+msgstr "Не удалось автосохранить: {e}"
+
+#: src/editor.rs:1356
+#, rust-format
+msgid "[ No access to this image: {label} ]"
+msgstr "[ Нет доступа к этому изображению: {label} ]"
+
+#: src/editor.rs:1902
+msgid ""
+"Images cannot be saved next to a document that was opened without its "
+"folder. Save the document somewhere else first."
+msgstr "Изображения нельзя сохранить рядом с документом, открытым без его папки. Сначала сохраните документ в другое место."
+
+#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+msgid "Could not save the image"
+msgstr "Не удалось сохранить изображение"
+
+#: src/editor.rs:1983
+msgid "Save the document before pasting images"
+msgstr "Сохраните документ перед вставкой изображений"
+
+#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+msgid "Save the document before dropping images"
+msgstr "Сохраните документ перед перетаскиванием изображений"
+
+#: src/editor.rs:2699
+msgid "Small"
+msgstr "Маленький"
+
+#: src/editor.rs:2700
+msgid "Medium"
+msgstr "Средний"
+
+#: src/editor.rs:2701
+msgid "Large"
+msgstr "Большой"
+
+#: src/editor.rs:2711
+msgid "Original size"
+msgstr "Исходный размер"
+
+#: src/editor.rs:2717
+msgid "Image size"
+msgstr "Размер изображения"
+
+#: src/editor.rs:2721
+msgid "Align left"
+msgstr "Выровнять по левому краю"
+
+#: src/editor.rs:2722
+msgid "Align centre"
+msgstr "Выровнять по центру"
+
+#: src/editor.rs:2723
+msgid "Align right"
+msgstr "Выровнять по правому краю"
+
+#: src/editor.rs:2732
+msgid "Alignment"
+msgstr "Выравнивание"
+
+#: src/editor.rs:2760
+msgid "Ignore word"
+msgstr "Игнорировать слово"
+
+#: src/editor.rs:2767
+msgid "Add to dictionary"
+msgstr "Добавить в словарь"
+
+#: src/editor.rs:2794
+#, rust-format
+msgid "Ctrl+click to open {url}"
+msgstr "Ctrl+клик, чтобы открыть {url}"
+
+#: src/preferences.rs:51
+msgid "Appearance"
+msgstr "Внешний вид"
+
+#: src/preferences.rs:56
+msgid "Theme"
+msgstr "Тема"
+
+#: src/preferences.rs:59
+msgid "Color scheme"
+msgstr "Цветовая схема"
+
+#: src/preferences.rs:60
+msgid "Follows the system unless you force one"
+msgstr "Следует системным настройкам, если не задано вручную"
+
+#: src/preferences.rs:61 src/preferences.rs:511
+msgid "System"
+msgstr "Системная"
+
+#: src/preferences.rs:61 src/preferences.rs:512
+msgid "Light"
+msgstr "Светлая"
+
+#: src/preferences.rs:61 src/preferences.rs:513
+msgid "Dark"
+msgstr "Тёмная"
+
+#: src/preferences.rs:69
+msgid "Automatic (follows the color scheme)"
+msgstr "Автоматически (по цветовой схеме)"
+
+#: src/preferences.rs:88
+msgid "Text theme"
+msgstr "Тема текста"
+
+#: src/preferences.rs:89
+msgid "Semantic colors of the document, applied live"
+msgstr "Семантические цвета документа, применяемые сразу"
+
+#: src/preferences.rs:110
+msgid "Automatic"
+msgstr "Автоматическая"
+
+#: src/preferences.rs:129
+msgid "Style scheme"
+msgstr "Схема стилей"
+
+#: src/preferences.rs:130 src/preferences.rs:158
+msgid "Document text and background colour"
+msgstr "Цвет текста и фона документа"
+
+#: src/preferences.rs:156
+msgid "The text theme sets it"
+msgstr "Задаётся темой текста"
+
+#: src/preferences.rs:171
+msgid "Text"
+msgstr "Текст"
+
+#: src/preferences.rs:172
+msgid "Code and tables always use a monospaced font"
+msgstr "Для кода и таблиц всегда используется моноширинный шрифт"
+
+#: src/preferences.rs:176 src/preferences.rs:519
+msgid "Font family"
+msgstr "Семейство шрифтов"
+
+#: src/preferences.rs:177 src/preferences.rs:520
+msgid "Document body"
+msgstr "Основной текст документа"
+
+#: src/preferences.rs:179 src/preferences.rs:522
+msgid "Sans (Cantarell)"
+msgstr "Без засечек (Cantarell)"
+
+#: src/preferences.rs:180 src/preferences.rs:523
+msgid "Serif"
+msgstr "С засечками"
+
+#: src/preferences.rs:181 src/preferences.rs:524
+msgid "Monospace"
+msgstr "Моноширинный"
+
+#: src/preferences.rs:186
+msgid "Size"
+msgstr "Размер"
+
+#: src/preferences.rs:187
+msgid "Pixels"
+msgstr "Пиксели"
+
+#: src/preferences.rs:192
+msgid "Line spacing"
+msgstr "Межстрочный интервал"
+
+#: src/preferences.rs:193
+msgid "Multiplier on the font size"
+msgstr "Множитель к размеру шрифта"
+
+#: src/preferences.rs:198
+msgid "Column width"
+msgstr "Ширина колонки"
+
+#: src/preferences.rs:199
+msgid "Maximum text width, in pixels"
+msgstr "Максимальная ширина текста, в пикселях"
+
+#: src/preferences.rs:262
+msgid "Editor"
+msgstr "Редактор"
+
+#: src/preferences.rs:267
+msgid "Markup"
+msgstr "Разметка"
+
+#: src/preferences.rs:269
+msgid "What to do with asterisks, hash marks and URLs while you write"
+msgstr "Что делать со звёздочками, решётками и URL при вводе текста"
+
+#: src/preferences.rs:281
+msgid "Markdown marks"
+msgstr "Символы Markdown"
+
+#: src/preferences.rs:282
+msgid "“On focus” reveals them only on the cursor line"
+msgstr "«При фокусе» показывает их только в строке курсора"
+
+#: src/preferences.rs:284
+msgid "Always hide"
+msgstr "Всегда скрывать"
+
+#: src/preferences.rs:285
+msgid "Show on focus"
+msgstr "Показывать при фокусе"
+
+#: src/preferences.rs:286
+msgid "Always dim"
+msgstr "Всегда приглушать"
+
+#: src/preferences.rs:301
+msgid "Hide Markdown marks"
+msgstr "Скрывать символы Markdown"
+
+#: src/preferences.rs:303
+msgid ""
+"Asterisks, hashes and URLs disappear while you write. Off keeps them dimmed "
+"instead."
+msgstr ""
+"Звёздочки, решётки и URL исчезают при вводе. Если выключено, они остаются "
+"приглушёнными."
+
+#: src/preferences.rs:327
+msgid "Writing"
+msgstr "Набор текста"
+
+#: src/preferences.rs:330
+msgid "Continue lists"
+msgstr "Продолжать списки"
+
+#: src/preferences.rs:332
+msgid "Enter repeats the dash or number; on an empty item, it closes the list"
+msgstr "Enter повторяет дефис или номер; в пустом пункте закрывает список"
+
+#: src/preferences.rs:343
+msgid "Spell checking"
+msgstr "Проверка орфографии"
+
+#: src/preferences.rs:345
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr "Подчёркивает слова с ошибками; правый клик предлагает исправления"
+
+#: src/preferences.rs:350
+msgid "Tab width"
+msgstr "Ширина табуляции"
+
+#: src/preferences.rs:351
+msgid "Spaces per indent level"
+msgstr "Пробелов на уровень отступа"
+
+#: src/preferences.rs:362
+msgid "Saving"
+msgstr "Сохранение"
+
+#: src/preferences.rs:365
+msgid "Autosave"
+msgstr "Автосохранение"
+
+#: src/preferences.rs:366
+msgid "Only when the document already has a file"
+msgstr "Только если у документа уже есть файл"
+
+#: src/preferences.rs:370
+msgid "Interval"
+msgstr "Интервал"
+
+#: src/preferences.rs:371
+msgid "Seconds between saves"
+msgstr "Секунд между сохранениями"
+
+#: src/preferences.rs:388
+msgid "History"
+msgstr "История"
+
+#: src/preferences.rs:391
+msgid "Clear"
+msgstr "Очистить"
+
+#: src/preferences.rs:396
+msgid "Recent documents"
+msgstr "Недавние документы"
+
+#: src/preferences.rs:397
+msgid "Clears the list shown in the sidebar"
+msgstr "Очищает список на боковой панели"
+
+#: src/preferences.rs:468 src/preferences.rs:568
+msgid "None"
+msgstr "Нет"
+
+#: src/preferences.rs:480
+msgid "Export"
+msgstr "Экспорт"
+
+#: src/preferences.rs:485
+msgid "PDF"
+msgstr "PDF"
+
+#: src/preferences.rs:487
+msgid "These settings apply to PDF export only, not to the editor view"
+msgstr ""
+"Эти параметры применяются только к экспорту в PDF, а не к виду редактора"
+
+#: src/preferences.rs:492
+msgid "Template"
+msgstr "Шаблон"
+
+#: src/preferences.rs:493
+msgid "Page layout preset; Custom uses the settings below"
+msgstr ""
+"Предустановка макета страницы; «Настраиваемый» использует параметры ниже"
+
+#: src/preferences.rs:495
+msgid "Custom"
+msgstr "Настраиваемый"
+
+#: src/preferences.rs:496
+msgid "Article"
+msgstr "Статья"
+
+#: src/preferences.rs:497
+msgid "Manuscript"
+msgstr "Рукопись"
+
+#: src/preferences.rs:498
+msgid "Letter"
+msgstr "Letter"
+
+#: src/preferences.rs:499
+msgid "Compact"
+msgstr "Компактный"
+
+#: src/preferences.rs:508
+msgid "Print colours"
+msgstr "Цвета печати"
+
+#: src/preferences.rs:509
+msgid "Monochrome prints everything in black on white"
+msgstr "Монохромный печатает всё чёрным по белому"
+
+#: src/preferences.rs:514
+msgid "Monochrome"
+msgstr "Монохромный"
+
+#: src/preferences.rs:529
+msgid "Font size"
+msgstr "Размер шрифта"
+
+#: src/preferences.rs:530
+msgid "Points"
+msgstr "Пункты"
+
+#: src/preferences.rs:535
+msgid "Monospace font"
+msgstr "Моноширинный шрифт"
+
+#: src/preferences.rs:536
+msgid "Used for code blocks and tables"
+msgstr "Используется для блоков кода и таблиц"
+
+#: src/preferences.rs:545
+msgid "Page size"
+msgstr "Размер страницы"
+
+#: src/preferences.rs:546
+msgid "Paper"
+msgstr "Бумага"
+
+#: src/preferences.rs:551
+msgid "Orientation"
+msgstr "Ориентация"
+
+#: src/preferences.rs:552
+msgid "Paper orientation"
+msgstr "Ориентация бумаги"
+
+#: src/preferences.rs:553
+msgid "Portrait"
+msgstr "Книжная"
+
+#: src/preferences.rs:553
+msgid "Landscape"
+msgstr "Альбомная"
+
+#: src/preferences.rs:557 src/export_pdf.rs:2172
+msgid "Table of contents"
+msgstr "Оглавление"
+
+#: src/preferences.rs:559
+msgid "Starts the PDF with the headings and the page where each one falls"
+msgstr "Начинает PDF с заголовков и страницы, где каждый из них находится"
+
+#: src/preferences.rs:565
+msgid "PDF theme"
+msgstr "Тема PDF"
+
+#: src/preferences.rs:566
+msgid "Typography and colours on top of the template"
+msgstr "Типографика и цвета поверх шаблона"
+
+#: src/preferences.rs:569
+msgid "Sepia"
+msgstr "Сепия"
+
+#: src/preferences.rs:570
+msgid "High contrast"
+msgstr "Высокий контраст"
+
+#: src/preferences.rs:571
+msgid "Technical"
+msgstr "Техническая"
+
+#: src/preferences.rs:572
+msgid "Academic"
+msgstr "Академическая"
+
+#: src/preferences.rs:577
+msgid "Stylesheet"
+msgstr "Таблица стилей"
+
+#: src/preferences.rs:581
+msgid "Load…"
+msgstr "Загрузить…"
+
+#: src/preferences.rs:586
+msgid "Use the template as is"
+msgstr "Использовать шаблон как есть"
+
+#: src/preferences.rs:619
+msgid "Typography and colour"
+msgstr "Типографика и цвет"
+
+#: src/preferences.rs:621
+msgid ""
+"A theme changes type and colours on top of the template. Your own stylesheet "
+"is applied last, so it wins over both"
+msgstr ""
+"Тема меняет шрифт и цвета поверх шаблона. Ваша таблица стилей применяется "
+"последней и перекрывает оба варианта"
+
+#: src/preferences.rs:713
+msgid "CSS stylesheets"
+msgstr "Таблицы стилей CSS"
+
+#: src/preferences.rs:718
+msgid "Choose a stylesheet"
+msgstr "Выберите таблицу стилей"
+
+#: src/file_manager.rs:85
+msgid "Open Document"
+msgstr "Открыть документ"
+
+#: src/file_manager.rs:92
+msgid "Markdown Documents"
+msgstr "Документы Markdown"
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "Разрешить доступ к этой папке?"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "_Разрешить доступ"
+
+#: src/file_manager.rs:161
+msgid "Save Document"
+msgstr "Сохранить документ"
+
+#: src/guardado.rs:32
+msgid "This file is not valid UTF-8 text"
+msgstr "Этот файл не является корректным текстом UTF-8"
+
+#: src/shortcuts.ui:11
+msgid "File"
+msgstr "Файл"
+
+#: src/shortcuts.ui:14
+msgid "New Document"
+msgstr "Новый документ"
+
+#: src/shortcuts.ui:20
+msgid "Open"
+msgstr "Открыть"
+
+#: src/shortcuts.ui:26
+msgid "Save"
+msgstr "Сохранить"
+
+#: src/shortcuts.ui:32
+msgid "Save As"
+msgstr "Сохранить как"
+
+#: src/shortcuts.ui:38
+msgid "Reload"
+msgstr "Перезагрузить"
+
+#: src/shortcuts.ui:44
+msgid "Export to PDF"
+msgstr "Экспортировать в PDF"
+
+#: src/shortcuts.ui:50
+msgid "New Window"
+msgstr "Новое окно"
+
+#: src/shortcuts.ui:56
+msgid "Quit"
+msgstr "Выход"
+
+#: src/shortcuts.ui:64
+msgid "Tabs"
+msgstr "Вкладки"
+
+#: src/shortcuts.ui:67
+msgid "Close Tab"
+msgstr "Закрыть вкладку"
+
+#: src/shortcuts.ui:73
+msgid "Next Tab"
+msgstr "Следующая вкладка"
+
+#: src/shortcuts.ui:79
+msgid "Previous Tab"
+msgstr "Предыдущая вкладка"
+
+#: src/shortcuts.ui:85
+msgid "Switch Tabs"
+msgstr "Переключить вкладку"
+
+#: src/shortcuts.ui:93
+msgid "Find"
+msgstr "Найти"
+
+#: src/shortcuts.ui:96
+msgid "Find in the Document"
+msgstr "Найти в документе"
+
+#: src/shortcuts.ui:122
+msgid "Format"
+msgstr "Формат"
+
+#: src/shortcuts.ui:125
+msgid "Bold"
+msgstr "Полужирный"
+
+#: src/shortcuts.ui:131
+msgid "Italic"
+msgstr "Курсив"
+
+#: src/shortcuts.ui:137
+msgid "Code"
+msgstr "Код"
+
+#: src/shortcuts.ui:143
+msgid "Align Tables"
+msgstr "Выровнять таблицы"
+
+#: src/shortcuts.ui:149
+msgid "Close Unclosed Fences"
+msgstr "Закрыть незакрытые блоки кода"
+
+#: src/shortcuts.ui:157
+msgid "View"
+msgstr "Вид"
+
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "Раздельный просмотр"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "Синхронная прокрутка"
+
+#: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "Режим пишущей машинки"
+
+#: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr "Масштабирование"
+
+#: src/shortcuts.ui:202
+msgid "Preferences"
+msgstr "Параметры"

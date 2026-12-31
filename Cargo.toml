@@ -44,6 +44,17 @@ assets = [
     ["data/icons/hicolor/scalable/actions/preferences-desktop-appearance-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
     ["data/icons/hicolor/scalable/actions/tab-new-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
     ["target/scribe-locale/es/LC_MESSAGES/scribe.mo", "usr/share/locale/es/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/de/LC_MESSAGES/scribe.mo", "usr/share/locale/de/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/fr/LC_MESSAGES/scribe.mo", "usr/share/locale/fr/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/it/LC_MESSAGES/scribe.mo", "usr/share/locale/it/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/pt_BR/LC_MESSAGES/scribe.mo", "usr/share/locale/pt_BR/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/ru/LC_MESSAGES/scribe.mo", "usr/share/locale/ru/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/zh_CN/LC_MESSAGES/scribe.mo", "usr/share/locale/zh_CN/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/ja/LC_MESSAGES/scribe.mo", "usr/share/locale/ja/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/nl/LC_MESSAGES/scribe.mo", "usr/share/locale/nl/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/pl/LC_MESSAGES/scribe.mo", "usr/share/locale/pl/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/cs/LC_MESSAGES/scribe.mo", "usr/share/locale/cs/LC_MESSAGES/", "644"],
+    ["target/scribe-locale/sv/LC_MESSAGES/scribe.mo", "usr/share/locale/sv/LC_MESSAGES/", "644"],
 ]
 
 [package.metadata.generate-rpm]
@@ -121,6 +132,61 @@ mode = "644"
 [[package.metadata.generate-rpm.assets]]
 source = "target/scribe-locale/es/LC_MESSAGES/scribe.mo"
 dest = "/usr/share/locale/es/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/de/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/de/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/fr/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/fr/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/it/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/it/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/pt_BR/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/pt_BR/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/ru/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/ru/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/zh_CN/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/zh_CN/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/ja/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/ja/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/nl/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/nl/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/pl/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/pl/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/cs/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/cs/LC_MESSAGES/scribe.mo"
+mode = "644"
+
+[[package.metadata.generate-rpm.assets]]
+source = "target/scribe-locale/sv/LC_MESSAGES/scribe.mo"
+dest = "/usr/share/locale/sv/LC_MESSAGES/scribe.mo"
 mode = "644"
 
 [[package.metadata.generate-rpm.assets]]

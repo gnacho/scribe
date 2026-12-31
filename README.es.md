@@ -182,8 +182,9 @@ con GTK4 y ha terminado siendo algo que uso de verdad para borradores y notas.
   Preferencias eligen el esquema de color explícitamente (seguir el sistema,
   claro, oscuro).
 - **Integración**: `scribe fichero.md` y "Abrir con" del gestor de archivos.
-- **Interfaz traducida** (gettext): inglés y español. Nuevas traducciones en
-  `po/` (ver `po/update-pot.sh`).
+- **Interfaz traducida** (gettext): inglés y español, alemán, francés, italiano,
+  portugués de Brasil, ruso, chino simplificado, japonés, neerlandés, polaco,
+  checo y sueco. Nuevas traducciones en `po/` (ver `po/update-pot.sh`).
 
 ## Cómo funciona el render
 
@@ -325,23 +326,24 @@ cachean en `~/.cache/scribe/images`. Nunca se sube nada. Ver
 - Rust 1.85 o superior
 - GTK4 (&ge; 4.14), libadwaita (&ge; 1.5), GtkSourceView 5 y GLib con sus
   ficheros de desarrollo
+- GNU gettext (`msgfmt`) para compilar las traducciones
 
 Arch / CachyOS:
 
 ```sh
-sudo pacman -S rust gtk4 libadwaita gtksourceview5 glib2
+sudo pacman -S rust gtk4 libadwaita gtksourceview5 glib2 gettext
 ```
 
 Debian / Ubuntu:
 
 ```sh
-sudo apt install libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libenchant-2-dev libglib2.0-dev
+sudo apt install libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libenchant-2-dev libglib2.0-dev gettext
 ```
 
 Fedora:
 
 ```sh
-sudo dnf install gtk4-devel libadwaita-devel gtksourceview5-devel enchant2-devel glib2-devel
+sudo dnf install gtk4-devel libadwaita-devel gtksourceview5-devel enchant2-devel glib2-devel gettext
 ```
 
 ## Instalar desde Flathub

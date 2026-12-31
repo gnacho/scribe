@@ -1,0 +1,874 @@
+# Dutch translations for the scribe package.
+# Copyright (C) 2026 Scribe contributors
+# This file is distributed under the same license as the scribe package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: scribe\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"PO-Revision-Date: 2026-12-31 12:00+0100\n"
+"Last-Translator: Scribe contributors\n"
+"Language-Team: none\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/main.rs:281
+msgid "Recover unsaved documents?"
+msgstr "Niet-opgeslagen documenten herstellen?"
+
+#: src/main.rs:284
+msgid "_Recover All"
+msgstr "_Alles herstellen"
+
+#: src/main.rs:285
+msgid "_Discard All"
+msgstr "_Alles verwerpen"
+
+#: src/main.rs:286
+msgid "Decide Later"
+msgstr "Later beslissen"
+
+#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+msgid "_Save"
+msgstr "_Opslaan"
+
+#: src/window.rs:201
+msgid "Save _As…"
+msgstr "Opslaan _als…"
+
+#: src/window.rs:202
+msgid "Export to _PDF…"
+msgstr "Exporteren naar _PDF…"
+
+#: src/window.rs:203
+msgid "Print Pre_view…"
+msgstr "Afdruk_voorbeeld…"
+
+#: src/window.rs:212 src/shortcuts.ui:160
+msgid "Sidebar"
+msgstr "Zijbalk"
+
+#: src/window.rs:215 src/shortcuts.ui:166
+msgid "Reading Mode"
+msgstr "Leesmodus"
+
+#: src/window.rs:216 src/shortcuts.ui:184
+msgid "Focus Mode"
+msgstr "Focusmodus"
+
+#: src/window.rs:220
+msgid "_Preferences"
+msgstr "_Instellingen"
+
+#: src/window.rs:222
+msgid "_Keyboard Shortcuts"
+msgstr "_Sneltoetsen"
+
+#: src/window.rs:225
+msgid "_About Scribe"
+msgstr "_Over Scribe"
+
+#: src/window.rs:441 src/window.rs:1454
+msgid "File deleted on disk; save to recreate it"
+msgstr ""
+"Bestand is van schijf verwijderd; sla het op om het opnieuw aan te maken"
+
+#: src/window.rs:443 src/window.rs:1446
+#, rust-format
+msgid "Could not reload: {e}"
+msgstr "Kon niet opnieuw laden: {e}"
+
+#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
+#: src/window.rs:2051
+msgid "Untitled"
+msgstr "Zonder titel"
+
+#: src/window.rs:630
+msgid "Draft"
+msgstr "Concept"
+
+#: src/window.rs:634
+msgid "Unsaved draft"
+msgstr "Niet-opgeslagen concept"
+
+#: src/window.rs:724 src/window.rs:2978
+#, rust-format
+msgid "Save changes to “{name}”?"
+msgstr "Wijzigingen opslaan in ‘{name}’?"
+
+#: src/window.rs:726 src/window.rs:2980
+msgid "If you close without saving, you will lose what you have written."
+msgstr "Als je sluit zonder op te slaan, verlies je wat je hebt geschreven."
+
+#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+msgid "_Cancel"
+msgstr "_Annuleren"
+
+#: src/window.rs:730 src/window.rs:2984
+msgid "_Discard"
+msgstr "_Verwerpen"
+
+#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+msgid "The document changed while saving: save again to write the latest text"
+msgstr ""
+"Het document is gewijzigd tijdens het opslaan: sla opnieuw op om de nieuwste "
+"tekst te schrijven"
+
+#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#, rust-format
+msgid "Could not save: {e}"
+msgstr "Kon niet opslaan: {e}"
+
+#: src/window.rs:878
+msgid "Documents"
+msgstr "Documenten"
+
+#: src/window.rs:888
+msgid "Filter recents…"
+msgstr "Recente filteren…"
+
+#: src/window.rs:917
+msgid "Recents"
+msgstr "Recent"
+
+#: src/window.rs:919
+msgid "Contents"
+msgstr "Inhoud"
+
+#: src/window.rs:977
+msgid "Search"
+msgstr "Zoeken"
+
+#: src/window.rs:984
+msgid "Match Case"
+msgstr "Hoofdlettergevoelig"
+
+#: src/window.rs:988
+msgid "Regular Expression"
+msgstr "Reguliere expressie"
+
+#: src/window.rs:995 src/shortcuts.ui:114
+msgid "Find Previous"
+msgstr "Vorige zoeken"
+
+#: src/window.rs:1000 src/shortcuts.ui:108
+msgid "Find Next"
+msgstr "Volgende zoeken"
+
+#: src/window.rs:1007
+msgid "Search & Replace"
+msgstr "Zoeken en vervangen"
+
+#: src/window.rs:1021 src/shortcuts.ui:102
+msgid "Replace"
+msgstr "Vervangen"
+
+#: src/window.rs:1025
+msgid "_Replace"
+msgstr "_Vervangen"
+
+#: src/window.rs:1029
+msgid "Replace _All"
+msgstr "_Alles vervangen"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "Scribe heeft toegang nodig tot de map van dit document om de afbeeldingen ervan te tonen."
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "_Afbeeldingen tonen…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "Sluiten"
+
+#: src/window.rs:1125 src/window.rs:1594
+msgid "No recent documents"
+msgstr "Geen recente documenten"
+
+#: src/window.rs:1140
+msgid "_Open"
+msgstr "_Openen"
+
+#: src/window.rs:1142
+msgid "Open a document (Ctrl+O)"
+msgstr "Een document openen (Ctrl+O)"
+
+#: src/window.rs:1156
+msgid "New Tab (Ctrl+N)"
+msgstr "Nieuw tabblad (Ctrl+N)"
+
+#: src/window.rs:1164
+msgid "Main menu"
+msgstr "Hoofdmenu"
+
+#: src/window.rs:1172
+msgid "Find in the document (Ctrl+F)"
+msgstr "Zoeken in het document (Ctrl+F)"
+
+#: src/window.rs:1186
+msgid "Typewriter Mode (Ctrl+Shift+T)"
+msgstr "Schrijfmachinemodus (Ctrl+Shift+T)"
+
+#: src/window.rs:1291
+#, rust-format
+msgid "{0} of {1}"
+msgstr "{0} van {1}"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "Dat is niet de map van dit document."
+
+#: src/window.rs:1486
+msgid "This document is not linked to a file"
+msgstr "Dit document is niet aan een bestand gekoppeld"
+
+#: src/window.rs:1510
+#, rust-format
+msgid "Reload “{name}” and discard changes?"
+msgstr "‘{name}’ opnieuw laden en wijzigingen verwerpen?"
+
+#: src/window.rs:1512
+msgid "The file changed on disk. Reloading discards your unsaved edits."
+msgstr ""
+"Het bestand is op schijf gewijzigd. Opnieuw laden verwerpt je niet-"
+"opgeslagen wijzigingen."
+
+#: src/window.rs:1516
+msgid "_Reload"
+msgstr "_Opnieuw laden"
+
+#: src/window.rs:1575
+msgid "Not found"
+msgstr "Niet gevonden"
+
+#: src/window.rs:1596
+msgid "No results"
+msgstr "Geen resultaten"
+
+#: src/window.rs:1971
+#, rust-format
+msgid "Could not open: {e}"
+msgstr "Kon niet openen: {e}"
+
+#: src/window.rs:2263
+msgid "Code fences closed"
+msgstr "Codeblokken gesloten"
+
+#: src/window.rs:2265
+msgid "No unclosed fences"
+msgstr "Geen open codeblokken"
+
+#: src/window.rs:2437
+msgid "The open file is read-only. Choose where to save a copy."
+msgstr ""
+"Het geopende bestand is alleen-lezen. Kies waar je een kopie wilt opslaan."
+
+#: src/window.rs:2489
+msgid "That file is already open in another tab"
+msgstr "Dat bestand is al geopend in een ander tabblad"
+
+#: src/window.rs:2691
+#, rust-format
+msgid "{n} occurrences replaced"
+msgstr "{n} keer vervangen"
+
+#: src/window.rs:3174
+#, rust-format
+msgid "Could not autosave: {e}"
+msgstr "Automatisch opslaan mislukt: {e}"
+
+#: src/editor.rs:1356
+#, rust-format
+msgid "[ No access to this image: {label} ]"
+msgstr "[ Geen toegang tot deze afbeelding: {label} ]"
+
+#: src/editor.rs:1902
+msgid ""
+"Images cannot be saved next to a document that was opened without its "
+"folder. Save the document somewhere else first."
+msgstr ""
+"Afbeeldingen kunnen niet naast een document worden opgeslagen dat zonder "
+"de bijbehorende map is geopend. Sla het document eerst ergens anders op."
+
+#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+msgid "Could not save the image"
+msgstr "Kon de afbeelding niet opslaan"
+
+#: src/editor.rs:1983
+msgid "Save the document before pasting images"
+msgstr "Sla het document op voordat je afbeeldingen plakt"
+
+#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+msgid "Save the document before dropping images"
+msgstr "Sla het document op voordat je afbeeldingen sleept"
+
+#: src/editor.rs:2699
+msgid "Small"
+msgstr "Klein"
+
+#: src/editor.rs:2700
+msgid "Medium"
+msgstr "Middel"
+
+#: src/editor.rs:2701
+msgid "Large"
+msgstr "Groot"
+
+#: src/editor.rs:2711
+msgid "Original size"
+msgstr "Originele grootte"
+
+#: src/editor.rs:2717
+msgid "Image size"
+msgstr "Afbeeldingsgrootte"
+
+#: src/editor.rs:2721
+msgid "Align left"
+msgstr "Links uitlijnen"
+
+#: src/editor.rs:2722
+msgid "Align centre"
+msgstr "Centreren"
+
+#: src/editor.rs:2723
+msgid "Align right"
+msgstr "Rechts uitlijnen"
+
+#: src/editor.rs:2732
+msgid "Alignment"
+msgstr "Uitlijning"
+
+#: src/editor.rs:2760
+msgid "Ignore word"
+msgstr "Woord negeren"
+
+#: src/editor.rs:2767
+msgid "Add to dictionary"
+msgstr "Aan woordenboek toevoegen"
+
+#: src/editor.rs:2794
+#, rust-format
+msgid "Ctrl+click to open {url}"
+msgstr "Ctrl+klik om {url} te openen"
+
+#: src/preferences.rs:51
+msgid "Appearance"
+msgstr "Weergave"
+
+#: src/preferences.rs:56
+msgid "Theme"
+msgstr "Thema"
+
+#: src/preferences.rs:59
+msgid "Color scheme"
+msgstr "Kleurenschema"
+
+#: src/preferences.rs:60
+msgid "Follows the system unless you force one"
+msgstr "Volgt het systeem tenzij je er een forceert"
+
+#: src/preferences.rs:61 src/preferences.rs:511
+msgid "System"
+msgstr "Systeem"
+
+#: src/preferences.rs:61 src/preferences.rs:512
+msgid "Light"
+msgstr "Licht"
+
+#: src/preferences.rs:61 src/preferences.rs:513
+msgid "Dark"
+msgstr "Donker"
+
+#: src/preferences.rs:69
+msgid "Automatic (follows the color scheme)"
+msgstr "Automatisch (volgt het kleurenschema)"
+
+#: src/preferences.rs:88
+msgid "Text theme"
+msgstr "Tekstthema"
+
+#: src/preferences.rs:89
+msgid "Semantic colors of the document, applied live"
+msgstr "Semantische kleuren van het document, live toegepast"
+
+#: src/preferences.rs:110
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: src/preferences.rs:129
+msgid "Style scheme"
+msgstr "Stijlschema"
+
+#: src/preferences.rs:130 src/preferences.rs:158
+msgid "Document text and background colour"
+msgstr "Tekst- en achtergrondkleur van het document"
+
+#: src/preferences.rs:156
+msgid "The text theme sets it"
+msgstr "Wordt bepaald door het tekstthema"
+
+#: src/preferences.rs:171
+msgid "Text"
+msgstr "Tekst"
+
+#: src/preferences.rs:172
+msgid "Code and tables always use a monospaced font"
+msgstr "Code en tabellen gebruiken altijd een lettertype met vaste breedte"
+
+#: src/preferences.rs:176 src/preferences.rs:519
+msgid "Font family"
+msgstr "Lettertypefamilie"
+
+#: src/preferences.rs:177 src/preferences.rs:520
+msgid "Document body"
+msgstr "Documenttekst"
+
+#: src/preferences.rs:179 src/preferences.rs:522
+msgid "Sans (Cantarell)"
+msgstr "Sans (Cantarell)"
+
+#: src/preferences.rs:180 src/preferences.rs:523
+msgid "Serif"
+msgstr "Serif"
+
+#: src/preferences.rs:181 src/preferences.rs:524
+msgid "Monospace"
+msgstr "Monospace"
+
+#: src/preferences.rs:186
+msgid "Size"
+msgstr "Grootte"
+
+#: src/preferences.rs:187
+msgid "Pixels"
+msgstr "Pixels"
+
+#: src/preferences.rs:192
+msgid "Line spacing"
+msgstr "Regelafstand"
+
+#: src/preferences.rs:193
+msgid "Multiplier on the font size"
+msgstr "Vermenigvuldiger op de lettergrootte"
+
+#: src/preferences.rs:198
+msgid "Column width"
+msgstr "Kolombreedte"
+
+#: src/preferences.rs:199
+msgid "Maximum text width, in pixels"
+msgstr "Maximale tekstbreedte, in pixels"
+
+#: src/preferences.rs:262
+msgid "Editor"
+msgstr "Editor"
+
+#: src/preferences.rs:267
+msgid "Markup"
+msgstr "Opmaak"
+
+#: src/preferences.rs:269
+msgid "What to do with asterisks, hash marks and URLs while you write"
+msgstr "Wat je doet met sterretjes, hekjes en URL's terwijl je schrijft"
+
+#: src/preferences.rs:281
+msgid "Markdown marks"
+msgstr "Markdown-tekens"
+
+#: src/preferences.rs:282
+msgid "“On focus” reveals them only on the cursor line"
+msgstr "‘Bij focus’ toont ze alleen op de regel van de cursor"
+
+#: src/preferences.rs:284
+msgid "Always hide"
+msgstr "Altijd verbergen"
+
+#: src/preferences.rs:285
+msgid "Show on focus"
+msgstr "Tonen bij focus"
+
+#: src/preferences.rs:286
+msgid "Always dim"
+msgstr "Altijd dimmen"
+
+#: src/preferences.rs:301
+msgid "Hide Markdown marks"
+msgstr "Markdown-tekens verbergen"
+
+#: src/preferences.rs:303
+msgid ""
+"Asterisks, hashes and URLs disappear while you write. Off keeps them dimmed "
+"instead."
+msgstr ""
+"Sterretjes, hekjes en URL's verdwijnen terwijl je schrijft. Uit houdt ze in "
+"plaats daarvan gedimd."
+
+#: src/preferences.rs:327
+msgid "Writing"
+msgstr "Schrijven"
+
+#: src/preferences.rs:330
+msgid "Continue lists"
+msgstr "Lijsten voortzetten"
+
+#: src/preferences.rs:332
+msgid "Enter repeats the dash or number; on an empty item, it closes the list"
+msgstr ""
+"Enter herhaalt het streepje of nummer; op een leeg item sluit het de lijst"
+
+#: src/preferences.rs:343
+msgid "Spell checking"
+msgstr "Spellingcontrole"
+
+#: src/preferences.rs:345
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr "Onderstreept verkeerd gespelde woorden; rechtsklik biedt correcties"
+
+#: src/preferences.rs:350
+msgid "Tab width"
+msgstr "Tabbreedte"
+
+#: src/preferences.rs:351
+msgid "Spaces per indent level"
+msgstr "Spaties per inspringniveau"
+
+#: src/preferences.rs:362
+msgid "Saving"
+msgstr "Opslaan"
+
+#: src/preferences.rs:365
+msgid "Autosave"
+msgstr "Automatisch opslaan"
+
+#: src/preferences.rs:366
+msgid "Only when the document already has a file"
+msgstr "Alleen als het document al een bestand heeft"
+
+#: src/preferences.rs:370
+msgid "Interval"
+msgstr "Interval"
+
+#: src/preferences.rs:371
+msgid "Seconds between saves"
+msgstr "Seconden tussen opslagen"
+
+#: src/preferences.rs:388
+msgid "History"
+msgstr "Geschiedenis"
+
+#: src/preferences.rs:391
+msgid "Clear"
+msgstr "Wissen"
+
+#: src/preferences.rs:396
+msgid "Recent documents"
+msgstr "Recente documenten"
+
+#: src/preferences.rs:397
+msgid "Clears the list shown in the sidebar"
+msgstr "Wist de lijst in de zijbalk"
+
+#: src/preferences.rs:468 src/preferences.rs:568
+msgid "None"
+msgstr "Geen"
+
+#: src/preferences.rs:480
+msgid "Export"
+msgstr "Exporteren"
+
+#: src/preferences.rs:485
+msgid "PDF"
+msgstr "PDF"
+
+#: src/preferences.rs:487
+msgid "These settings apply to PDF export only, not to the editor view"
+msgstr ""
+"Deze instellingen gelden alleen voor PDF-export, niet voor de editorweergave"
+
+#: src/preferences.rs:492
+msgid "Template"
+msgstr "Sjabloon"
+
+#: src/preferences.rs:493
+msgid "Page layout preset; Custom uses the settings below"
+msgstr ""
+"Voorinstelling voor paginalay-out; Aangepast gebruikt de instellingen "
+"hieronder"
+
+#: src/preferences.rs:495
+msgid "Custom"
+msgstr "Aangepast"
+
+#: src/preferences.rs:496
+msgid "Article"
+msgstr "Artikel"
+
+#: src/preferences.rs:497
+msgid "Manuscript"
+msgstr "Manuscript"
+
+#: src/preferences.rs:498
+msgid "Letter"
+msgstr "Letter"
+
+#: src/preferences.rs:499
+msgid "Compact"
+msgstr "Compact"
+
+#: src/preferences.rs:508
+msgid "Print colours"
+msgstr "Afdrukkleuren"
+
+#: src/preferences.rs:509
+msgid "Monochrome prints everything in black on white"
+msgstr "Monochroom drukt alles zwart op wit af"
+
+#: src/preferences.rs:514
+msgid "Monochrome"
+msgstr "Monochroom"
+
+#: src/preferences.rs:529
+msgid "Font size"
+msgstr "Lettergrootte"
+
+#: src/preferences.rs:530
+msgid "Points"
+msgstr "Punten"
+
+#: src/preferences.rs:535
+msgid "Monospace font"
+msgstr "Monospaced lettertype"
+
+#: src/preferences.rs:536
+msgid "Used for code blocks and tables"
+msgstr "Gebruikt voor codeblokken en tabellen"
+
+#: src/preferences.rs:545
+msgid "Page size"
+msgstr "Paginagrootte"
+
+#: src/preferences.rs:546
+msgid "Paper"
+msgstr "Papier"
+
+#: src/preferences.rs:551
+msgid "Orientation"
+msgstr "Oriëntatie"
+
+#: src/preferences.rs:552
+msgid "Paper orientation"
+msgstr "Papieroriëntatie"
+
+#: src/preferences.rs:553
+msgid "Portrait"
+msgstr "Staand"
+
+#: src/preferences.rs:553
+msgid "Landscape"
+msgstr "Liggend"
+
+#: src/preferences.rs:557 src/export_pdf.rs:2172
+msgid "Table of contents"
+msgstr "Inhoudsopgave"
+
+#: src/preferences.rs:559
+msgid "Starts the PDF with the headings and the page where each one falls"
+msgstr "Begint de PDF met de koppen en de pagina waarop elk valt"
+
+#: src/preferences.rs:565
+msgid "PDF theme"
+msgstr "PDF-thema"
+
+#: src/preferences.rs:566
+msgid "Typography and colours on top of the template"
+msgstr "Typografie en kleuren boven op het sjabloon"
+
+#: src/preferences.rs:569
+msgid "Sepia"
+msgstr "Sepia"
+
+#: src/preferences.rs:570
+msgid "High contrast"
+msgstr "Hoog contrast"
+
+#: src/preferences.rs:571
+msgid "Technical"
+msgstr "Technisch"
+
+#: src/preferences.rs:572
+msgid "Academic"
+msgstr "Academisch"
+
+#: src/preferences.rs:577
+msgid "Stylesheet"
+msgstr "Stylesheet"
+
+#: src/preferences.rs:581
+msgid "Load…"
+msgstr "Laden…"
+
+#: src/preferences.rs:586
+msgid "Use the template as is"
+msgstr "Sjabloon ongewijzigd gebruiken"
+
+#: src/preferences.rs:619
+msgid "Typography and colour"
+msgstr "Typografie en kleur"
+
+#: src/preferences.rs:621
+msgid ""
+"A theme changes type and colours on top of the template. Your own stylesheet "
+"is applied last, so it wins over both"
+msgstr ""
+"Een thema wijzigt lettertype en kleuren boven op het sjabloon. Je eigen "
+"stylesheet wordt als laatste toegepast en wint dus van beide"
+
+#: src/preferences.rs:713
+msgid "CSS stylesheets"
+msgstr "CSS-stylesheets"
+
+#: src/preferences.rs:718
+msgid "Choose a stylesheet"
+msgstr "Kies een stylesheet"
+
+#: src/file_manager.rs:85
+msgid "Open Document"
+msgstr "Document openen"
+
+#: src/file_manager.rs:92
+msgid "Markdown Documents"
+msgstr "Markdown-documenten"
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "Toegang tot deze map toestaan?"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "_Toegang toestaan"
+
+#: src/file_manager.rs:161
+msgid "Save Document"
+msgstr "Document opslaan"
+
+#: src/guardado.rs:32
+msgid "This file is not valid UTF-8 text"
+msgstr "Dit bestand is geen geldige UTF-8-tekst"
+
+#: src/shortcuts.ui:11
+msgid "File"
+msgstr "Bestand"
+
+#: src/shortcuts.ui:14
+msgid "New Document"
+msgstr "Nieuw document"
+
+#: src/shortcuts.ui:20
+msgid "Open"
+msgstr "Openen"
+
+#: src/shortcuts.ui:26
+msgid "Save"
+msgstr "Opslaan"
+
+#: src/shortcuts.ui:32
+msgid "Save As"
+msgstr "Opslaan als"
+
+#: src/shortcuts.ui:38
+msgid "Reload"
+msgstr "Opnieuw laden"
+
+#: src/shortcuts.ui:44
+msgid "Export to PDF"
+msgstr "Exporteren naar PDF"
+
+#: src/shortcuts.ui:50
+msgid "New Window"
+msgstr "Nieuw venster"
+
+#: src/shortcuts.ui:56
+msgid "Quit"
+msgstr "Afsluiten"
+
+#: src/shortcuts.ui:64
+msgid "Tabs"
+msgstr "Tabbladen"
+
+#: src/shortcuts.ui:67
+msgid "Close Tab"
+msgstr "Tabblad sluiten"
+
+#: src/shortcuts.ui:73
+msgid "Next Tab"
+msgstr "Volgend tabblad"
+
+#: src/shortcuts.ui:79
+msgid "Previous Tab"
+msgstr "Vorig tabblad"
+
+#: src/shortcuts.ui:85
+msgid "Switch Tabs"
+msgstr "Van tabblad wisselen"
+
+#: src/shortcuts.ui:93
+msgid "Find"
+msgstr "Zoeken"
+
+#: src/shortcuts.ui:96
+msgid "Find in the Document"
+msgstr "Zoeken in het document"
+
+#: src/shortcuts.ui:122
+msgid "Format"
+msgstr "Opmaak"
+
+#: src/shortcuts.ui:125
+msgid "Bold"
+msgstr "Vet"
+
+#: src/shortcuts.ui:131
+msgid "Italic"
+msgstr "Cursief"
+
+#: src/shortcuts.ui:137
+msgid "Code"
+msgstr "Code"
+
+#: src/shortcuts.ui:143
+msgid "Align Tables"
+msgstr "Tabellen uitlijnen"
+
+#: src/shortcuts.ui:149
+msgid "Close Unclosed Fences"
+msgstr "Open codeblokken sluiten"
+
+#: src/shortcuts.ui:157
+msgid "View"
+msgstr "Beeld"
+
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "Gesplitste weergave"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "Gesynchroniseerd scrollen"
+
+#: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "Schrijfmachinemodus"
+
+#: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr "In- of uitzoomen"
+
+#: src/shortcuts.ui:202
+msgid "Preferences"
+msgstr "Instellingen"
