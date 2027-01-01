@@ -1,0 +1,868 @@
+# pl translations for scribe.
+# Copyright (C) 2026 Scribe contributors
+# This file is distributed under the same license as the scribe package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: scribe\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"PO-Revision-Date: 2026-12-31 12:00+0100\n"
+"Last-Translator: Scribe contributors\n"
+"Language-Team: none\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 "
+"|| n%100>14) ? 1 : 2);\n"
+
+#: src/main.rs:281
+msgid "Recover unsaved documents?"
+msgstr "Odzyskać niezapisane dokumenty?"
+
+#: src/main.rs:284
+msgid "_Recover All"
+msgstr "_Odzyskaj wszystko"
+
+#: src/main.rs:285
+msgid "_Discard All"
+msgstr "_Odrzuć wszystko"
+
+#: src/main.rs:286
+msgid "Decide Later"
+msgstr "Zdecyduj później"
+
+#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+msgid "_Save"
+msgstr "_Zapisz"
+
+#: src/window.rs:201
+msgid "Save _As…"
+msgstr "Zapisz _jako…"
+
+#: src/window.rs:202
+msgid "Export to _PDF…"
+msgstr "Eksportuj do _PDF…"
+
+#: src/window.rs:203
+msgid "Print Pre_view…"
+msgstr "Podgląd _wydruku…"
+
+#: src/window.rs:212 src/shortcuts.ui:160
+msgid "Sidebar"
+msgstr "Panel boczny"
+
+#: src/window.rs:215 src/shortcuts.ui:166
+msgid "Reading Mode"
+msgstr "Tryb czytania"
+
+#: src/window.rs:216 src/shortcuts.ui:184
+msgid "Focus Mode"
+msgstr "Tryb skupienia"
+
+#: src/window.rs:220
+msgid "_Preferences"
+msgstr "_Preferencje"
+
+#: src/window.rs:222
+msgid "_Keyboard Shortcuts"
+msgstr "_Skróty klawiszowe"
+
+#: src/window.rs:225
+msgid "_About Scribe"
+msgstr "_O programie Scribe"
+
+#: src/window.rs:441 src/window.rs:1454
+msgid "File deleted on disk; save to recreate it"
+msgstr "Plik został usunięty z dysku; zapisz, aby go odtworzyć"
+
+#: src/window.rs:443 src/window.rs:1446
+#, rust-format
+msgid "Could not reload: {e}"
+msgstr "Nie można przeładować: {e}"
+
+#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
+#: src/window.rs:2051
+msgid "Untitled"
+msgstr "Bez tytułu"
+
+#: src/window.rs:630
+msgid "Draft"
+msgstr "Szkic"
+
+#: src/window.rs:634
+msgid "Unsaved draft"
+msgstr "Niezapisany szkic"
+
+#: src/window.rs:724 src/window.rs:2978
+#, rust-format
+msgid "Save changes to “{name}”?"
+msgstr "Zapisać zmiany w „{name}”?"
+
+#: src/window.rs:726 src/window.rs:2980
+msgid "If you close without saving, you will lose what you have written."
+msgstr "Jeśli zamkniesz bez zapisywania, utracisz to, co napisano."
+
+#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+msgid "_Cancel"
+msgstr "_Anuluj"
+
+#: src/window.rs:730 src/window.rs:2984
+msgid "_Discard"
+msgstr "_Odrzuć"
+
+#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+msgid "The document changed while saving: save again to write the latest text"
+msgstr ""
+"Dokument zmienił się podczas zapisywania: zapisz ponownie, aby zapisać "
+"najnowszy tekst"
+
+#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#, rust-format
+msgid "Could not save: {e}"
+msgstr "Nie można zapisać: {e}"
+
+#: src/window.rs:878
+msgid "Documents"
+msgstr "Dokumenty"
+
+#: src/window.rs:888
+msgid "Filter recents…"
+msgstr "Filtruj ostatnie…"
+
+#: src/window.rs:917
+msgid "Recents"
+msgstr "Ostatnie"
+
+#: src/window.rs:919
+msgid "Contents"
+msgstr "Zawartość"
+
+#: src/window.rs:977
+msgid "Search"
+msgstr "Szukaj"
+
+#: src/window.rs:984
+msgid "Match Case"
+msgstr "Uwzględnij wielkość liter"
+
+#: src/window.rs:988
+msgid "Regular Expression"
+msgstr "Wyrażenie regularne"
+
+#: src/window.rs:995 src/shortcuts.ui:114
+msgid "Find Previous"
+msgstr "Znajdź poprzednie"
+
+#: src/window.rs:1000 src/shortcuts.ui:108
+msgid "Find Next"
+msgstr "Znajdź następne"
+
+#: src/window.rs:1007
+msgid "Search & Replace"
+msgstr "Znajdź i zamień"
+
+#: src/window.rs:1021 src/shortcuts.ui:102
+msgid "Replace"
+msgstr "Zamień"
+
+#: src/window.rs:1025
+msgid "_Replace"
+msgstr "_Zamień"
+
+#: src/window.rs:1029
+msgid "Replace _All"
+msgstr "Zamień _wszystkie"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "Scribe potrzebuje dostępu do folderu tego dokumentu, aby wyświetlić jego obrazy."
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "_Pokaż obrazy…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "Zamknij"
+
+#: src/window.rs:1125 src/window.rs:1594
+msgid "No recent documents"
+msgstr "Brak ostatnich dokumentów"
+
+#: src/window.rs:1140
+msgid "_Open"
+msgstr "_Otwórz"
+
+#: src/window.rs:1142
+msgid "Open a document (Ctrl+O)"
+msgstr "Otwórz dokument (Ctrl+O)"
+
+#: src/window.rs:1156
+msgid "New Tab (Ctrl+N)"
+msgstr "Nowa karta (Ctrl+N)"
+
+#: src/window.rs:1164
+msgid "Main menu"
+msgstr "Menu główne"
+
+#: src/window.rs:1172
+msgid "Find in the document (Ctrl+F)"
+msgstr "Znajdź w dokumencie (Ctrl+F)"
+
+#: src/window.rs:1186
+msgid "Typewriter Mode (Ctrl+Shift+T)"
+msgstr "Tryb maszyny do pisania (Ctrl+Shift+T)"
+
+#: src/window.rs:1291
+#, rust-format
+msgid "{0} of {1}"
+msgstr "{0} z {1}"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "To nie jest folder tego dokumentu."
+
+#: src/window.rs:1486
+msgid "This document is not linked to a file"
+msgstr "Ten dokument nie jest powiązany z plikiem"
+
+#: src/window.rs:1510
+#, rust-format
+msgid "Reload “{name}” and discard changes?"
+msgstr "Przeładować „{name}” i odrzucić zmiany?"
+
+#: src/window.rs:1512
+msgid "The file changed on disk. Reloading discards your unsaved edits."
+msgstr "Plik zmienił się na dysku. Przeładowanie odrzuci niezapisane zmiany."
+
+#: src/window.rs:1516
+msgid "_Reload"
+msgstr "_Przeładuj"
+
+#: src/window.rs:1575
+msgid "Not found"
+msgstr "Nie znaleziono"
+
+#: src/window.rs:1596
+msgid "No results"
+msgstr "Brak wyników"
+
+#: src/window.rs:1971
+#, rust-format
+msgid "Could not open: {e}"
+msgstr "Nie można otworzyć: {e}"
+
+#: src/window.rs:2263
+msgid "Code fences closed"
+msgstr "Bloki kodu zamknięte"
+
+#: src/window.rs:2265
+msgid "No unclosed fences"
+msgstr "Brak niezamkniętych bloków kodu"
+
+#: src/window.rs:2437
+msgid "The open file is read-only. Choose where to save a copy."
+msgstr "Otwarty plik jest tylko do odczytu. Wybierz, gdzie zapisać kopię."
+
+#: src/window.rs:2489
+msgid "That file is already open in another tab"
+msgstr "Ten plik jest już otwarty w innej karcie"
+
+#: src/window.rs:2691
+#, rust-format
+msgid "{n} occurrences replaced"
+msgstr "Zamieniono wystąpień: {n}"
+
+#: src/window.rs:3174
+#, rust-format
+msgid "Could not autosave: {e}"
+msgstr "Nie można automatycznie zapisać: {e}"
+
+#: src/editor.rs:1356
+#, rust-format
+msgid "[ No access to this image: {label} ]"
+msgstr "[ Brak dostępu do tego obrazu: {label} ]"
+
+#: src/editor.rs:1902
+msgid ""
+"Images cannot be saved next to a document that was opened without its "
+"folder. Save the document somewhere else first."
+msgstr "Obrazów nie można zapisać obok dokumentu otwartego bez jego folderu. Najpierw zapisz dokument w innym miejscu."
+
+#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+msgid "Could not save the image"
+msgstr "Nie można zapisać obrazu"
+
+#: src/editor.rs:1983
+msgid "Save the document before pasting images"
+msgstr "Zapisz dokument przed wklejeniem obrazów"
+
+#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+msgid "Save the document before dropping images"
+msgstr "Zapisz dokument przed przeciągnięciem obrazów"
+
+#: src/editor.rs:2699
+msgid "Small"
+msgstr "Mały"
+
+#: src/editor.rs:2700
+msgid "Medium"
+msgstr "Średni"
+
+#: src/editor.rs:2701
+msgid "Large"
+msgstr "Duży"
+
+#: src/editor.rs:2711
+msgid "Original size"
+msgstr "Oryginalny rozmiar"
+
+#: src/editor.rs:2717
+msgid "Image size"
+msgstr "Rozmiar obrazu"
+
+#: src/editor.rs:2721
+msgid "Align left"
+msgstr "Wyrównaj do lewej"
+
+#: src/editor.rs:2722
+msgid "Align centre"
+msgstr "Wyrównaj do środka"
+
+#: src/editor.rs:2723
+msgid "Align right"
+msgstr "Wyrównaj do prawej"
+
+#: src/editor.rs:2732
+msgid "Alignment"
+msgstr "Wyrównanie"
+
+#: src/editor.rs:2760
+msgid "Ignore word"
+msgstr "Ignoruj słowo"
+
+#: src/editor.rs:2767
+msgid "Add to dictionary"
+msgstr "Dodaj do słownika"
+
+#: src/editor.rs:2794
+#, rust-format
+msgid "Ctrl+click to open {url}"
+msgstr "Ctrl+kliknij, aby otworzyć {url}"
+
+#: src/preferences.rs:51
+msgid "Appearance"
+msgstr "Wygląd"
+
+#: src/preferences.rs:56
+msgid "Theme"
+msgstr "Motyw"
+
+#: src/preferences.rs:59
+msgid "Color scheme"
+msgstr "Schemat kolorów"
+
+#: src/preferences.rs:60
+msgid "Follows the system unless you force one"
+msgstr "Podąża za systemem, chyba że wymusisz inny"
+
+#: src/preferences.rs:61 src/preferences.rs:511
+msgid "System"
+msgstr "Systemowy"
+
+#: src/preferences.rs:61 src/preferences.rs:512
+msgid "Light"
+msgstr "Jasny"
+
+#: src/preferences.rs:61 src/preferences.rs:513
+msgid "Dark"
+msgstr "Ciemny"
+
+#: src/preferences.rs:69
+msgid "Automatic (follows the color scheme)"
+msgstr "Automatycznie (podąża za schematem kolorów)"
+
+#: src/preferences.rs:88
+msgid "Text theme"
+msgstr "Motyw tekstu"
+
+#: src/preferences.rs:89
+msgid "Semantic colors of the document, applied live"
+msgstr "Kolory semantyczne dokumentu, stosowane na bieżąco"
+
+#: src/preferences.rs:110
+msgid "Automatic"
+msgstr "Automatyczny"
+
+#: src/preferences.rs:129
+msgid "Style scheme"
+msgstr "Schemat stylów"
+
+#: src/preferences.rs:130 src/preferences.rs:158
+msgid "Document text and background colour"
+msgstr "Kolor tekstu i tła dokumentu"
+
+#: src/preferences.rs:156
+msgid "The text theme sets it"
+msgstr "Ustawia go motyw tekstu"
+
+#: src/preferences.rs:171
+msgid "Text"
+msgstr "Tekst"
+
+#: src/preferences.rs:172
+msgid "Code and tables always use a monospaced font"
+msgstr "Kod i tabele zawsze używają czcionki o stałej szerokości"
+
+#: src/preferences.rs:176 src/preferences.rs:519
+msgid "Font family"
+msgstr "Rodzina czcionek"
+
+#: src/preferences.rs:177 src/preferences.rs:520
+msgid "Document body"
+msgstr "Tekst główny dokumentu"
+
+#: src/preferences.rs:179 src/preferences.rs:522
+msgid "Sans (Cantarell)"
+msgstr "Bezszeryfowa (Cantarell)"
+
+#: src/preferences.rs:180 src/preferences.rs:523
+msgid "Serif"
+msgstr "Szeryfowa"
+
+#: src/preferences.rs:181 src/preferences.rs:524
+msgid "Monospace"
+msgstr "Monospace"
+
+#: src/preferences.rs:186
+msgid "Size"
+msgstr "Rozmiar"
+
+#: src/preferences.rs:187
+msgid "Pixels"
+msgstr "Piksele"
+
+#: src/preferences.rs:192
+msgid "Line spacing"
+msgstr "Odstępy między wierszami"
+
+#: src/preferences.rs:193
+msgid "Multiplier on the font size"
+msgstr "Mnożnik rozmiaru czcionki"
+
+#: src/preferences.rs:198
+msgid "Column width"
+msgstr "Szerokość kolumny"
+
+#: src/preferences.rs:199
+msgid "Maximum text width, in pixels"
+msgstr "Maksymalna szerokość tekstu w pikselach"
+
+#: src/preferences.rs:262
+msgid "Editor"
+msgstr "Edytor"
+
+#: src/preferences.rs:267
+msgid "Markup"
+msgstr "Znaczniki"
+
+#: src/preferences.rs:269
+msgid "What to do with asterisks, hash marks and URLs while you write"
+msgstr "Co robić z gwiazdkami, znakami # i adresami URL podczas pisania"
+
+#: src/preferences.rs:281
+msgid "Markdown marks"
+msgstr "Znaczniki Markdown"
+
+#: src/preferences.rs:282
+msgid "“On focus” reveals them only on the cursor line"
+msgstr "„Po ustawieniu fokusu” pokazuje je tylko w wierszu kursora"
+
+#: src/preferences.rs:284
+msgid "Always hide"
+msgstr "Zawsze ukrywaj"
+
+#: src/preferences.rs:285
+msgid "Show on focus"
+msgstr "Pokazuj po ustawieniu fokusu"
+
+#: src/preferences.rs:286
+msgid "Always dim"
+msgstr "Zawsze przyciemniaj"
+
+#: src/preferences.rs:301
+msgid "Hide Markdown marks"
+msgstr "Ukrywaj znaczniki Markdown"
+
+#: src/preferences.rs:303
+msgid ""
+"Asterisks, hashes and URLs disappear while you write. Off keeps them dimmed "
+"instead."
+msgstr ""
+"Gwiazdki, znaki # i adresy URL znikają podczas pisania. Wyłączone pozostają "
+"przyciemnione."
+
+#: src/preferences.rs:327
+msgid "Writing"
+msgstr "Pisanie"
+
+#: src/preferences.rs:330
+msgid "Continue lists"
+msgstr "Kontynuuj listy"
+
+#: src/preferences.rs:332
+msgid "Enter repeats the dash or number; on an empty item, it closes the list"
+msgstr "Enter powtarza myślnik lub numer; w pustym punkcie zamyka listę"
+
+#: src/preferences.rs:343
+msgid "Spell checking"
+msgstr "Sprawdzanie pisowni"
+
+#: src/preferences.rs:345
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr ""
+"Podkreśla błędnie zapisane słowa; kliknięcie prawym przyciskiem podaje "
+"poprawki"
+
+#: src/preferences.rs:350
+msgid "Tab width"
+msgstr "Szerokość tabulacji"
+
+#: src/preferences.rs:351
+msgid "Spaces per indent level"
+msgstr "Spacje na poziom wcięcia"
+
+#: src/preferences.rs:362
+msgid "Saving"
+msgstr "Zapisywanie"
+
+#: src/preferences.rs:365
+msgid "Autosave"
+msgstr "Autozapis"
+
+#: src/preferences.rs:366
+msgid "Only when the document already has a file"
+msgstr "Tylko gdy dokument ma już plik"
+
+#: src/preferences.rs:370
+msgid "Interval"
+msgstr "Interwał"
+
+#: src/preferences.rs:371
+msgid "Seconds between saves"
+msgstr "Sekundy między zapisami"
+
+#: src/preferences.rs:388
+msgid "History"
+msgstr "Historia"
+
+#: src/preferences.rs:391
+msgid "Clear"
+msgstr "Wyczyść"
+
+#: src/preferences.rs:396
+msgid "Recent documents"
+msgstr "Ostatnie dokumenty"
+
+#: src/preferences.rs:397
+msgid "Clears the list shown in the sidebar"
+msgstr "Czyści listę wyświetlaną na panelu bocznym"
+
+#: src/preferences.rs:468 src/preferences.rs:568
+msgid "None"
+msgstr "Brak"
+
+#: src/preferences.rs:480
+msgid "Export"
+msgstr "Eksport"
+
+#: src/preferences.rs:485
+msgid "PDF"
+msgstr "PDF"
+
+#: src/preferences.rs:487
+msgid "These settings apply to PDF export only, not to the editor view"
+msgstr "Te ustawienia dotyczą tylko eksportu do PDF, a nie widoku edytora"
+
+#: src/preferences.rs:492
+msgid "Template"
+msgstr "Szablon"
+
+#: src/preferences.rs:493
+msgid "Page layout preset; Custom uses the settings below"
+msgstr "Ustawienie układu strony; Własny używa ustawień poniżej"
+
+#: src/preferences.rs:495
+msgid "Custom"
+msgstr "Własny"
+
+#: src/preferences.rs:496
+msgid "Article"
+msgstr "Artykuł"
+
+#: src/preferences.rs:497
+msgid "Manuscript"
+msgstr "Rękopis"
+
+#: src/preferences.rs:498
+msgid "Letter"
+msgstr "Letter"
+
+#: src/preferences.rs:499
+msgid "Compact"
+msgstr "Kompaktowy"
+
+#: src/preferences.rs:508
+msgid "Print colours"
+msgstr "Kolory druku"
+
+#: src/preferences.rs:509
+msgid "Monochrome prints everything in black on white"
+msgstr "Monochromatyczny drukuje wszystko czarne na białym"
+
+#: src/preferences.rs:514
+msgid "Monochrome"
+msgstr "Monochromatyczny"
+
+#: src/preferences.rs:529
+msgid "Font size"
+msgstr "Rozmiar czcionki"
+
+#: src/preferences.rs:530
+msgid "Points"
+msgstr "Punkty"
+
+#: src/preferences.rs:535
+msgid "Monospace font"
+msgstr "Czcionka o stałej szerokości"
+
+#: src/preferences.rs:536
+msgid "Used for code blocks and tables"
+msgstr "Używana w blokach kodu i tabelach"
+
+#: src/preferences.rs:545
+msgid "Page size"
+msgstr "Rozmiar strony"
+
+#: src/preferences.rs:546
+msgid "Paper"
+msgstr "Papier"
+
+#: src/preferences.rs:551
+msgid "Orientation"
+msgstr "Orientacja"
+
+#: src/preferences.rs:552
+msgid "Paper orientation"
+msgstr "Orientacja papieru"
+
+#: src/preferences.rs:553
+msgid "Portrait"
+msgstr "Pionowa"
+
+#: src/preferences.rs:553
+msgid "Landscape"
+msgstr "Pozioma"
+
+#: src/preferences.rs:557 src/export_pdf.rs:2172
+msgid "Table of contents"
+msgstr "Spis treści"
+
+#: src/preferences.rs:559
+msgid "Starts the PDF with the headings and the page where each one falls"
+msgstr ""
+"Rozpoczyna PDF od nagłówków i strony, na której każdy z nich się znajduje"
+
+#: src/preferences.rs:565
+msgid "PDF theme"
+msgstr "Motyw PDF"
+
+#: src/preferences.rs:566
+msgid "Typography and colours on top of the template"
+msgstr "Typografia i kolory na szablonie"
+
+#: src/preferences.rs:569
+msgid "Sepia"
+msgstr "Sepia"
+
+#: src/preferences.rs:570
+msgid "High contrast"
+msgstr "Wysoki kontrast"
+
+#: src/preferences.rs:571
+msgid "Technical"
+msgstr "Techniczny"
+
+#: src/preferences.rs:572
+msgid "Academic"
+msgstr "Akademicki"
+
+#: src/preferences.rs:577
+msgid "Stylesheet"
+msgstr "Arkusz stylów"
+
+#: src/preferences.rs:581
+msgid "Load…"
+msgstr "Wczytaj…"
+
+#: src/preferences.rs:586
+msgid "Use the template as is"
+msgstr "Użyj szablonu bez zmian"
+
+#: src/preferences.rs:619
+msgid "Typography and colour"
+msgstr "Typografia i kolor"
+
+#: src/preferences.rs:621
+msgid ""
+"A theme changes type and colours on top of the template. Your own stylesheet "
+"is applied last, so it wins over both"
+msgstr ""
+"Motyw zmienia krój pisma i kolory na szablonie. Własny arkusz stylów jest "
+"stosowany na końcu, więc przeważa nad oboma"
+
+#: src/preferences.rs:713
+msgid "CSS stylesheets"
+msgstr "Arkusze stylów CSS"
+
+#: src/preferences.rs:718
+msgid "Choose a stylesheet"
+msgstr "Wybierz arkusz stylów"
+
+#: src/file_manager.rs:85
+msgid "Open Document"
+msgstr "Otwórz dokument"
+
+#: src/file_manager.rs:92
+msgid "Markdown Documents"
+msgstr "Dokumenty Markdown"
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "Zezwolić na dostęp do tego folderu?"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "_Zezwól na dostęp"
+
+#: src/file_manager.rs:161
+msgid "Save Document"
+msgstr "Zapisz dokument"
+
+#: src/guardado.rs:32
+msgid "This file is not valid UTF-8 text"
+msgstr "Ten plik nie jest prawidłowym tekstem UTF-8"
+
+#: src/shortcuts.ui:11
+msgid "File"
+msgstr "Plik"
+
+#: src/shortcuts.ui:14
+msgid "New Document"
+msgstr "Nowy dokument"
+
+#: src/shortcuts.ui:20
+msgid "Open"
+msgstr "Otwórz"
+
+#: src/shortcuts.ui:26
+msgid "Save"
+msgstr "Zapisz"
+
+#: src/shortcuts.ui:32
+msgid "Save As"
+msgstr "Zapisz jako"
+
+#: src/shortcuts.ui:38
+msgid "Reload"
+msgstr "Przeładuj"
+
+#: src/shortcuts.ui:44
+msgid "Export to PDF"
+msgstr "Eksportuj do PDF"
+
+#: src/shortcuts.ui:50
+msgid "New Window"
+msgstr "Nowe okno"
+
+#: src/shortcuts.ui:56
+msgid "Quit"
+msgstr "Zakończ"
+
+#: src/shortcuts.ui:64
+msgid "Tabs"
+msgstr "Karty"
+
+#: src/shortcuts.ui:67
+msgid "Close Tab"
+msgstr "Zamknij kartę"
+
+#: src/shortcuts.ui:73
+msgid "Next Tab"
+msgstr "Następna karta"
+
+#: src/shortcuts.ui:79
+msgid "Previous Tab"
+msgstr "Poprzednia karta"
+
+#: src/shortcuts.ui:85
+msgid "Switch Tabs"
+msgstr "Przełącz kartę"
+
+#: src/shortcuts.ui:93
+msgid "Find"
+msgstr "Znajdź"
+
+#: src/shortcuts.ui:96
+msgid "Find in the Document"
+msgstr "Znajdź w dokumencie"
+
+#: src/shortcuts.ui:122
+msgid "Format"
+msgstr "Format"
+
+#: src/shortcuts.ui:125
+msgid "Bold"
+msgstr "Pogrubienie"
+
+#: src/shortcuts.ui:131
+msgid "Italic"
+msgstr "Kursywa"
+
+#: src/shortcuts.ui:137
+msgid "Code"
+msgstr "Kod"
+
+#: src/shortcuts.ui:143
+msgid "Align Tables"
+msgstr "Wyrównaj tabele"
+
+#: src/shortcuts.ui:149
+msgid "Close Unclosed Fences"
+msgstr "Zamknij niezamknięte bloki kodu"
+
+#: src/shortcuts.ui:157
+msgid "View"
+msgstr "Widok"
+
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "Widok podzielony"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "Synchronizuj przewijanie"
+
+#: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "Tryb maszyny do pisania"
+
+#: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr "Powiększ lub pomniejsz"
+
+#: src/shortcuts.ui:202
+msgid "Preferences"
+msgstr "Preferencje"

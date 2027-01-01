@@ -25,7 +25,7 @@ OUT="$BUILD/Scribe-$VERSION-x86_64.AppImage"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib" \
 	"$APPDIR/usr/share/applications" "$APPDIR/usr/share/metainfo" \
-	"$APPDIR/usr/share/glib-2.0/schemas" "$APPDIR/usr/share/locale/es/LC_MESSAGES" \
+	"$APPDIR/usr/share/glib-2.0/schemas" \
 	"$APPDIR/usr/share/icons/hicolor/scalable/apps" \
 	"$APPDIR/usr/share/icons/hicolor/scalable/actions"
 
@@ -36,7 +36,11 @@ install -Dm644 "$ROOT/data/io.github.gnacho.Scribe.gschema.xml" "$APPDIR/usr/sha
 install -Dm644 "$ROOT/data/icons/hicolor/scalable/apps/io.github.gnacho.Scribe.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/"
 install -Dm644 "$ROOT/data/icons/hicolor/scalable/actions/"*.svg "$APPDIR/usr/share/icons/hicolor/scalable/actions/"
 install -Dm644 "$ROOT/LICENSE" "$APPDIR/usr/share/licenses/scribe/LICENSE"
-msgfmt "$ROOT/po/es.po" -o "$APPDIR/usr/share/locale/es/LC_MESSAGES/scribe.mo"
+while read -r lang; do
+	[ -n "$lang" ] || continue
+	mkdir -p "$APPDIR/usr/share/locale/$lang/LC_MESSAGES"
+	msgfmt --check "$ROOT/po/$lang.po" -o "$APPDIR/usr/share/locale/$lang/LC_MESSAGES/scribe.mo"
+done < "$ROOT/po/LINGUAS"
 
 # appimagetool wants the desktop entry and the icon at the AppDir root as well.
 install -Dm644 "$ROOT/data/io.github.gnacho.Scribe.desktop" "$APPDIR/io.github.gnacho.Scribe.desktop"

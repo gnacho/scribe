@@ -22,7 +22,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libglib2.0-dev libenchant-2-dev
+            gettext libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libglib2.0-dev libenchant-2-dev
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -34,6 +34,13 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
       - run: cargo build --release --locked
+
+      - name: Validar traducciones
+        run: |
+          while read -r lang; do
+            [ -n "$lang" ] || continue
+            msgfmt --check -c "po/$lang.po" -o /dev/null
+          done < po/LINGUAS
 
       - name: Validar metadatos
         run: |

@@ -1,0 +1,860 @@
+# Simplified Chinese translations for scribe.
+# Copyright (C) 2026 Scribe contributors
+# This file is distributed under the same license as the scribe package.
+# Scribe contributors, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: scribe\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"PO-Revision-Date: 2026-12-31 12:00+0100\n"
+"Last-Translator: Scribe contributors\n"
+"Language-Team: none\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/main.rs:281
+msgid "Recover unsaved documents?"
+msgstr "恢复未保存的文档？"
+
+#: src/main.rs:284
+msgid "_Recover All"
+msgstr "全部恢复(_R)"
+
+#: src/main.rs:285
+msgid "_Discard All"
+msgstr "全部放弃(_D)"
+
+#: src/main.rs:286
+msgid "Decide Later"
+msgstr "稍后决定"
+
+#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+msgid "_Save"
+msgstr "保存(_S)"
+
+#: src/window.rs:201
+msgid "Save _As…"
+msgstr "另存为(_A)…"
+
+#: src/window.rs:202
+msgid "Export to _PDF…"
+msgstr "导出为 _PDF…"
+
+#: src/window.rs:203
+msgid "Print Pre_view…"
+msgstr "打印预览(_V)…"
+
+#: src/window.rs:212 src/shortcuts.ui:160
+msgid "Sidebar"
+msgstr "侧边栏"
+
+#: src/window.rs:215 src/shortcuts.ui:166
+msgid "Reading Mode"
+msgstr "阅读模式"
+
+#: src/window.rs:216 src/shortcuts.ui:184
+msgid "Focus Mode"
+msgstr "专注模式"
+
+#: src/window.rs:220
+msgid "_Preferences"
+msgstr "首选项(_P)"
+
+#: src/window.rs:222
+msgid "_Keyboard Shortcuts"
+msgstr "键盘快捷键(_K)"
+
+#: src/window.rs:225
+msgid "_About Scribe"
+msgstr "关于 Scribe(_A)"
+
+#: src/window.rs:441 src/window.rs:1454
+msgid "File deleted on disk; save to recreate it"
+msgstr "文件已在磁盘上删除；保存即可重新创建"
+
+#: src/window.rs:443 src/window.rs:1446
+#, rust-format
+msgid "Could not reload: {e}"
+msgstr "无法重新载入：{e}"
+
+#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
+#: src/window.rs:2051
+msgid "Untitled"
+msgstr "未命名"
+
+#: src/window.rs:630
+msgid "Draft"
+msgstr "草稿"
+
+#: src/window.rs:634
+msgid "Unsaved draft"
+msgstr "未保存的草稿"
+
+#: src/window.rs:724 src/window.rs:2978
+#, rust-format
+msgid "Save changes to “{name}”?"
+msgstr "要保存对“{name}”的更改吗？"
+
+#: src/window.rs:726 src/window.rs:2980
+msgid "If you close without saving, you will lose what you have written."
+msgstr "如果不保存就关闭，你将丢失已写入的内容。"
+
+#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+msgid "_Cancel"
+msgstr "取消(_C)"
+
+#: src/window.rs:730 src/window.rs:2984
+msgid "_Discard"
+msgstr "放弃(_D)"
+
+#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+msgid "The document changed while saving: save again to write the latest text"
+msgstr "保存期间文档已更改：请再次保存以写入最新文本"
+
+#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#, rust-format
+msgid "Could not save: {e}"
+msgstr "无法保存：{e}"
+
+#: src/window.rs:878
+msgid "Documents"
+msgstr "文档"
+
+#: src/window.rs:888
+msgid "Filter recents…"
+msgstr "筛选最近记录…"
+
+#: src/window.rs:917
+msgid "Recents"
+msgstr "最近"
+
+#: src/window.rs:919
+msgid "Contents"
+msgstr "目录"
+
+#: src/window.rs:977
+msgid "Search"
+msgstr "搜索"
+
+#: src/window.rs:984
+msgid "Match Case"
+msgstr "区分大小写"
+
+#: src/window.rs:988
+msgid "Regular Expression"
+msgstr "正则表达式"
+
+#: src/window.rs:995 src/shortcuts.ui:114
+msgid "Find Previous"
+msgstr "查找上一个"
+
+#: src/window.rs:1000 src/shortcuts.ui:108
+msgid "Find Next"
+msgstr "查找下一个"
+
+#: src/window.rs:1007
+msgid "Search & Replace"
+msgstr "搜索和替换"
+
+#: src/window.rs:1021 src/shortcuts.ui:102
+msgid "Replace"
+msgstr "替换"
+
+#: src/window.rs:1025
+msgid "_Replace"
+msgstr "替换(_R)"
+
+#: src/window.rs:1029
+msgid "Replace _All"
+msgstr "全部替换(_A)"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "Scribe 需要访问此文档所在的文件夹才能显示其图像。"
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "显示图像(_S)…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "关闭"
+
+#: src/window.rs:1125 src/window.rs:1594
+msgid "No recent documents"
+msgstr "没有最近文档"
+
+#: src/window.rs:1140
+msgid "_Open"
+msgstr "打开(_O)"
+
+#: src/window.rs:1142
+msgid "Open a document (Ctrl+O)"
+msgstr "打开文档 (Ctrl+O)"
+
+#: src/window.rs:1156
+msgid "New Tab (Ctrl+N)"
+msgstr "新建标签页 (Ctrl+N)"
+
+#: src/window.rs:1164
+msgid "Main menu"
+msgstr "主菜单"
+
+#: src/window.rs:1172
+msgid "Find in the document (Ctrl+F)"
+msgstr "在文档中查找 (Ctrl+F)"
+
+#: src/window.rs:1186
+msgid "Typewriter Mode (Ctrl+Shift+T)"
+msgstr "打字机模式 (Ctrl+Shift+T)"
+
+#: src/window.rs:1291
+#, rust-format
+msgid "{0} of {1}"
+msgstr "第 {0} 个，共 {1} 个"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "那不是此文档所在的文件夹。"
+
+#: src/window.rs:1486
+msgid "This document is not linked to a file"
+msgstr "此文档未关联文件"
+
+#: src/window.rs:1510
+#, rust-format
+msgid "Reload “{name}” and discard changes?"
+msgstr "要重新载入“{name}”并放弃更改吗？"
+
+#: src/window.rs:1512
+msgid "The file changed on disk. Reloading discards your unsaved edits."
+msgstr "文件已在磁盘上更改。重新载入将丢弃未保存的编辑。"
+
+#: src/window.rs:1516
+msgid "_Reload"
+msgstr "重新载入(_R)"
+
+#: src/window.rs:1575
+msgid "Not found"
+msgstr "未找到"
+
+#: src/window.rs:1596
+msgid "No results"
+msgstr "无结果"
+
+#: src/window.rs:1971
+#, rust-format
+msgid "Could not open: {e}"
+msgstr "无法打开：{e}"
+
+#: src/window.rs:2263
+msgid "Code fences closed"
+msgstr "代码围栏已闭合"
+
+#: src/window.rs:2265
+msgid "No unclosed fences"
+msgstr "没有未闭合的围栏"
+
+#: src/window.rs:2437
+msgid "The open file is read-only. Choose where to save a copy."
+msgstr "打开的文件为只读。请选择保存副本的位置。"
+
+#: src/window.rs:2489
+msgid "That file is already open in another tab"
+msgstr "该文件已在另一个标签页中打开"
+
+#: src/window.rs:2691
+#, rust-format
+msgid "{n} occurrences replaced"
+msgstr "已替换 {n} 处"
+
+#: src/window.rs:3174
+#, rust-format
+msgid "Could not autosave: {e}"
+msgstr "自动保存失败：{e}"
+
+#: src/editor.rs:1356
+#, rust-format
+msgid "[ No access to this image: {label} ]"
+msgstr "[ 无法访问此图像：{label} ]"
+
+#: src/editor.rs:1902
+msgid ""
+"Images cannot be saved next to a document that was opened without its "
+"folder. Save the document somewhere else first."
+msgstr "无法将图像保存到在未打开其文件夹的情况下打开的文档旁边。请先将文档保存到其他位置。"
+
+#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+msgid "Could not save the image"
+msgstr "无法保存图像"
+
+#: src/editor.rs:1983
+msgid "Save the document before pasting images"
+msgstr "请先保存文档再粘贴图像"
+
+#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+msgid "Save the document before dropping images"
+msgstr "请先保存文档再拖放图像"
+
+#: src/editor.rs:2699
+msgid "Small"
+msgstr "小"
+
+#: src/editor.rs:2700
+msgid "Medium"
+msgstr "中"
+
+#: src/editor.rs:2701
+msgid "Large"
+msgstr "大"
+
+#: src/editor.rs:2711
+msgid "Original size"
+msgstr "原始大小"
+
+#: src/editor.rs:2717
+msgid "Image size"
+msgstr "图像大小"
+
+#: src/editor.rs:2721
+msgid "Align left"
+msgstr "左对齐"
+
+#: src/editor.rs:2722
+msgid "Align centre"
+msgstr "居中对齐"
+
+#: src/editor.rs:2723
+msgid "Align right"
+msgstr "右对齐"
+
+#: src/editor.rs:2732
+msgid "Alignment"
+msgstr "对齐方式"
+
+#: src/editor.rs:2760
+msgid "Ignore word"
+msgstr "忽略单词"
+
+#: src/editor.rs:2767
+msgid "Add to dictionary"
+msgstr "添加到词典"
+
+#: src/editor.rs:2794
+#, rust-format
+msgid "Ctrl+click to open {url}"
+msgstr "Ctrl+单击打开 {url}"
+
+#: src/preferences.rs:51
+msgid "Appearance"
+msgstr "外观"
+
+#: src/preferences.rs:56
+msgid "Theme"
+msgstr "主题"
+
+#: src/preferences.rs:59
+msgid "Color scheme"
+msgstr "配色方案"
+
+#: src/preferences.rs:60
+msgid "Follows the system unless you force one"
+msgstr "除非手动指定，否则跟随系统"
+
+#: src/preferences.rs:61 src/preferences.rs:511
+msgid "System"
+msgstr "系统"
+
+#: src/preferences.rs:61 src/preferences.rs:512
+msgid "Light"
+msgstr "浅色"
+
+#: src/preferences.rs:61 src/preferences.rs:513
+msgid "Dark"
+msgstr "深色"
+
+#: src/preferences.rs:69
+msgid "Automatic (follows the color scheme)"
+msgstr "自动（跟随配色方案）"
+
+#: src/preferences.rs:88
+msgid "Text theme"
+msgstr "文本主题"
+
+#: src/preferences.rs:89
+msgid "Semantic colors of the document, applied live"
+msgstr "文档的语义颜色，实时应用"
+
+#: src/preferences.rs:110
+msgid "Automatic"
+msgstr "自动"
+
+#: src/preferences.rs:129
+msgid "Style scheme"
+msgstr "样式方案"
+
+#: src/preferences.rs:130 src/preferences.rs:158
+msgid "Document text and background colour"
+msgstr "文档文本和背景颜色"
+
+#: src/preferences.rs:156
+msgid "The text theme sets it"
+msgstr "由文本主题设定"
+
+#: src/preferences.rs:171
+msgid "Text"
+msgstr "文本"
+
+#: src/preferences.rs:172
+msgid "Code and tables always use a monospaced font"
+msgstr "代码和表格始终使用等宽字体"
+
+#: src/preferences.rs:176 src/preferences.rs:519
+msgid "Font family"
+msgstr "字体族"
+
+#: src/preferences.rs:177 src/preferences.rs:520
+msgid "Document body"
+msgstr "文档正文"
+
+#: src/preferences.rs:179 src/preferences.rs:522
+msgid "Sans (Cantarell)"
+msgstr "无衬线 (Cantarell)"
+
+#: src/preferences.rs:180 src/preferences.rs:523
+msgid "Serif"
+msgstr "衬线"
+
+#: src/preferences.rs:181 src/preferences.rs:524
+msgid "Monospace"
+msgstr "等宽"
+
+#: src/preferences.rs:186
+msgid "Size"
+msgstr "大小"
+
+#: src/preferences.rs:187
+msgid "Pixels"
+msgstr "像素"
+
+#: src/preferences.rs:192
+msgid "Line spacing"
+msgstr "行距"
+
+#: src/preferences.rs:193
+msgid "Multiplier on the font size"
+msgstr "字号倍数"
+
+#: src/preferences.rs:198
+msgid "Column width"
+msgstr "栏宽"
+
+#: src/preferences.rs:199
+msgid "Maximum text width, in pixels"
+msgstr "最大文本宽度，以像素为单位"
+
+#: src/preferences.rs:262
+msgid "Editor"
+msgstr "编辑器"
+
+#: src/preferences.rs:267
+msgid "Markup"
+msgstr "标记"
+
+#: src/preferences.rs:269
+msgid "What to do with asterisks, hash marks and URLs while you write"
+msgstr "书写时如何处理星号、井号和 URL"
+
+#: src/preferences.rs:281
+msgid "Markdown marks"
+msgstr "Markdown 标记"
+
+#: src/preferences.rs:282
+msgid "“On focus” reveals them only on the cursor line"
+msgstr "“获得焦点时”仅在光标所在行显示"
+
+#: src/preferences.rs:284
+msgid "Always hide"
+msgstr "始终隐藏"
+
+#: src/preferences.rs:285
+msgid "Show on focus"
+msgstr "获得焦点时显示"
+
+#: src/preferences.rs:286
+msgid "Always dim"
+msgstr "始终淡化"
+
+#: src/preferences.rs:301
+msgid "Hide Markdown marks"
+msgstr "隐藏 Markdown 标记"
+
+#: src/preferences.rs:303
+msgid ""
+"Asterisks, hashes and URLs disappear while you write. Off keeps them dimmed "
+"instead."
+msgstr "书写时星号、井号和 URL 会消失。关闭此选项则保持淡化显示。"
+
+#: src/preferences.rs:327
+msgid "Writing"
+msgstr "书写"
+
+#: src/preferences.rs:330
+msgid "Continue lists"
+msgstr "继续列表"
+
+#: src/preferences.rs:332
+msgid "Enter repeats the dash or number; on an empty item, it closes the list"
+msgstr "按 Enter 重复短横线或编号；在空列表项上按 Enter 会结束列表"
+
+#: src/preferences.rs:343
+msgid "Spell checking"
+msgstr "拼写检查"
+
+#: src/preferences.rs:345
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr "为拼错的单词添加下划线；右键单击可提供修正建议"
+
+#: src/preferences.rs:350
+msgid "Tab width"
+msgstr "制表符宽度"
+
+#: src/preferences.rs:351
+msgid "Spaces per indent level"
+msgstr "每个缩进级别的空格数"
+
+#: src/preferences.rs:362
+msgid "Saving"
+msgstr "保存"
+
+#: src/preferences.rs:365
+msgid "Autosave"
+msgstr "自动保存"
+
+#: src/preferences.rs:366
+msgid "Only when the document already has a file"
+msgstr "仅当文档已有文件时"
+
+#: src/preferences.rs:370
+msgid "Interval"
+msgstr "间隔"
+
+#: src/preferences.rs:371
+msgid "Seconds between saves"
+msgstr "两次保存之间的秒数"
+
+#: src/preferences.rs:388
+msgid "History"
+msgstr "历史记录"
+
+#: src/preferences.rs:391
+msgid "Clear"
+msgstr "清除"
+
+#: src/preferences.rs:396
+msgid "Recent documents"
+msgstr "最近文档"
+
+#: src/preferences.rs:397
+msgid "Clears the list shown in the sidebar"
+msgstr "清除侧边栏中显示的列表"
+
+#: src/preferences.rs:468 src/preferences.rs:568
+msgid "None"
+msgstr "无"
+
+#: src/preferences.rs:480
+msgid "Export"
+msgstr "导出"
+
+#: src/preferences.rs:485
+msgid "PDF"
+msgstr "PDF"
+
+#: src/preferences.rs:487
+msgid "These settings apply to PDF export only, not to the editor view"
+msgstr "这些设置仅适用于 PDF 导出，不适用于编辑器视图"
+
+#: src/preferences.rs:492
+msgid "Template"
+msgstr "模板"
+
+#: src/preferences.rs:493
+msgid "Page layout preset; Custom uses the settings below"
+msgstr "页面布局预设；“自定义”使用下方设置"
+
+#: src/preferences.rs:495
+msgid "Custom"
+msgstr "自定义"
+
+#: src/preferences.rs:496
+msgid "Article"
+msgstr "文章"
+
+#: src/preferences.rs:497
+msgid "Manuscript"
+msgstr "手稿"
+
+#: src/preferences.rs:498
+msgid "Letter"
+msgstr "信纸"
+
+#: src/preferences.rs:499
+msgid "Compact"
+msgstr "紧凑"
+
+#: src/preferences.rs:508
+msgid "Print colours"
+msgstr "打印颜色"
+
+#: src/preferences.rs:509
+msgid "Monochrome prints everything in black on white"
+msgstr "单色以白底黑字打印所有内容"
+
+#: src/preferences.rs:514
+msgid "Monochrome"
+msgstr "单色"
+
+#: src/preferences.rs:529
+msgid "Font size"
+msgstr "字号"
+
+#: src/preferences.rs:530
+msgid "Points"
+msgstr "磅"
+
+#: src/preferences.rs:535
+msgid "Monospace font"
+msgstr "等宽字体"
+
+#: src/preferences.rs:536
+msgid "Used for code blocks and tables"
+msgstr "用于代码块和表格"
+
+#: src/preferences.rs:545
+msgid "Page size"
+msgstr "页面大小"
+
+#: src/preferences.rs:546
+msgid "Paper"
+msgstr "纸张"
+
+#: src/preferences.rs:551
+msgid "Orientation"
+msgstr "方向"
+
+#: src/preferences.rs:552
+msgid "Paper orientation"
+msgstr "纸张方向"
+
+#: src/preferences.rs:553
+msgid "Portrait"
+msgstr "纵向"
+
+#: src/preferences.rs:553
+msgid "Landscape"
+msgstr "横向"
+
+#: src/preferences.rs:557 src/export_pdf.rs:2172
+msgid "Table of contents"
+msgstr "目录"
+
+#: src/preferences.rs:559
+msgid "Starts the PDF with the headings and the page where each one falls"
+msgstr "在 PDF 开头添加标题及其所在页码"
+
+#: src/preferences.rs:565
+msgid "PDF theme"
+msgstr "PDF 主题"
+
+#: src/preferences.rs:566
+msgid "Typography and colours on top of the template"
+msgstr "在模板之上应用的字体和颜色"
+
+#: src/preferences.rs:569
+msgid "Sepia"
+msgstr "棕褐色"
+
+#: src/preferences.rs:570
+msgid "High contrast"
+msgstr "高对比度"
+
+#: src/preferences.rs:571
+msgid "Technical"
+msgstr "技术"
+
+#: src/preferences.rs:572
+msgid "Academic"
+msgstr "学术"
+
+#: src/preferences.rs:577
+msgid "Stylesheet"
+msgstr "样式表"
+
+#: src/preferences.rs:581
+msgid "Load…"
+msgstr "载入…"
+
+#: src/preferences.rs:586
+msgid "Use the template as is"
+msgstr "按原样使用模板"
+
+#: src/preferences.rs:619
+msgid "Typography and colour"
+msgstr "字体和颜色"
+
+#: src/preferences.rs:621
+msgid ""
+"A theme changes type and colours on top of the template. Your own stylesheet "
+"is applied last, so it wins over both"
+msgstr ""
+"主题在模板之上更改字体和颜色。你自己的样式表最后应用，因此优先级高于两者"
+
+#: src/preferences.rs:713
+msgid "CSS stylesheets"
+msgstr "CSS 样式表"
+
+#: src/preferences.rs:718
+msgid "Choose a stylesheet"
+msgstr "选择样式表"
+
+#: src/file_manager.rs:85
+msgid "Open Document"
+msgstr "打开文档"
+
+#: src/file_manager.rs:92
+msgid "Markdown Documents"
+msgstr "Markdown 文档"
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "允许访问此文件夹吗？"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "允许访问(_A)"
+
+#: src/file_manager.rs:161
+msgid "Save Document"
+msgstr "保存文档"
+
+#: src/guardado.rs:32
+msgid "This file is not valid UTF-8 text"
+msgstr "此文件不是有效的 UTF-8 文本"
+
+#: src/shortcuts.ui:11
+msgid "File"
+msgstr "文件"
+
+#: src/shortcuts.ui:14
+msgid "New Document"
+msgstr "新建文档"
+
+#: src/shortcuts.ui:20
+msgid "Open"
+msgstr "打开"
+
+#: src/shortcuts.ui:26
+msgid "Save"
+msgstr "保存"
+
+#: src/shortcuts.ui:32
+msgid "Save As"
+msgstr "另存为"
+
+#: src/shortcuts.ui:38
+msgid "Reload"
+msgstr "重新载入"
+
+#: src/shortcuts.ui:44
+msgid "Export to PDF"
+msgstr "导出为 PDF"
+
+#: src/shortcuts.ui:50
+msgid "New Window"
+msgstr "新建窗口"
+
+#: src/shortcuts.ui:56
+msgid "Quit"
+msgstr "退出"
+
+#: src/shortcuts.ui:64
+msgid "Tabs"
+msgstr "标签页"
+
+#: src/shortcuts.ui:67
+msgid "Close Tab"
+msgstr "关闭标签页"
+
+#: src/shortcuts.ui:73
+msgid "Next Tab"
+msgstr "下一个标签页"
+
+#: src/shortcuts.ui:79
+msgid "Previous Tab"
+msgstr "上一个标签页"
+
+#: src/shortcuts.ui:85
+msgid "Switch Tabs"
+msgstr "切换标签页"
+
+#: src/shortcuts.ui:93
+msgid "Find"
+msgstr "查找"
+
+#: src/shortcuts.ui:96
+msgid "Find in the Document"
+msgstr "在文档中查找"
+
+#: src/shortcuts.ui:122
+msgid "Format"
+msgstr "格式"
+
+#: src/shortcuts.ui:125
+msgid "Bold"
+msgstr "粗体"
+
+#: src/shortcuts.ui:131
+msgid "Italic"
+msgstr "斜体"
+
+#: src/shortcuts.ui:137
+msgid "Code"
+msgstr "代码"
+
+#: src/shortcuts.ui:143
+msgid "Align Tables"
+msgstr "对齐表格"
+
+#: src/shortcuts.ui:149
+msgid "Close Unclosed Fences"
+msgstr "闭合未闭合的围栏"
+
+#: src/shortcuts.ui:157
+msgid "View"
+msgstr "视图"
+
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "分屏视图"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "同步滚动"
+
+#: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "打字机模式"
+
+#: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr "放大或缩小"
+
+#: src/shortcuts.ui:202
+msgid "Preferences"
+msgstr "首选项"

@@ -171,8 +171,9 @@ actually use to draft notes and docs.
 - **Light and dark theme** follows the GtkSourceView style scheme; the
   Preferences pick the colour scheme explicitly (follow system, light, dark).
 - **Integration**: `scribe file.md` and "Open with" from the file manager.
-- **Translated UI** (gettext): English and Spanish. New translations go in
-  `po/` (see `po/update-pot.sh`).
+- **Translated UI** (gettext): English plus Spanish, German, French, Italian,
+  Brazilian Portuguese, Russian, Simplified Chinese, Japanese, Dutch, Polish,
+  Czech and Swedish. New translations go in `po/` (see `po/update-pot.sh`).
 
 ## How the rendering works
 
@@ -319,23 +320,24 @@ thumbnails referenced by the text are downloaded to be painted and cached under
 - Rust 1.85 or later
 - GTK4 (&ge; 4.14), libadwaita (&ge; 1.5), GtkSourceView 5 and GLib
   development files
+- GNU gettext (`msgfmt`) to compile the translations
 
 Arch / CachyOS:
 
 ```sh
-sudo pacman -S rust gtk4 libadwaita gtksourceview5 glib2
+sudo pacman -S rust gtk4 libadwaita gtksourceview5 glib2 gettext
 ```
 
 Debian / Ubuntu:
 
 ```sh
-sudo apt install libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libenchant-2-dev libglib2.0-dev
+sudo apt install libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libenchant-2-dev libglib2.0-dev gettext
 ```
 
 Fedora:
 
 ```sh
-sudo dnf install gtk4-devel libadwaita-devel gtksourceview5-devel enchant2-devel glib2-devel
+sudo dnf install gtk4-devel libadwaita-devel gtksourceview5-devel enchant2-devel glib2-devel gettext
 ```
 
 ## Install from Flathub

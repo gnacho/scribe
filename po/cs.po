@@ -1,0 +1,864 @@
+# cs translations for scribe.
+# Copyright (C) 2026 Scribe contributors
+# This file is distributed under the same license as the scribe package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: scribe\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"PO-Revision-Date: 2026-12-31 12:00+0100\n"
+"Last-Translator: Scribe contributors\n"
+"Language-Team: none\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+#: src/main.rs:281
+msgid "Recover unsaved documents?"
+msgstr "Obnovit neuložené dokumenty?"
+
+#: src/main.rs:284
+msgid "_Recover All"
+msgstr "_Obnovit vše"
+
+#: src/main.rs:285
+msgid "_Discard All"
+msgstr "_Zahodit vše"
+
+#: src/main.rs:286
+msgid "Decide Later"
+msgstr "Rozhodnout později"
+
+#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+msgid "_Save"
+msgstr "_Uložit"
+
+#: src/window.rs:201
+msgid "Save _As…"
+msgstr "Uložit _jako…"
+
+#: src/window.rs:202
+msgid "Export to _PDF…"
+msgstr "Exportovat do _PDF…"
+
+#: src/window.rs:203
+msgid "Print Pre_view…"
+msgstr "Náhled _tisku…"
+
+#: src/window.rs:212 src/shortcuts.ui:160
+msgid "Sidebar"
+msgstr "Postranní panel"
+
+#: src/window.rs:215 src/shortcuts.ui:166
+msgid "Reading Mode"
+msgstr "Režim čtení"
+
+#: src/window.rs:216 src/shortcuts.ui:184
+msgid "Focus Mode"
+msgstr "Režim soustředění"
+
+#: src/window.rs:220
+msgid "_Preferences"
+msgstr "_Předvolby"
+
+#: src/window.rs:222
+msgid "_Keyboard Shortcuts"
+msgstr "_Klávesové zkratky"
+
+#: src/window.rs:225
+msgid "_About Scribe"
+msgstr "_O aplikaci Scribe"
+
+#: src/window.rs:441 src/window.rs:1454
+msgid "File deleted on disk; save to recreate it"
+msgstr "Soubor byl smazán z disku; uložte ho, a vytvoří se znovu"
+
+#: src/window.rs:443 src/window.rs:1446
+#, rust-format
+msgid "Could not reload: {e}"
+msgstr "Nelze znovu načíst: {e}"
+
+#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
+#: src/window.rs:2051
+msgid "Untitled"
+msgstr "Bez názvu"
+
+#: src/window.rs:630
+msgid "Draft"
+msgstr "Koncept"
+
+#: src/window.rs:634
+msgid "Unsaved draft"
+msgstr "Neuložený koncept"
+
+#: src/window.rs:724 src/window.rs:2978
+#, rust-format
+msgid "Save changes to “{name}”?"
+msgstr "Uložit změny v „{name}“?"
+
+#: src/window.rs:726 src/window.rs:2980
+msgid "If you close without saving, you will lose what you have written."
+msgstr "Pokud zavřete bez uložení, přijdete o to, co jste napsali."
+
+#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+msgid "_Cancel"
+msgstr "_Zrušit"
+
+#: src/window.rs:730 src/window.rs:2984
+msgid "_Discard"
+msgstr "_Zahodit"
+
+#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+msgid "The document changed while saving: save again to write the latest text"
+msgstr ""
+"Dokument se během ukládání změnil: uložte znovu, a zapíše se nejnovější text"
+
+#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#, rust-format
+msgid "Could not save: {e}"
+msgstr "Nelze uložit: {e}"
+
+#: src/window.rs:878
+msgid "Documents"
+msgstr "Dokumenty"
+
+#: src/window.rs:888
+msgid "Filter recents…"
+msgstr "Filtrovat nedávné…"
+
+#: src/window.rs:917
+msgid "Recents"
+msgstr "Nedávné"
+
+#: src/window.rs:919
+msgid "Contents"
+msgstr "Obsah"
+
+#: src/window.rs:977
+msgid "Search"
+msgstr "Hledat"
+
+#: src/window.rs:984
+msgid "Match Case"
+msgstr "Rozlišovat velikost písmen"
+
+#: src/window.rs:988
+msgid "Regular Expression"
+msgstr "Regulární výraz"
+
+#: src/window.rs:995 src/shortcuts.ui:114
+msgid "Find Previous"
+msgstr "Najít předchozí"
+
+#: src/window.rs:1000 src/shortcuts.ui:108
+msgid "Find Next"
+msgstr "Najít další"
+
+#: src/window.rs:1007
+msgid "Search & Replace"
+msgstr "Hledat a nahradit"
+
+#: src/window.rs:1021 src/shortcuts.ui:102
+msgid "Replace"
+msgstr "Nahradit"
+
+#: src/window.rs:1025
+msgid "_Replace"
+msgstr "_Nahradit"
+
+#: src/window.rs:1029
+msgid "Replace _All"
+msgstr "Nahradit _vše"
+
+#: src/window.rs:1064
+msgid "Scribe needs access to this document’s folder to show its images."
+msgstr "Scribe potřebuje přístup ke složce tohoto dokumentu, aby zobrazil jeho obrázky."
+
+#: src/window.rs:1072
+msgid "_Show Images…"
+msgstr "_Zobrazit obrázky…"
+
+#: src/window.rs:1079
+msgid "Close"
+msgstr "Zavřít"
+
+#: src/window.rs:1125 src/window.rs:1594
+msgid "No recent documents"
+msgstr "Žádné nedávné dokumenty"
+
+#: src/window.rs:1140
+msgid "_Open"
+msgstr "_Otevřít"
+
+#: src/window.rs:1142
+msgid "Open a document (Ctrl+O)"
+msgstr "Otevřít dokument (Ctrl+O)"
+
+#: src/window.rs:1156
+msgid "New Tab (Ctrl+N)"
+msgstr "Nová karta (Ctrl+N)"
+
+#: src/window.rs:1164
+msgid "Main menu"
+msgstr "Hlavní nabídka"
+
+#: src/window.rs:1172
+msgid "Find in the document (Ctrl+F)"
+msgstr "Hledat v dokumentu (Ctrl+F)"
+
+#: src/window.rs:1186
+msgid "Typewriter Mode (Ctrl+Shift+T)"
+msgstr "Režim psacího stroje (Ctrl+Shift+T)"
+
+#: src/window.rs:1291
+#, rust-format
+msgid "{0} of {1}"
+msgstr "{0} z {1}"
+
+#: src/window.rs:1365
+msgid "That is not this document’s folder."
+msgstr "To není složka tohoto dokumentu."
+
+#: src/window.rs:1486
+msgid "This document is not linked to a file"
+msgstr "Tento dokument není propojen se souborem"
+
+#: src/window.rs:1510
+#, rust-format
+msgid "Reload “{name}” and discard changes?"
+msgstr "Znovu načíst „{name}“ a zahodit změny?"
+
+#: src/window.rs:1512
+msgid "The file changed on disk. Reloading discards your unsaved edits."
+msgstr "Soubor se na disku změnil. Znovu načtení zahodí vaše neuložené úpravy."
+
+#: src/window.rs:1516
+msgid "_Reload"
+msgstr "_Znovu načíst"
+
+#: src/window.rs:1575
+msgid "Not found"
+msgstr "Nenalezeno"
+
+#: src/window.rs:1596
+msgid "No results"
+msgstr "Žádné výsledky"
+
+#: src/window.rs:1971
+#, rust-format
+msgid "Could not open: {e}"
+msgstr "Nelze otevřít: {e}"
+
+#: src/window.rs:2263
+msgid "Code fences closed"
+msgstr "Bloky kódu uzavřeny"
+
+#: src/window.rs:2265
+msgid "No unclosed fences"
+msgstr "Žádné neuzavřené bloky kódu"
+
+#: src/window.rs:2437
+msgid "The open file is read-only. Choose where to save a copy."
+msgstr "Otevřený soubor je jen pro čtení. Vyberte, kam uložit kopii."
+
+#: src/window.rs:2489
+msgid "That file is already open in another tab"
+msgstr "Tento soubor je již otevřen v jiné kartě"
+
+#: src/window.rs:2691
+#, rust-format
+msgid "{n} occurrences replaced"
+msgstr "Nahrazeno výskytů: {n}"
+
+#: src/window.rs:3174
+#, rust-format
+msgid "Could not autosave: {e}"
+msgstr "Nelze automaticky uložit: {e}"
+
+#: src/editor.rs:1356
+#, rust-format
+msgid "[ No access to this image: {label} ]"
+msgstr "[ Žádný přístup k tomuto obrázku: {label} ]"
+
+#: src/editor.rs:1902
+msgid ""
+"Images cannot be saved next to a document that was opened without its "
+"folder. Save the document somewhere else first."
+msgstr "Obrázky nelze uložit vedle dokumentu, který byl otevřen bez své složky. Nejprve dokument uložte jinam."
+
+#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+msgid "Could not save the image"
+msgstr "Nelze uložit obrázek"
+
+#: src/editor.rs:1983
+msgid "Save the document before pasting images"
+msgstr "Před vložením obrázků dokument uložte"
+
+#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+msgid "Save the document before dropping images"
+msgstr "Před přetažením obrázků dokument uložte"
+
+#: src/editor.rs:2699
+msgid "Small"
+msgstr "Malý"
+
+#: src/editor.rs:2700
+msgid "Medium"
+msgstr "Střední"
+
+#: src/editor.rs:2701
+msgid "Large"
+msgstr "Velký"
+
+#: src/editor.rs:2711
+msgid "Original size"
+msgstr "Původní velikost"
+
+#: src/editor.rs:2717
+msgid "Image size"
+msgstr "Velikost obrázku"
+
+#: src/editor.rs:2721
+msgid "Align left"
+msgstr "Zarovnat vlevo"
+
+#: src/editor.rs:2722
+msgid "Align centre"
+msgstr "Zarovnat na střed"
+
+#: src/editor.rs:2723
+msgid "Align right"
+msgstr "Zarovnat vpravo"
+
+#: src/editor.rs:2732
+msgid "Alignment"
+msgstr "Zarovnání"
+
+#: src/editor.rs:2760
+msgid "Ignore word"
+msgstr "Ignorovat slovo"
+
+#: src/editor.rs:2767
+msgid "Add to dictionary"
+msgstr "Přidat do slovníku"
+
+#: src/editor.rs:2794
+#, rust-format
+msgid "Ctrl+click to open {url}"
+msgstr "Ctrl+kliknutím otevřete {url}"
+
+#: src/preferences.rs:51
+msgid "Appearance"
+msgstr "Vzhled"
+
+#: src/preferences.rs:56
+msgid "Theme"
+msgstr "Motiv"
+
+#: src/preferences.rs:59
+msgid "Color scheme"
+msgstr "Barevné schéma"
+
+#: src/preferences.rs:60
+msgid "Follows the system unless you force one"
+msgstr "Řídí se systémem, dokud neurčíte jiné"
+
+#: src/preferences.rs:61 src/preferences.rs:511
+msgid "System"
+msgstr "Systémové"
+
+#: src/preferences.rs:61 src/preferences.rs:512
+msgid "Light"
+msgstr "Světlé"
+
+#: src/preferences.rs:61 src/preferences.rs:513
+msgid "Dark"
+msgstr "Tmavé"
+
+#: src/preferences.rs:69
+msgid "Automatic (follows the color scheme)"
+msgstr "Automaticky (podle barevného schématu)"
+
+#: src/preferences.rs:88
+msgid "Text theme"
+msgstr "Motiv textu"
+
+#: src/preferences.rs:89
+msgid "Semantic colors of the document, applied live"
+msgstr "Sémantické barvy dokumentu, použité živě"
+
+#: src/preferences.rs:110
+msgid "Automatic"
+msgstr "Automatický"
+
+#: src/preferences.rs:129
+msgid "Style scheme"
+msgstr "Schéma stylů"
+
+#: src/preferences.rs:130 src/preferences.rs:158
+msgid "Document text and background colour"
+msgstr "Barva textu a pozadí dokumentu"
+
+#: src/preferences.rs:156
+msgid "The text theme sets it"
+msgstr "Nastavuje ho motiv textu"
+
+#: src/preferences.rs:171
+msgid "Text"
+msgstr "Text"
+
+#: src/preferences.rs:172
+msgid "Code and tables always use a monospaced font"
+msgstr "Kód a tabulky vždy používají neproporcionální písmo"
+
+#: src/preferences.rs:176 src/preferences.rs:519
+msgid "Font family"
+msgstr "Rodina písem"
+
+#: src/preferences.rs:177 src/preferences.rs:520
+msgid "Document body"
+msgstr "Tělo dokumentu"
+
+#: src/preferences.rs:179 src/preferences.rs:522
+msgid "Sans (Cantarell)"
+msgstr "Bezpatkové (Cantarell)"
+
+#: src/preferences.rs:180 src/preferences.rs:523
+msgid "Serif"
+msgstr "Patkové"
+
+#: src/preferences.rs:181 src/preferences.rs:524
+msgid "Monospace"
+msgstr "Neproporcionální"
+
+#: src/preferences.rs:186
+msgid "Size"
+msgstr "Velikost"
+
+#: src/preferences.rs:187
+msgid "Pixels"
+msgstr "Pixely"
+
+#: src/preferences.rs:192
+msgid "Line spacing"
+msgstr "Řádkování"
+
+#: src/preferences.rs:193
+msgid "Multiplier on the font size"
+msgstr "Násobek velikosti písma"
+
+#: src/preferences.rs:198
+msgid "Column width"
+msgstr "Šířka sloupce"
+
+#: src/preferences.rs:199
+msgid "Maximum text width, in pixels"
+msgstr "Maximální šířka textu v pixelech"
+
+#: src/preferences.rs:262
+msgid "Editor"
+msgstr "Editor"
+
+#: src/preferences.rs:267
+msgid "Markup"
+msgstr "Značky"
+
+#: src/preferences.rs:269
+msgid "What to do with asterisks, hash marks and URLs while you write"
+msgstr "Co dělat s hvězdičkami, znaky # a adresami URL při psaní"
+
+#: src/preferences.rs:281
+msgid "Markdown marks"
+msgstr "Značky Markdown"
+
+#: src/preferences.rs:282
+msgid "“On focus” reveals them only on the cursor line"
+msgstr "„Při fokusu“ je zobrazí jen na řádku kurzoru"
+
+#: src/preferences.rs:284
+msgid "Always hide"
+msgstr "Vždy skrývat"
+
+#: src/preferences.rs:285
+msgid "Show on focus"
+msgstr "Zobrazovat při fokusu"
+
+#: src/preferences.rs:286
+msgid "Always dim"
+msgstr "Vždy ztlumit"
+
+#: src/preferences.rs:301
+msgid "Hide Markdown marks"
+msgstr "Skrývat značky Markdown"
+
+#: src/preferences.rs:303
+msgid ""
+"Asterisks, hashes and URLs disappear while you write. Off keeps them dimmed "
+"instead."
+msgstr ""
+"Hvězdičky, znaky # a adresy URL při psaní zmizí. Když je vypnuto, zůstanou "
+"ztlumené."
+
+#: src/preferences.rs:327
+msgid "Writing"
+msgstr "Psaní"
+
+#: src/preferences.rs:330
+msgid "Continue lists"
+msgstr "Pokračovat v seznamech"
+
+#: src/preferences.rs:332
+msgid "Enter repeats the dash or number; on an empty item, it closes the list"
+msgstr "Enter zopakuje pomlčku nebo číslo; u prázdné položky seznam ukončí"
+
+#: src/preferences.rs:343
+msgid "Spell checking"
+msgstr "Kontrola pravopisu"
+
+#: src/preferences.rs:345
+msgid "Underlines misspelt words; right-click offers fixes"
+msgstr ""
+"Podtrhává chybně napsaná slova; kliknutím pravým tlačítkem nabídne opravy"
+
+#: src/preferences.rs:350
+msgid "Tab width"
+msgstr "Šířka tabulátoru"
+
+#: src/preferences.rs:351
+msgid "Spaces per indent level"
+msgstr "Mezery na úroveň odsazení"
+
+#: src/preferences.rs:362
+msgid "Saving"
+msgstr "Ukládání"
+
+#: src/preferences.rs:365
+msgid "Autosave"
+msgstr "Automatické ukládání"
+
+#: src/preferences.rs:366
+msgid "Only when the document already has a file"
+msgstr "Jen když dokument již má soubor"
+
+#: src/preferences.rs:370
+msgid "Interval"
+msgstr "Interval"
+
+#: src/preferences.rs:371
+msgid "Seconds between saves"
+msgstr "Sekundy mezi uloženími"
+
+#: src/preferences.rs:388
+msgid "History"
+msgstr "Historie"
+
+#: src/preferences.rs:391
+msgid "Clear"
+msgstr "Vymazat"
+
+#: src/preferences.rs:396
+msgid "Recent documents"
+msgstr "Nedávné dokumenty"
+
+#: src/preferences.rs:397
+msgid "Clears the list shown in the sidebar"
+msgstr "Vymaže seznam zobrazený v postranním panelu"
+
+#: src/preferences.rs:468 src/preferences.rs:568
+msgid "None"
+msgstr "Žádné"
+
+#: src/preferences.rs:480
+msgid "Export"
+msgstr "Export"
+
+#: src/preferences.rs:485
+msgid "PDF"
+msgstr "PDF"
+
+#: src/preferences.rs:487
+msgid "These settings apply to PDF export only, not to the editor view"
+msgstr "Tato nastavení platí jen pro export do PDF, ne pro zobrazení editoru"
+
+#: src/preferences.rs:492
+msgid "Template"
+msgstr "Šablona"
+
+#: src/preferences.rs:493
+msgid "Page layout preset; Custom uses the settings below"
+msgstr "Předvolba rozvržení stránky; Vlastní použije nastavení níže"
+
+#: src/preferences.rs:495
+msgid "Custom"
+msgstr "Vlastní"
+
+#: src/preferences.rs:496
+msgid "Article"
+msgstr "Článek"
+
+#: src/preferences.rs:497
+msgid "Manuscript"
+msgstr "Rukopis"
+
+#: src/preferences.rs:498
+msgid "Letter"
+msgstr "Letter"
+
+#: src/preferences.rs:499
+msgid "Compact"
+msgstr "Kompaktní"
+
+#: src/preferences.rs:508
+msgid "Print colours"
+msgstr "Barvy tisku"
+
+#: src/preferences.rs:509
+msgid "Monochrome prints everything in black on white"
+msgstr "Monochromatický vytiskne vše černě na bílé"
+
+#: src/preferences.rs:514
+msgid "Monochrome"
+msgstr "Monochromatický"
+
+#: src/preferences.rs:529
+msgid "Font size"
+msgstr "Velikost písma"
+
+#: src/preferences.rs:530
+msgid "Points"
+msgstr "Body"
+
+#: src/preferences.rs:535
+msgid "Monospace font"
+msgstr "Neproporcionální písmo"
+
+#: src/preferences.rs:536
+msgid "Used for code blocks and tables"
+msgstr "Používá se pro bloky kódu a tabulky"
+
+#: src/preferences.rs:545
+msgid "Page size"
+msgstr "Velikost stránky"
+
+#: src/preferences.rs:546
+msgid "Paper"
+msgstr "Papír"
+
+#: src/preferences.rs:551
+msgid "Orientation"
+msgstr "Orientace"
+
+#: src/preferences.rs:552
+msgid "Paper orientation"
+msgstr "Orientace papíru"
+
+#: src/preferences.rs:553
+msgid "Portrait"
+msgstr "Na výšku"
+
+#: src/preferences.rs:553
+msgid "Landscape"
+msgstr "Na šířku"
+
+#: src/preferences.rs:557 src/export_pdf.rs:2172
+msgid "Table of contents"
+msgstr "Obsah"
+
+#: src/preferences.rs:559
+msgid "Starts the PDF with the headings and the page where each one falls"
+msgstr "Začne PDF nadpisy a stránkou, na kterou každý z nich připadá"
+
+#: src/preferences.rs:565
+msgid "PDF theme"
+msgstr "Motiv PDF"
+
+#: src/preferences.rs:566
+msgid "Typography and colours on top of the template"
+msgstr "Typografie a barvy nad šablonou"
+
+#: src/preferences.rs:569
+msgid "Sepia"
+msgstr "Sépiová"
+
+#: src/preferences.rs:570
+msgid "High contrast"
+msgstr "Vysoký kontrast"
+
+#: src/preferences.rs:571
+msgid "Technical"
+msgstr "Technický"
+
+#: src/preferences.rs:572
+msgid "Academic"
+msgstr "Akademický"
+
+#: src/preferences.rs:577
+msgid "Stylesheet"
+msgstr "Šablona stylů"
+
+#: src/preferences.rs:581
+msgid "Load…"
+msgstr "Načíst…"
+
+#: src/preferences.rs:586
+msgid "Use the template as is"
+msgstr "Použít šablonu tak, jak je"
+
+#: src/preferences.rs:619
+msgid "Typography and colour"
+msgstr "Typografie a barva"
+
+#: src/preferences.rs:621
+msgid ""
+"A theme changes type and colours on top of the template. Your own stylesheet "
+"is applied last, so it wins over both"
+msgstr ""
+"Motiv mění písmo a barvy nad šablonou. Vaše šablona stylů se použije "
+"nakonec, takže má přednost před oběma"
+
+#: src/preferences.rs:713
+msgid "CSS stylesheets"
+msgstr "Šablony stylů CSS"
+
+#: src/preferences.rs:718
+msgid "Choose a stylesheet"
+msgstr "Vyberte šablonu stylů"
+
+#: src/file_manager.rs:85
+msgid "Open Document"
+msgstr "Otevřít dokument"
+
+#: src/file_manager.rs:92
+msgid "Markdown Documents"
+msgstr "Dokumenty Markdown"
+
+#: src/file_manager.rs:129
+msgid "Allow Access to This Folder?"
+msgstr "Povolit přístup k této složce?"
+
+#: src/file_manager.rs:130
+msgid "_Allow Access"
+msgstr "_Povolit přístup"
+
+#: src/file_manager.rs:161
+msgid "Save Document"
+msgstr "Uložit dokument"
+
+#: src/guardado.rs:32
+msgid "This file is not valid UTF-8 text"
+msgstr "Tento soubor není platný text UTF-8"
+
+#: src/shortcuts.ui:11
+msgid "File"
+msgstr "Soubor"
+
+#: src/shortcuts.ui:14
+msgid "New Document"
+msgstr "Nový dokument"
+
+#: src/shortcuts.ui:20
+msgid "Open"
+msgstr "Otevřít"
+
+#: src/shortcuts.ui:26
+msgid "Save"
+msgstr "Uložit"
+
+#: src/shortcuts.ui:32
+msgid "Save As"
+msgstr "Uložit jako"
+
+#: src/shortcuts.ui:38
+msgid "Reload"
+msgstr "Znovu načíst"
+
+#: src/shortcuts.ui:44
+msgid "Export to PDF"
+msgstr "Exportovat do PDF"
+
+#: src/shortcuts.ui:50
+msgid "New Window"
+msgstr "Nové okno"
+
+#: src/shortcuts.ui:56
+msgid "Quit"
+msgstr "Ukončit"
+
+#: src/shortcuts.ui:64
+msgid "Tabs"
+msgstr "Karty"
+
+#: src/shortcuts.ui:67
+msgid "Close Tab"
+msgstr "Zavřít kartu"
+
+#: src/shortcuts.ui:73
+msgid "Next Tab"
+msgstr "Další karta"
+
+#: src/shortcuts.ui:79
+msgid "Previous Tab"
+msgstr "Předchozí karta"
+
+#: src/shortcuts.ui:85
+msgid "Switch Tabs"
+msgstr "Přepnout kartu"
+
+#: src/shortcuts.ui:93
+msgid "Find"
+msgstr "Najít"
+
+#: src/shortcuts.ui:96
+msgid "Find in the Document"
+msgstr "Najít v dokumentu"
+
+#: src/shortcuts.ui:122
+msgid "Format"
+msgstr "Formát"
+
+#: src/shortcuts.ui:125
+msgid "Bold"
+msgstr "Tučné"
+
+#: src/shortcuts.ui:131
+msgid "Italic"
+msgstr "Kurzíva"
+
+#: src/shortcuts.ui:137
+msgid "Code"
+msgstr "Kód"
+
+#: src/shortcuts.ui:143
+msgid "Align Tables"
+msgstr "Zarovnat tabulky"
+
+#: src/shortcuts.ui:149
+msgid "Close Unclosed Fences"
+msgstr "Uzavřít neuzavřené bloky kódu"
+
+#: src/shortcuts.ui:157
+msgid "View"
+msgstr "Zobrazení"
+
+#: src/shortcuts.ui:172
+msgid "Split View"
+msgstr "Rozdělené zobrazení"
+
+#: src/shortcuts.ui:178
+msgid "Sync Scrolling"
+msgstr "Synchronizovat posouvání"
+
+#: src/shortcuts.ui:190
+msgid "Typewriter Mode"
+msgstr "Režim psacího stroje"
+
+#: src/shortcuts.ui:196
+msgid "Zoom In or Out"
+msgstr "Přiblížit nebo oddálit"
+
+#: src/shortcuts.ui:202
+msgid "Preferences"
+msgstr "Předvolby"

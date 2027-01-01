@@ -38,10 +38,13 @@ jobs:
       - name: build scribe
         run: cargo build --release --locked
 
-      - name: build spanish translation
+      - name: build translations
         run: |
-          mkdir -p target/scribe-locale/es/LC_MESSAGES
-          msgfmt po/es.po -o target/scribe-locale/es/LC_MESSAGES/scribe.mo
+          while read -r lang; do
+            [ -n "$lang" ] || continue
+            mkdir -p "target/scribe-locale/$lang/LC_MESSAGES"
+            msgfmt --check "po/$lang.po" -o "target/scribe-locale/$lang/LC_MESSAGES/scribe.mo"
+          done < po/LINGUAS
 
       - name: install cargo-deb
         run: cargo install cargo-deb --locked
@@ -80,10 +83,13 @@ jobs:
       - name: build scribe
         run: cargo build --release --locked
 
-      - name: build spanish translation
+      - name: build translations
         run: |
-          mkdir -p target/scribe-locale/es/LC_MESSAGES
-          msgfmt po/es.po -o target/scribe-locale/es/LC_MESSAGES/scribe.mo
+          while read -r lang; do
+            [ -n "$lang" ] || continue
+            mkdir -p "target/scribe-locale/$lang/LC_MESSAGES"
+            msgfmt --check "po/$lang.po" -o "target/scribe-locale/$lang/LC_MESSAGES/scribe.mo"
+          done < po/LINGUAS
 
       - name: install cargo-generate-rpm
         run: cargo install cargo-generate-rpm --locked

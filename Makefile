@@ -1,11 +1,12 @@
 # Scribe - build, check e instalación de usuario
 #
 # Instala la aplicación SIN root bajo ~/.local (prefijo USER por defecto):
-# binario, esquema GSettings, fichero .desktop e iconos.
+# binario, esquema GSettings, fichero .desktop, iconos y traducciones.
 #
 # Requisitos del sistema:
 #   - Rust 1.85+ y cargo en el PATH (habitualmente ~/.cargo/bin)
 #   - glib-compile-schemas (paquete glib2 / libglib2.0-dev)
+#   - msgfmt (paquete gettext) para los catálogos de po/LINGUAS
 #   - GTK4, libadwaita y GtkSourceView 5 con sus ficheros de desarrollo
 #
 # El esquema GSettings es OBLIGATORIO: sin él, la aplicación aborta al añadir
@@ -23,6 +24,7 @@ DATADIR := $(PREFIX)/share
 SCHEMADIR := $(DATADIR)/glib-2.0/schemas
 APPDIR := $(DATADIR)/applications
 ICONDIR := $(DATADIR)/icons/hicolor
+LOCALEDIR := $(DATADIR)/locale
 
 CARGO ?= cargo
 
@@ -37,7 +39,7 @@ TARGET_DIR := target
 endif
 BIN := $(TARGET_DIR)/release/scribe
 
-.PHONY: all build check check-gui check-gui-slow install appimage
+.PHONY: all build check check-gui check-gui-slow install locales appimage
 
 all: build
 
@@ -69,10 +71,19 @@ check-gui-slow:
 	INCLUIR_LENTOS=1 xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- \
 		sh scripts/check-gui.sh
 
-# El i18n se resuelve relativo al ejecutable (<bin>/../share/locale), así que
-# aquí no se instala ningún .mo; si quieres la traducción al español:
-#   msgfmt po/es.po -o ~/.local/share/locale/es/LC_MESSAGES/scribe.mo
-install: build
+# Traducciones: compila todos los catálogos de po/LINGUAS al directorio de
+# locale relativo al binario (<bin>/../share/locale).
+locales:
+	@command -v msgfmt >/dev/null 2>&1 || { \
+		echo "msgfmt no está instalado (paquete gettext)" >&2; exit 1; \
+	}
+	@while read -r lang; do \
+		[ -n "$$lang" ] || continue; \
+		mkdir -p "$(LOCALEDIR)/$$lang/LC_MESSAGES"; \
+		msgfmt --check "po/$$lang.po" -o "$(LOCALEDIR)/$$lang/LC_MESSAGES/scribe.mo"; \
+	done < po/LINGUAS
+
+install: build locales
 	install -Dm755 "$(BIN)" "$(BINDIR)/scribe"
 	install -Dm644 data/io.github.gnacho.Scribe.gschema.xml "$(SCHEMADIR)/io.github.gnacho.Scribe.gschema.xml"
 	glib-compile-schemas "$(SCHEMADIR)"
