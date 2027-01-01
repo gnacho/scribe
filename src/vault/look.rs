@@ -15,7 +15,10 @@ use super::valid_icon_name;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Look {
+    /// An icon of the theme, which is what was offered before.
     Icon(String),
+    /// One of `icons.rs`.
+    Lucide(String),
     First,
     Initials,
     Camel,
@@ -33,6 +36,10 @@ impl Look {
             "@initials" => Some(Look::Initials),
             "@camel" => Some(Look::Camel),
             "@snake" => Some(Look::Snake),
+            _ if text.starts_with("@lucide:") => {
+                let name = &text["@lucide:".len()..];
+                valid_icon_name(name).then(|| Look::Lucide(name.to_string()))
+            }
             _ => match text.strip_prefix("@file:") {
                 Some(name) if valid_icon_name(name) && !name.starts_with('.') => {
                     Some(Look::Image(name.to_string()))
@@ -46,6 +53,7 @@ impl Look {
     pub fn store(&self) -> String {
         match self {
             Look::Icon(name) => name.clone(),
+            Look::Lucide(name) => format!("@lucide:{name}"),
             Look::First => "@first".to_string(),
             Look::Initials => "@initials".to_string(),
             Look::Camel => "@camel".to_string(),
@@ -58,7 +66,7 @@ impl Look {
     pub fn letters(&self, name: &str) -> Option<String> {
         let first = |word: &str| word.chars().find(|c| c.is_alphanumeric());
         let found: String = match self {
-            Look::Icon(_) | Look::Image(_) => return None,
+            Look::Icon(_) | Look::Lucide(_) | Look::Image(_) => return None,
             Look::First => first(name).into_iter().collect(),
             Look::Initials => name.split_whitespace().filter_map(first).take(2).collect(),
             Look::Snake => name.split(['_', '-']).filter_map(first).take(2).collect(),
@@ -168,7 +176,14 @@ pub fn badge(stored: &str, name: &str, root: &Path, side: i32, classes: &[&str])
             text.set_label(&letters);
             text.upcast()
         }
-        None => {
+        None => 'icon: {
+            // One that is not known is drawn as a plain notebook too.
+            if let Look::Lucide(icon) = &look {
+                if super::icons::find(icon).is_some() {
+                    let side = (side as f64 * 0.62) as i32;
+                    break 'icon super::icons::Glyph::new(icon, side).upcast();
+                }
+            }
             // A picture that is gone is drawn as a plain notebook.
             let icon = match &look {
                 Look::Icon(icon) => icon.clone(),
@@ -214,6 +229,7 @@ mod tests {
     fn lo_guardado_se_lee_igual_y_los_iconos_de_antes_valen() {
         for look in [
             Look::Icon("folder-symbolic".into()),
+            Look::Lucide("piggy-bank".into()),
             Look::First,
             Look::Initials,
             Look::Camel,
@@ -232,6 +248,8 @@ mod tests {
             "@file:..",
             "@file:",
             "@otra",
+            "@lucide:",
+            "@lucide:../x",
             "",
         ] {
             assert_eq!(Look::parse(malo), None, "{malo:?}");

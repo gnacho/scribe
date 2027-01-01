@@ -6,5 +6,6 @@ src/export_pdf.rs
 src/file_manager.rs
 src/guardado.rs
 src/vault_report.rs
+src/vault/icons.rs
 src/vault/inspector.rs
 src/vault/panel.rs

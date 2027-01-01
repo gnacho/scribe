@@ -20,6 +20,8 @@ pub mod complete;
 pub mod conflict;
 #[path = "vault/format.rs"]
 pub mod format;
+#[path = "vault/icons.rs"]
+pub mod icons;
 #[path = "vault/inspector.rs"]
 pub mod inspector;
 #[path = "vault/look.rs"]

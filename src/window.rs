@@ -3981,7 +3981,7 @@ impl ScribeWindow {
                 let Some(window) = window.upgrade() else {
                     return;
                 };
-                adw::AboutWindow::builder()
+                let about = adw::AboutWindow::builder()
                     .transient_for(&window)
                     .modal(true)
                     .application_name(match crate::settings::edicion() {
@@ -3997,8 +3997,18 @@ impl ScribeWindow {
                     .website("https://scribe.cloudless.club")
                     .issue_url("https://github.com/gnacho/scribe/issues")
                     .license_type(gtk4::License::Agpl30)
-                    .build()
-                    .present();
+                    .build();
+                // The icons of the notebooks are compiled in, so their
+                // notice has to come along with the program.
+                about.add_legal_section(
+                    "Lucide",
+                    Some("\u{a9} 2026 Lucide Icons and Contributors, 2013-present Cole Bemis"),
+                    gtk4::License::Custom,
+                    Some(&glib::markup_escape_text(include_str!(
+                        "../data/lucide/LICENSE"
+                    ))),
+                );
+                about.present();
             });
         }
 

@@ -138,6 +138,22 @@ fn iconos(raiz: &gtk4::Widget, out: &mut Vec<String>) {
     }
 }
 
+fn find<T: IsA<gtk4::Widget>>(root: &gtk4::Widget, ok: &dyn Fn(&T) -> bool) -> Option<T> {
+    if let Some(w) = root.downcast_ref::<T>() {
+        if ok(w) {
+            return Some(w.clone());
+        }
+    }
+    let mut child = root.first_child();
+    while let Some(c) = child {
+        if let Some(w) = find(&c, ok) {
+            return Some(w);
+        }
+        child = c.next_sibling();
+    }
+    None
+}
+
 #[test]
 #[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test vault_look -- --ignored --test-threads=1"]
 fn la_nota_va_en_su_hoja_se_puede_volver_y_cada_cuaderno_lleva_su_icono() {
@@ -258,6 +274,40 @@ fn la_nota_va_en_su_hoja_se_puede_volver_y_cada_cuaderno_lleva_su_icono() {
     panel.edit_look(cuaderno.clone());
     pump(&ctx, 500);
     assert_eq!(win.vault_rows()[0].1.as_deref(), Some("folder-symbolic"));
+
+    // ---- the "+" leads to all the icons, and the one chosen is put ----
+    let all: gtk4::Widget = win.window.clone().upcast();
+    find::<gtk4::Button>(&all, &|b| {
+        b.tooltip_text().is_some_and(|t| t == "More Icons\u{2026}") && b.is_mapped()
+    })
+    .expect("the button for more icons")
+    .emit_clicked();
+    pump(&ctx, 600);
+    let grid = find::<gtk4::GridView>(&all, &|g| g.is_mapped()).expect("the icons");
+    assert!(grid.model().expect("a model").n_items() > 2000);
+    let entry = find::<gtk4::SearchEntry>(&all, &|e| {
+        e.placeholder_text().is_some_and(|t| t == "Search icons")
+    })
+    .expect("somewhere to search");
+    let chip = find::<gtk4::ToggleButton>(&all, &|b| b.label().is_some_and(|t| t == "Finance"))
+        .expect("a subject");
+    chip.set_active(true);
+    assert!(grid.model().expect("a model").n_items() < 40);
+    entry.set_text("hucha");
+    pump(&ctx, 500);
+    assert!(!chip.is_active(), "searching looks everywhere");
+    assert_eq!(entry.text(), "hucha");
+    grid.emit_by_name::<()>("activate", &[&0u32]);
+    pump(&ctx, 600);
+    assert_eq!(win.vault_rows()[0].1.as_deref(), Some("@lucide:piggy-bank"));
+    assert!(
+        std::fs::read_to_string(vault::FolderStyles::path_in(&root))
+            .expect("the looks")
+            .contains("\t@lucide:piggy-bank\t"),
+        "and it is written down"
+    );
+    panel.set_look(&cuaderno, None);
+    pump(&ctx, 200);
 
     // ---- y los iconos que se ven existen ----
     // También los del diálogo, que sigue abierto.

@@ -23,7 +23,7 @@ pub struct Choice {
 pub const MOST: usize = 8;
 
 /// Lower case and without accents: "domotica" finds "Domótica".
-fn fold(text: &str) -> String {
+pub fn fold(text: &str) -> String {
     text.to_lowercase()
         .chars()
         .map(|c| match c {

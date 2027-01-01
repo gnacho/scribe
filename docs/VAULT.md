@@ -64,6 +64,11 @@ paths because the test binaries include that file through `#[path]`.
   the note in a sheet, with the "Back" button, where the note is and the cover
   of its notebook (`wrap_editor`). The layout follows Helion Notes, with
   code of our own: its license is AGPL-3.0-only and that of Scribe is not.
+- `icons.rs`: the icons of Lucide and the dialog to choose one. GTK fills the
+  outline of a symbolic icon and these are strokes, so they are drawn from
+  their geometry. `scripts/update-lucide.py` writes `data/lucide/icons.tsv`
+  (one line per icon); `words-es.tsv`, by hand, is what lets them be searched
+  in Spanish. Stored as `@lucide:name`.
 - `complete.rs`: the names of the notes offered while a `[[link]]` is written,
   both in the text and in "New Linked Note". A popover of our own: the
   completion of GtkSourceView goes by words, and a name has spaces.

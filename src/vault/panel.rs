@@ -36,6 +36,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use super::complete::{self, Choice};
 use super::conflict::conflict_original;
 use super::format::Edit;
+use super::icons;
 use super::inspector::{self, Ask, Inspector, Known, Reading};
 use super::look::{self, Look};
 use super::registry::{self, Registry};
@@ -164,52 +165,6 @@ impl Snapshot {
     }
 }
 
-/// Icons offered for a notebook, all of the Adwaita theme. Only the ones the
-/// theme in use has are shown: a name that is not there is drawn as a broken
-/// image.
-const ICONS: &[&str] = &[
-    "folder-symbolic",
-    "folder-documents-symbolic",
-    "user-bookmarks-symbolic",
-    "user-home-symbolic",
-    "x-office-calendar-symbolic",
-    "accessories-text-editor-symbolic",
-    "accessories-dictionary-symbolic",
-    "accessories-calculator-symbolic",
-    "applications-science-symbolic",
-    "applications-engineering-symbolic",
-    "applications-graphics-symbolic",
-    "applications-games-symbolic",
-    "applications-system-symbolic",
-    "utilities-terminal-symbolic",
-    "computer-symbolic",
-    "phone-symbolic",
-    "camera-photo-symbolic",
-    "folder-pictures-symbolic",
-    "folder-music-symbolic",
-    "folder-videos-symbolic",
-    "folder-download-symbolic",
-    "audio-headphones-symbolic",
-    "emblem-favorite-symbolic",
-    "starred-symbolic",
-    "emblem-important-symbolic",
-    "emblem-shared-symbolic",
-    "system-users-symbolic",
-    "avatar-default-symbolic",
-    "mail-unread-symbolic",
-    "mark-location-symbolic",
-    "web-browser-symbolic",
-    "weather-clear-symbolic",
-    "emoji-food-symbolic",
-    "emoji-nature-symbolic",
-    "emoji-travel-symbolic",
-    "emoji-activities-symbolic",
-    "emoji-objects-symbolic",
-    "security-high-symbolic",
-    "package-x-generic-symbolic",
-    "alarm-symbolic",
-];
-
 /// The GNOME palette, one step of each hue. Light enough to read on the dark
 /// sidebar and dark enough for the light one.
 const COLORS: &[&str] = &[
@@ -243,6 +198,9 @@ const CSS: &str = "
 .vault-library-title { font-weight: 800; font-size: 1.35em; }
 .vault-swatch { min-width: 22px; min-height: 22px; border-radius: 99px; padding: 0; }
 .vault-count { font-size: 0.85em; }
+.vault-icon-grid { background: none; }
+.vault-icon-grid > child { border-radius: 9px; padding: 11px; }
+.vault-chip { padding: 3px 8px; font-weight: normal; }
 .vault-complete { background: none; }
 .vault-complete row { border-radius: 8px; padding: 6px 10px; }
 .vault-inspector { background-color: @window_bg_color; }
@@ -2631,16 +2589,22 @@ impl Panel {
         body.append(&color_group);
         body.append(&reset);
 
-        let theme = gtk4::IconTheme::for_display(&self.inner.library.display());
         let mut icon_buttons: Vec<(&'static str, gtk4::Button)> = Vec::new();
-        for icon in ICONS.iter().filter(|i| theme.has_icon(i)) {
+        for icon in icons::AT_HAND {
             let b = gtk4::Button::builder()
-                .icon_name(*icon)
-                .css_classes(vec!["flat".to_string()])
+                .child(&icons::Glyph::new(icon, 20))
+                .tooltip_text(icon.replace('-', " "))
+                .css_classes(["flat"])
                 .build();
             icons.append(&b);
             icon_buttons.push((icon, b));
         }
+        // The rest of them. It is marked when the one in use is from there.
+        let more = gtk4::Button::builder()
+            .tooltip_text(gettext("More Icons…"))
+            .css_classes(["flat"])
+            .build();
+        icons.append(&more);
         let mut color_buttons: Vec<(&'static str, gtk4::Button)> = Vec::new();
         for color in COLORS {
             let b = gtk4::Button::builder()
@@ -2658,7 +2622,7 @@ impl Panel {
         let show: Rc<dyn Fn()> = {
             let (current, filling) = (current.clone(), filling.clone());
             let (preview, kind) = (preview.clone(), kind.clone());
-            let (icons, pick_row) = (icons.clone(), pick_row.clone());
+            let (icons, pick_row, more) = (icons.clone(), pick_row.clone(), more.clone());
             let (icon_buttons, color_buttons) = (icon_buttons.clone(), color_buttons.clone());
             let color_button = color_button.clone();
             let (name, root) = (name.clone(), root.clone());
@@ -2684,13 +2648,24 @@ impl Panel {
                 kind.set_selected(at);
                 icons.set_visible(at == 0);
                 pick_row.set_visible(at == 5);
+                let chosen = match Look::parse(&style.icon) {
+                    Some(Look::Lucide(name)) => name,
+                    // The plain notebook.
+                    Some(Look::Icon(name)) if name == FolderStyle::default().icon => {
+                        "folder".to_string()
+                    }
+                    _ => String::new(),
+                };
+                let mark = |b: &gtk4::Button, on: bool| {
+                    b.set_css_classes(&[if on { "suggested-action" } else { "flat" }])
+                };
                 for (icon, b) in &icon_buttons {
-                    b.set_css_classes(&[if *icon == style.icon {
-                        "suggested-action"
-                    } else {
-                        "flat"
-                    }]);
+                    mark(b, *icon == chosen);
                 }
+                mark(
+                    &more,
+                    !chosen.is_empty() && !icon_buttons.iter().any(|(icon, _)| *icon == chosen),
+                );
                 for (color, b) in &color_buttons {
                     b.set_child(
                         color
@@ -2738,8 +2713,16 @@ impl Panel {
 
         for (icon, b) in &icon_buttons {
             let (icon, with_look) = (*icon, with_look.clone());
-            b.connect_clicked(move |_| with_look(Look::Icon(icon.to_string())));
+            b.connect_clicked(move |_| with_look(Look::Lucide(icon.to_string())));
         }
+        more.set_child(Some(&icons::Glyph::new("plus", 20)));
+        more.connect_clicked({
+            let with_look = with_look.clone();
+            move |b| {
+                let with_look = with_look.clone();
+                icons::choose(b, move |name| with_look(Look::Lucide(name.to_string())));
+            }
+        });
         for (color, b) in &color_buttons {
             let (color, with_color) = (*color, with_color.clone());
             b.connect_clicked(move |_| with_color(color.to_string()));
