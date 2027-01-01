@@ -233,6 +233,14 @@ fn el_aviso_de_beta_se_ensena_una_vez_y_la_marca_se_queda() {
     pump(&ctx, 500);
     let display = gtk4::prelude::WidgetExt::display(&win.window);
     let tema = gtk4::IconTheme::for_display(&display);
+    // Los iconos propios van dentro del binario y los registra `main`, que aquí
+    // no corre. Sin esto el test solo pasa donde Scribe ya está instalado.
+    let propios = gtk4::gio::Resource::from_data(&gtk4::glib::Bytes::from_static(include_bytes!(
+        concat!(env!("OUT_DIR"), "/icons.gresource")
+    )))
+    .expect("leer los iconos empaquetados");
+    gtk4::gio::resources_register(&propios);
+    tema.add_resource_path("/io/github/gnacho/Scribe/icons");
     let mut nombres = Vec::new();
     iconos(&win.window.clone().upcast(), &mut nombres);
     assert!(
