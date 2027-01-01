@@ -3,8 +3,8 @@
 //! Brought in from the `scribe-vault` prototype for #271. The index is pure
 //! Rust on purpose: no GTK, no I/O beyond reading the folder, so the whole
 //! indexing layer is unit tested without a display. The same goes for the
-//! submodules that extend it (`tree`, `registry`, and the decisions of
-//! `sync`); the only one that draws is `panel`.
+//! submodules that extend it (`tree`, `registry`, `conflict`); the only one that
+//! draws is `panel`.
 //!
 //! The window uses the scan and the note list since phase 2 (#274). The rest
 //! (links, backlinks, search, daily notes, folder styles) is waiting for the
@@ -14,12 +14,12 @@
 // The path is spelled out because this file is also compiled from `tests/`
 // through `#[path]`, and there a bare `mod tree;` would be looked up next to
 // this file instead of inside `vault/`.
+#[path = "vault/conflict.rs"]
+pub mod conflict;
 #[path = "vault/panel.rs"]
 pub mod panel;
 #[path = "vault/registry.rs"]
 pub mod registry;
-#[path = "vault/sync.rs"]
-pub mod sync;
 #[path = "vault/tree.rs"]
 pub mod tree;
 

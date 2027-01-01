@@ -32,8 +32,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use super::conflict::conflict_original;
 use super::registry::{self, Registry};
-use super::sync;
 use super::tree::{Favorites, Notebook, Trashed};
 use super::{civil_from_unix, FolderStyle, FolderStyles, Vault};
 
@@ -150,8 +150,6 @@ struct Inner {
     switcher_label: gtk4::Label,
     switcher: gtk4::MenuButton,
     vaults_list: gtk4::ListBox,
-    sync_button: gtk4::Button,
-    sync_status: gtk4::Label,
 
     nav_list: gtk4::ListBox,
     tree_list: gtk4::ListBox,
@@ -191,7 +189,6 @@ struct Inner {
     /// Set while the panel fills its own widgets, so that the signals that
     /// fires are not taken for the user's hand.
     painting: Cell<bool>,
-    syncing: Cell<bool>,
     monitors: RefCell<Vec<gio::FileMonitor>>,
     monitored: RefCell<Vec<PathBuf>>,
     pending_rescan: Rc<Cell<Option<glib::SourceId>>>,
@@ -240,22 +237,6 @@ fn failed(what: &str, e: &dyn std::fmt::Display) -> String {
     format!("{what}: {e}")
 }
 
-/// `2027-01-01 101500`, the stamp of a conflicted copy, in UTC.
-fn stamp_now() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
-    let (y, m, d) = civil_from_unix(secs);
-    let rest = secs.rem_euclid(86_400);
-    format!(
-        "{y:04}-{m:02}-{d:02} {:02}{:02}{:02}",
-        rest / 3600,
-        rest % 3600 / 60,
-        rest % 60
-    )
-}
-
 fn day_of(time: SystemTime) -> String {
     let secs = time
         .duration_since(UNIX_EPOCH)
@@ -293,25 +274,10 @@ impl Panel {
             .css_classes(vec!["navigation-sidebar".to_string()])
             .build();
         let add_vault = flat_button(gettext("Add a Folder as Vault…"));
-        let remote_button = flat_button(gettext("OpenCloud Location…"));
-        let sync_button = flat_button(gettext("Sync Now"));
-        let sync_status = gtk4::Label::builder()
-            .wrap(true)
-            .xalign(0.0)
-            .max_width_chars(32)
-            .margin_start(10)
-            .margin_end(10)
-            .css_classes(vec!["caption".to_string(), "dim-label".to_string()])
-            .visible(false)
-            .build();
         let pop_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
         pop_box.set_width_request(260);
         pop_box.append(&vaults_list);
         pop_box.append(&add_vault);
-        pop_box.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-        pop_box.append(&remote_button);
-        pop_box.append(&sync_button);
-        pop_box.append(&sync_status);
         let popover = gtk4::Popover::builder().child(&pop_box).build();
         let switcher = gtk4::MenuButton::builder()
             .child(&switcher_content)
@@ -572,8 +538,6 @@ impl Panel {
                 switcher_label,
                 switcher,
                 vaults_list,
-                sync_button,
-                sync_status,
                 nav_list,
                 tree_list,
                 tree_empty,
@@ -604,7 +568,6 @@ impl Panel {
                 hooks: RefCell::new(None),
                 css,
                 painting: Cell::new(false),
-                syncing: Cell::new(false),
                 monitors: RefCell::new(Vec::new()),
                 monitored: RefCell::new(Vec::new()),
                 pending_rescan: Rc::new(Cell::new(None)),
@@ -633,14 +596,6 @@ impl Panel {
                 (h.add_vault)();
             }
         }));
-        remote_button.connect_clicked(with_panel!(|p, _b| {
-            p.inner.switcher.popdown();
-            p.ask_remote();
-        }));
-        panel
-            .inner
-            .sync_button
-            .connect_clicked(with_panel!(|p, _b| { p.sync_now() }));
         panel
             .inner
             .vaults_list
@@ -1052,13 +1007,6 @@ impl Panel {
             }
             inner.vaults_list.append(&row);
         }
-        let remote = reg.current().map(|e| e.remote.clone()).unwrap_or_default();
-        inner
-            .sync_button
-            .set_sensitive(open && !remote.is_empty() && !inner.syncing.get());
-        if remote.is_empty() {
-            inner.sync_status.set_visible(false);
-        }
     }
 
     fn paint_nav(&self) {
@@ -1073,7 +1021,7 @@ impl Panel {
         let conflicts = snap
             .cards
             .iter()
-            .filter(|c| sync::conflict_original(&c.rel).is_some())
+            .filter(|c| conflict_original(&c.rel).is_some())
             .count();
         let favorites = snap
             .cards
@@ -1213,7 +1161,7 @@ impl Panel {
                 .filter(|c| match &scope {
                     Scope::All => true,
                     Scope::Favorites => snap.favorites.contains(&c.rel),
-                    Scope::Conflicts => sync::conflict_original(&c.rel).is_some(),
+                    Scope::Conflicts => conflict_original(&c.rel).is_some(),
                     Scope::Notebook(rel) => super::tree::is_under(&c.notebook, rel),
                     Scope::Trash => false,
                 })
@@ -1688,7 +1636,7 @@ impl Panel {
         }
     }
 
-    // ------------------------------- sync --------------------------------
+    // ------------------------------ watching -----------------------------
 
     /// Notice what somebody else writes into the vault: the OpenCloud client
     /// bringing a change from another machine, a file manager, a script. A
@@ -1752,157 +1700,6 @@ impl Panel {
         *inner.monitors.borrow_mut() = monitors;
         *inner.monitored.borrow_mut() = dirs;
     }
-
-    /// Ask where this vault syncs to.
-    fn ask_remote(&self) {
-        let Some(window) = self.inner.head.root().and_downcast::<gtk4::Window>() else {
-            return;
-        };
-        let current = self
-            .inner
-            .registry
-            .borrow()
-            .current()
-            .map(|e| e.remote.clone())
-            .unwrap_or_default();
-        let dialog = adw::MessageDialog::new(
-            Some(&window),
-            Some(&gettext("OpenCloud Location")),
-            Some(&gettext(
-                "Leave this empty if the OpenCloud client already syncs the folder of this vault: nothing else is needed.\n\nTo sync without the client, paste the WebDAV address of the Space. OpenCloud shows it in the details of the Space once “Show WebDAV info” is on in your account settings. Sign in with an app token when asked.",
-            )),
-        );
-        let entry = gtk4::Entry::builder()
-            .text(current)
-            .placeholder_text("davs://cloud.example.com/remote.php/dav/spaces/…/")
-            .activates_default(true)
-            .build();
-        dialog.set_extra_child(Some(&entry));
-        dialog.add_response("cancel", &gettext("_Cancel"));
-        dialog.add_response("save", &gettext("_Save"));
-        dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);
-        dialog.set_default_response(Some("save"));
-        dialog.set_close_response("cancel");
-        let weak = Rc::downgrade(&self.inner);
-        dialog.choose(gio::Cancellable::NONE, move |response| {
-            if response != "save" {
-                return;
-            }
-            let Some(inner) = weak.upgrade() else { return };
-            let p = Panel { inner };
-            let remote = remote_uri(&entry.text());
-            if let Some(current) = p.inner.registry.borrow_mut().current_mut() {
-                current.remote = remote;
-            }
-            p.save_registry();
-            p.paint_switcher();
-        });
-    }
-
-    /// Sync the open vault with its OpenCloud location.
-    pub fn sync_now(&self) {
-        let inner = &self.inner;
-        if inner.syncing.get() {
-            return;
-        }
-        let (Some(root), Some(remote)) = (
-            self.root(),
-            inner
-                .registry
-                .borrow()
-                .current()
-                .map(|e| e.remote.clone())
-                .filter(|r| !r.is_empty()),
-        ) else {
-            return;
-        };
-        inner.syncing.set(true);
-        inner.sync_button.set_sensitive(false);
-        self.status(&gettext("Syncing…"));
-
-        // The location has to be mounted before anything can be listed. GVfs
-        // asks for the user and the app token through this operation and
-        // offers to keep them in the keyring; this application never sees
-        // them again.
-        let window = inner.head.root().and_downcast::<gtk4::Window>();
-        let operation = gtk4::MountOperation::new(window.as_ref());
-        let weak = Rc::downgrade(&self.inner);
-        gio::File::for_uri(&remote).mount_enclosing_volume(
-            gio::MountMountFlags::NONE,
-            Some(&operation),
-            gio::Cancellable::NONE,
-            move |mounted| {
-                let Some(inner) = weak.upgrade() else { return };
-                let p = Panel { inner };
-                if let Err(e) = mounted {
-                    // Already mounted is the usual case from the second sync
-                    // on, and a local folder needs no mounting at all.
-                    if !(e.matches(gio::IOErrorEnum::AlreadyMounted)
-                        || e.matches(gio::IOErrorEnum::NotSupported))
-                    {
-                        p.sync_done(Err(e.to_string()));
-                        return;
-                    }
-                }
-                let stamp = stamp_now();
-                glib::spawn_future_local(async move {
-                    // Off the main loop: a sync is as slow as the network.
-                    let result =
-                        gio::spawn_blocking(move || sync::run(&root, &remote, &stamp)).await;
-                    p.sync_done(match result {
-                        Ok(result) => result,
-                        Err(_) => Err("the sync stopped unexpectedly".to_string()),
-                    });
-                });
-            },
-        );
-    }
-
-    fn sync_done(&self, result: Result<sync::Report, String>) {
-        self.inner.syncing.set(false);
-        let text = match &result {
-            Ok(r) if r.is_quiet() => gettext("Everything is up to date"),
-            Ok(r) => {
-                let mut parts = vec![gettext("{up} sent, {down} received")
-                    .replace("{up}", &r.uploaded.to_string())
-                    .replace("{down}", &r.downloaded.to_string())];
-                if r.binned > 0 {
-                    parts.push(
-                        gettext("{} moved to the trash").replace("{}", &r.binned.to_string()),
-                    );
-                }
-                if !r.conflicts.is_empty() {
-                    parts.push(
-                        gettext("{} conflicts: both versions were kept")
-                            .replace("{}", &r.conflicts.len().to_string()),
-                    );
-                }
-                parts.join(", ")
-            }
-            Err(e) => failed(&gettext("The sync did not finish"), e),
-        };
-        self.status(&format!("{}  ·  {text}", stamp_now()));
-        self.toast(&text);
-        self.rescan();
-    }
-
-    fn status(&self, text: &str) {
-        self.inner.sync_status.set_label(text);
-        self.inner.sync_status.set_visible(true);
-    }
-}
-
-/// What the user pasted, as a location GIO can open. OpenCloud shows the
-/// address as `https://`, and GVfs calls the same thing `davs://`.
-pub fn remote_uri(text: &str) -> String {
-    let text = text.trim();
-    if let Some(rest) = text.strip_prefix("https://") {
-        format!("davs://{rest}")
-    } else if let Some(rest) = text.strip_prefix("http://") {
-        format!("dav://{rest}")
-    } else {
-        text.to_string()
-    }
 }
 
 impl FolderStyle {
@@ -1915,28 +1712,5 @@ impl FolderStyle {
         } else {
             self.color.clone()
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn la_direccion_que_ensena_opencloud_se_convierte_en_la_de_gvfs() {
-        assert_eq!(
-            remote_uri(" https://cloud.example.com/remote.php/dav/spaces/abc/ "),
-            "davs://cloud.example.com/remote.php/dav/spaces/abc/"
-        );
-        assert_eq!(remote_uri("http://nas.local/dav/"), "dav://nas.local/dav/");
-        assert_eq!(remote_uri("davs://ya/esta"), "davs://ya/esta");
-        assert_eq!(remote_uri(""), "");
-    }
-
-    #[test]
-    fn el_sello_de_una_copia_en_conflicto_tiene_fecha_y_hora() {
-        let sello = stamp_now();
-        assert_eq!(sello.len(), "2027-01-01 101500".len());
-        assert_eq!(sello.as_bytes()[10], b' ');
     }
 }

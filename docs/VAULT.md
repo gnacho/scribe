@@ -44,9 +44,9 @@ paths because the test binaries include that file through `#[path]`.
   (`folders.tsv`, already there) are now keyed by the whole relative path and
   inherited by the notebooks below.
 - `registry.rs`: the vaults of this user and which one is open, in
-  `$XDG_CONFIG_HOME/scribe-vault/vaults.tsv`. Name, folder, icon, color and
-  sync location per vault.
-- `sync.rs`: see below.
+  `$XDG_CONFIG_HOME/scribe-vault/vaults.tsv`. Name, folder, icon and
+  color per vault.
+- `conflict.rs`: recognises the conflicted copies of the OpenCloud client.
 - `panel.rs`: the only module that draws. Switcher and "New Note" on top of
   the sidebar, views and notebook tree under the search entry, the library of
   cards in place of the editor, and the inspector on the right. The layout
@@ -57,38 +57,16 @@ from `paint_vault`, and answers through `panel::Hooks`.
 
 ## OpenCloud
 
-Two ways, and a vault can use either.
+The application does not sync. Put the vault in a folder that the OpenCloud
+desktop client syncs and there is nothing else to configure.
 
-**The folder is synced by the OpenCloud client.** Nothing to configure. The
-panel watches the vault's folders and reads the vault again when something
+The panel watches the folders of the vault and reads it again when something
 outside the application changes it. Notes whose name carries the client's
 `(conflicted copy …)` mark are listed under "Conflicts". The client does not
-sync hidden files unless told to, so styles, favorites and trash stay on
-each machine until "Sync hidden files" is on.
+sync hidden files unless told to, so styles, favorites and trash stay on each
+machine until "Sync hidden files" is on.
 
-**The application syncs on its own**, against the WebDAV location of a Space
-(`davs://cloud.example.com/remote.php/dav/spaces/<space-id>/`; an `https://`
-address is accepted and converted). Set it in the switcher, then "Sync Now".
-
-- `sync::plan` compares three lists (last sync, local, remote) and returns
-  what to do. It touches nothing and is where the cases are tested.
-- `sync::run` carries the plan out through GIO, so the transport and the
-  credentials are GVfs's: the app token is asked for by the mount operation
-  and kept in the keyring. It runs on a worker thread.
-- Nothing is deleted for good. A file deleted on the server goes to the
-  local trash; a file changed on both sides keeps both versions, the local
-  one as a conflicted copy, on both sides.
-- A side that lists nothing when the last sync had files is refused: that is
-  what an unmounted location looks like.
-- `.scribe-vault/folders.tsv` and `favorites.tsv` are synced; `.trash`, other
-  hidden files and `sync.tsv` (the memory of the last sync) are not.
-
-Not done yet: syncing on a timer or on save, a progress indication for large
-vaults, and the Flatpak permissions for the vault application. `sync::run`
-has only been run against a local folder standing in for the server; it has
-not been run against an OpenCloud server.
-
-## Also pending
+## Pending
 
 - The notebook tree is always expanded.
 - Notebooks cannot be renamed, moved or deleted from the interface
@@ -96,6 +74,4 @@ not been run against an OpenCloud server.
 - Notes move between notebooks from the inspector only, not by dragging.
 - Cards have no cover image.
 - An icon, a metainfo file and packaging for the vault application.
-- The catalogs were merged with `xgettext --language=C` because this gettext
-  has no Rust extractor. Run `po/update-pot.sh` with gettext 0.24 or later to
-  regenerate them properly. Only Spanish has the new strings translated.
+- Only Spanish has the strings of the vault translated.

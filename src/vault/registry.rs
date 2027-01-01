@@ -8,8 +8,7 @@
 //!
 //! What belongs to a vault and should travel with it (folder styles,
 //! favourites, the bin) stays inside the vault. What is in this file is what
-//! is true of this machine only: where the folder is here, and where it
-//! syncs to.
+//! is true of this machine only: where the folder is here.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -25,9 +24,6 @@ pub struct Entry {
     pub root: PathBuf,
     pub icon: String,
     pub color: String,
-    /// Where it syncs to, a `davs://` location, or empty when the folder is
-    /// synced by something else (the OpenCloud client) or not at all.
-    pub remote: String,
 }
 
 pub const DEFAULT_ICON: &str = "folder-symbolic";
@@ -45,7 +41,6 @@ impl Entry {
             root: root.to_path_buf(),
             icon: DEFAULT_ICON.to_string(),
             color: DEFAULT_COLOR.to_string(),
-            remote: String::new(),
         }
     }
 }
@@ -105,9 +100,6 @@ impl Registry {
             if let Some(color) = parts.get(4).filter(|c| valid_color(c)) {
                 entry.color = color.to_string();
             }
-            if let Some(remote) = parts.get(5) {
-                entry.remote = remote.trim().to_string();
-            }
             if parts[0] == "*" {
                 reg.active = reg.entries.len();
             }
@@ -120,16 +112,15 @@ impl Registry {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        let mut out = String::from("# abierta\tnombre\tcarpeta\ticono\tcolor\tremoto\n");
+        let mut out = String::from("# abierta\tnombre\tcarpeta\ticono\tcolor\n");
         for (i, e) in self.entries.iter().enumerate() {
             out.push_str(&format!(
-                "{}\t{}\t{}\t{}\t{}\t{}\n",
+                "{}\t{}\t{}\t{}\t{}\n",
                 if i == self.active { "*" } else { "-" },
                 field(&e.name),
                 field(&e.root.to_string_lossy()),
                 field(&e.icon),
                 field(&e.color),
-                field(&e.remote),
             ));
         }
         // Written aside and renamed: a list cut in half by a full disk would
@@ -142,10 +133,6 @@ impl Registry {
     /// The open vault.
     pub fn current(&self) -> Option<&Entry> {
         self.entries.get(self.active)
-    }
-
-    pub fn current_mut(&mut self) -> Option<&mut Entry> {
-        self.entries.get_mut(self.active)
     }
 
     pub fn position(&self, root: &Path) -> Option<usize> {
@@ -212,7 +199,6 @@ mod tests {
         reg.open(Path::new("/home/ana/Nube/Trabajo"));
         reg.entries[1].name = "Trabajo\tcon tabulador".to_string();
         reg.entries[1].color = "#1c71d8".to_string();
-        reg.entries[1].remote = "davs://cloud.example.com/remote.php/dav/spaces/abc/".to_string();
         reg.select(0);
         reg.save(&path).unwrap();
 
@@ -223,7 +209,6 @@ mod tests {
         // El tabulador del nombre no parte la línea en más campos.
         assert_eq!(releida.entries[1].name, "Trabajo con tabulador");
         assert_eq!(releida.entries[1].color, "#1c71d8");
-        assert_eq!(releida.entries[1].remote, reg.entries[1].remote);
         assert_eq!(
             releida.current().unwrap().root,
             Path::new("/home/ana/Notas")

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:57+0100\n"
+"POT-Creation-Date: 2027-01-01 17:25+0100\n"
 "PO-Revision-Date: 2026-12-31 12:00+0100\n"
 "Last-Translator: Scribe contributors\n"
 "Language-Team: none\n"
@@ -16,270 +16,381 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/main.rs:281
+#: src/main.rs:293
 msgid "Recover unsaved documents?"
 msgstr "Återställa ej sparade dokument?"
 
-#: src/main.rs:284
+#: src/main.rs:296
 msgid "_Recover All"
 msgstr "_Återställ alla"
 
-#: src/main.rs:285
+#: src/main.rs:297
 msgid "_Discard All"
 msgstr "_Förkasta alla"
 
-#: src/main.rs:286
+#: src/main.rs:298
 msgid "Decide Later"
 msgstr "Bestäm senare"
 
-#: src/window.rs:200 src/window.rs:731 src/window.rs:2985
+#: src/window.rs:240 src/window.rs:1177 src/shortcuts.ui:184
+msgid "Today's Note"
+msgstr ""
+
+#: src/window.rs:242 src/window.rs:1182 src/shortcuts.ui:190
+msgid "New Note in Inbox"
+msgstr ""
+
+#: src/window.rs:244
+msgid "Links That Lead Nowhere…"
+msgstr ""
+
+#: src/window.rs:248
+msgid "Sort Notes by Last Edited"
+msgstr ""
+
+#: src/window.rs:323 src/window.rs:918 src/window.rs:4295
 msgid "_Save"
 msgstr "_Spara"
 
-#: src/window.rs:201
+#: src/window.rs:324
 msgid "Save _As…"
 msgstr "Spara _som…"
 
-#: src/window.rs:202
+#: src/window.rs:325
 msgid "Export to _PDF…"
 msgstr "Exportera till _PDF…"
 
-#: src/window.rs:203
+#: src/window.rs:326
 msgid "Print Pre_view…"
 msgstr "Förhands_visa utskrift…"
 
-#: src/window.rs:212 src/shortcuts.ui:160
+#: src/window.rs:333
+msgid "Add a Folder as _Vault…"
+msgstr ""
+
+#: src/window.rs:337
+msgid "Open Folder as _Vault…"
+msgstr ""
+
+#: src/window.rs:355 src/shortcuts.ui:160
 msgid "Sidebar"
 msgstr "Sidopanel"
 
-#: src/window.rs:215 src/shortcuts.ui:166
+#: src/window.rs:359 src/window.rs:1210 src/shortcuts.ui:166
+msgid "Vault"
+msgstr ""
+
+#: src/window.rs:363 src/shortcuts.ui:178
 msgid "Reading Mode"
 msgstr "Läsläge"
 
-#: src/window.rs:216 src/shortcuts.ui:184
+#: src/window.rs:364 src/shortcuts.ui:208
 msgid "Focus Mode"
 msgstr "Fokusläge"
 
-#: src/window.rs:220
+#: src/window.rs:368
 msgid "_Preferences"
 msgstr "_Inställningar"
 
-#: src/window.rs:222
+#: src/window.rs:370
 msgid "_Keyboard Shortcuts"
 msgstr "_Kortkommandon"
 
-#: src/window.rs:225
+#: src/window.rs:375
+#, fuzzy
+msgid "_About Scribe Vault"
+msgstr "_Om Scribe"
+
+#: src/window.rs:376
 msgid "_About Scribe"
 msgstr "_Om Scribe"
 
-#: src/window.rs:441 src/window.rs:1454
+#: src/window.rs:598 src/window.rs:1833
 msgid "File deleted on disk; save to recreate it"
 msgstr "Filen har raderats från disken; spara för att återskapa den"
 
-#: src/window.rs:443 src/window.rs:1446
+#: src/window.rs:600 src/window.rs:1825
+#, rust-format
 msgid "Could not reload: {e}"
 msgstr "Kunde inte läsa in igen: {e}"
 
-#: src/window.rs:534 src/window.rs:589 src/window.rs:1148 src/window.rs:1770
-#: src/window.rs:2051
+#: src/window.rs:721 src/window.rs:776 src/window.rs:1486 src/window.rs:2156
+#: src/window.rs:3008 src/vault/panel.rs:1486
 msgid "Untitled"
 msgstr "Namnlös"
 
-#: src/window.rs:630
+#: src/window.rs:817
 msgid "Draft"
 msgstr "Utkast"
 
-#: src/window.rs:634
+#: src/window.rs:821
 msgid "Unsaved draft"
 msgstr "Ej sparat utkast"
 
-#: src/window.rs:724 src/window.rs:2978
+#: src/window.rs:911 src/window.rs:4288
+#, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "Spara ändringar i ”{name}”?"
 
-#: src/window.rs:726 src/window.rs:2980
+#: src/window.rs:913 src/window.rs:4290
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Om du stänger utan att spara förlorar du det du har skrivit."
 
-#: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
+#: src/window.rs:916 src/window.rs:1894 src/window.rs:4293
+#: src/vault/panel.rs:1602
 msgid "_Cancel"
 msgstr "_Avbryt"
 
-#: src/window.rs:730 src/window.rs:2984
+#: src/window.rs:917 src/window.rs:4294
 msgid "_Discard"
 msgstr "_Förkasta"
 
-#: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
+#: src/window.rs:954 src/window.rs:997 src/window.rs:4335 src/window.rs:4376
 msgid "The document changed while saving: save again to write the latest text"
 msgstr ""
 "Dokumentet ändrades medan det sparades: spara igen för att skriva den "
 "senaste texten"
 
-#: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
+#: src/window.rs:968 src/window.rs:1012 src/window.rs:4349 src/window.rs:4387
+#, rust-format
 msgid "Could not save: {e}"
 msgstr "Kunde inte spara: {e}"
 
-#: src/window.rs:878
+#: src/window.rs:1068
 msgid "Documents"
 msgstr "Dokument"
 
-#: src/window.rs:888
+#: src/window.rs:1081 src/window.rs:2450
 msgid "Filter recents…"
 msgstr "Filtrera senaste…"
 
-#: src/window.rs:917
+#: src/window.rs:1191 src/vault_report.rs:55
+msgid "Links That Lead Nowhere"
+msgstr ""
+
+#: src/window.rs:1196
+msgid "Sort by Last Edited"
+msgstr ""
+
+#: src/window.rs:1213
+msgid "Beta"
+msgstr ""
+
+#: src/window.rs:1225
+msgid "Backlinks"
+msgstr ""
+
+#: src/window.rs:1248
 msgid "Recents"
 msgstr "Senaste"
 
-#: src/window.rs:919
+#: src/window.rs:1254
 msgid "Contents"
 msgstr "Innehåll"
 
-#: src/window.rs:977
+#: src/window.rs:1315
 msgid "Search"
 msgstr "Sök"
 
-#: src/window.rs:984
+#: src/window.rs:1322
 msgid "Match Case"
 msgstr "Skiftlägeskänslig"
 
-#: src/window.rs:988
+#: src/window.rs:1326
 msgid "Regular Expression"
 msgstr "Reguljärt uttryck"
 
-#: src/window.rs:995 src/shortcuts.ui:114
+#: src/window.rs:1333 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr "Sök föregående"
 
-#: src/window.rs:1000 src/shortcuts.ui:108
+#: src/window.rs:1338 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr "Sök nästa"
 
-#: src/window.rs:1007
+#: src/window.rs:1345
 msgid "Search & Replace"
 msgstr "Sök och ersätt"
 
-#: src/window.rs:1021 src/shortcuts.ui:102
+#: src/window.rs:1359 src/shortcuts.ui:102
 msgid "Replace"
 msgstr "Ersätt"
 
-#: src/window.rs:1025
+#: src/window.rs:1363
 msgid "_Replace"
 msgstr "_Ersätt"
 
-#: src/window.rs:1029
+#: src/window.rs:1367
 msgid "Replace _All"
 msgstr "Ersätt _alla"
 
-#: src/window.rs:1064
+#: src/window.rs:1402
 msgid "Scribe needs access to this document’s folder to show its images."
 msgstr ""
 "Scribe behöver åtkomst till det här dokumentets mapp för att visa dess "
 "bilder."
 
-#: src/window.rs:1072
+#: src/window.rs:1410
 msgid "_Show Images…"
 msgstr "_Visa bilder…"
 
-#: src/window.rs:1079
+#: src/window.rs:1417
 msgid "Close"
 msgstr "Stäng"
 
-#: src/window.rs:1125 src/window.rs:1594
+#: src/window.rs:1463 src/window.rs:1973
 msgid "No recent documents"
 msgstr "Inga senaste dokument"
 
-#: src/window.rs:1140
+#: src/window.rs:1478
 msgid "_Open"
 msgstr "_Öppna"
 
-#: src/window.rs:1142
+#: src/window.rs:1480
 msgid "Open a document (Ctrl+O)"
 msgstr "Öppna ett dokument (Ctrl+O)"
 
-#: src/window.rs:1156
+#: src/window.rs:1494
 msgid "New Tab (Ctrl+N)"
 msgstr "Ny flik (Ctrl+N)"
 
-#: src/window.rs:1164
+#: src/window.rs:1504
+msgid "Library"
+msgstr ""
+
+#: src/window.rs:1510
+msgid "Note Details"
+msgstr ""
+
+#: src/window.rs:1522
 msgid "Main menu"
 msgstr "Huvudmeny"
 
-#: src/window.rs:1172
+#: src/window.rs:1530
 msgid "Find in the document (Ctrl+F)"
 msgstr "Sök i dokumentet (Ctrl+F)"
 
-#: src/window.rs:1186
+#: src/window.rs:1544
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr "Skrivmaskinsläge (Ctrl+Skift+T)"
 
-#: src/window.rs:1291
+#: src/window.rs:1670
+#, rust-format
 msgid "{0} of {1}"
 msgstr "{0} av {1}"
 
-#: src/window.rs:1365
+#: src/window.rs:1744
 msgid "That is not this document’s folder."
 msgstr "Det är inte det här dokumentets mapp."
 
-#: src/window.rs:1486
+#: src/window.rs:1865
 msgid "This document is not linked to a file"
 msgstr "Det här dokumentet är inte kopplat till en fil"
 
-#: src/window.rs:1510
+#: src/window.rs:1889
+#, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr "Läsa in ”{name}” igen och förkasta ändringar?"
 
-#: src/window.rs:1512
+#: src/window.rs:1891
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr ""
 "Filen har ändrats på disken. Om du läser in igen förkastas dina osparade "
 "ändringar."
 
-#: src/window.rs:1516
+#: src/window.rs:1895
 msgid "_Reload"
 msgstr "_Läs in igen"
 
-#: src/window.rs:1575
+#: src/window.rs:1954
 msgid "Not found"
 msgstr "Hittades inte"
 
-#: src/window.rs:1596
+#: src/window.rs:1975 src/window.rs:2520
 msgid "No results"
 msgstr "Inga resultat"
 
-#: src/window.rs:1971
+#: src/window.rs:2381
+#, rust-format
 msgid "Could not open: {e}"
 msgstr "Kunde inte öppna: {e}"
 
-#: src/window.rs:2263
+#: src/window.rs:2458
+#, fuzzy
+msgid "Filter notes and recents…"
+msgstr "Filtrera senaste…"
+
+#: src/window.rs:2487
+msgid "Choose a folder…"
+msgstr ""
+
+#: src/window.rs:2518
+msgid "No notes in this vault"
+msgstr ""
+
+#: src/window.rs:2617 src/window.rs:3275 src/vault/panel.rs:1494
+msgid "The note could not be created"
+msgstr ""
+
+#: src/window.rs:2714
+msgid "No notes link here"
+msgstr ""
+
+#: src/window.rs:3283
+msgid "Open a folder as a vault first"
+msgstr ""
+
+#: src/window.rs:3422
 msgid "Code fences closed"
 msgstr "Kodblock stängda"
 
-#: src/window.rs:2265
+#: src/window.rs:3424
 msgid "No unclosed fences"
 msgstr "Inga öppna kodblock"
 
-#: src/window.rs:2437
+#: src/window.rs:3597
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr "Den öppna filen är skrivskyddad. Välj var du vill spara en kopia."
 
-#: src/window.rs:2489
+#: src/window.rs:3650
 msgid "That file is already open in another tab"
 msgstr "Filen är redan öppen i en annan flik"
 
-#: src/window.rs:2691
+#: src/window.rs:3812
+msgid "The vault is still in beta"
+msgstr ""
+
+#: src/window.rs:3814
+msgid ""
+"Scribe will read the folder you choose and index its notes to find links "
+"between them. It only reads; nothing is moved or rewritten unless you ask "
+"for it. This part of the editor is newer than the rest and may still change."
+msgstr ""
+
+#: src/window.rs:3820
+msgid "_Got It"
+msgstr ""
+
+#: src/window.rs:3891
+msgid "A vault has to be a folder on this computer"
+msgstr ""
+
+#: src/window.rs:3986
+#, rust-format
 msgid "{n} occurrences replaced"
 msgstr "{n} förekomster ersatta"
 
-#: src/window.rs:3174
+#: src/window.rs:4532
+#, rust-format
 msgid "Could not autosave: {e}"
 msgstr "Kunde inte spara automatiskt: {e}"
 
-#: src/editor.rs:1356
+#: src/editor.rs:1414
+#, rust-format
 msgid "[ No access to this image: {label} ]"
 msgstr "[ Ingen åtkomst till den här bilden: {label} ]"
 
-#: src/editor.rs:1902
+#: src/editor.rs:1981
 msgid ""
 "Images cannot be saved next to a document that was opened without its "
 "folder. Save the document somewhere else first."
@@ -287,63 +398,64 @@ msgstr ""
 "Bilder kan inte sparas bredvid ett dokument som öppnades utan sin mapp. "
 "Spara dokumentet någon annanstans först."
 
-#: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
+#: src/editor.rs:1987 src/editor.rs:2004 src/editor.rs:2013
 msgid "Could not save the image"
 msgstr "Kunde inte spara bilden"
 
-#: src/editor.rs:1983
+#: src/editor.rs:2062
 msgid "Save the document before pasting images"
 msgstr "Spara dokumentet innan du klistrar in bilder"
 
-#: src/editor.rs:2007 src/editor.rs:2044 src/editor.rs:2163
+#: src/editor.rs:2086 src/editor.rs:2123 src/editor.rs:2242
 msgid "Save the document before dropping images"
 msgstr "Spara dokumentet innan du släpper bilder"
 
-#: src/editor.rs:2699
+#: src/editor.rs:2795
 msgid "Small"
 msgstr "Liten"
 
-#: src/editor.rs:2700
+#: src/editor.rs:2796
 msgid "Medium"
 msgstr "Medel"
 
-#: src/editor.rs:2701
+#: src/editor.rs:2797
 msgid "Large"
 msgstr "Stor"
 
-#: src/editor.rs:2711
+#: src/editor.rs:2807
 msgid "Original size"
 msgstr "Originalstorlek"
 
-#: src/editor.rs:2717
+#: src/editor.rs:2813
 msgid "Image size"
 msgstr "Bildstorlek"
 
-#: src/editor.rs:2721
+#: src/editor.rs:2817
 msgid "Align left"
 msgstr "Vänsterjustera"
 
-#: src/editor.rs:2722
+#: src/editor.rs:2818
 msgid "Align centre"
 msgstr "Centrera"
 
-#: src/editor.rs:2723
+#: src/editor.rs:2819
 msgid "Align right"
 msgstr "Högerjustera"
 
-#: src/editor.rs:2732
+#: src/editor.rs:2828
 msgid "Alignment"
 msgstr "Justering"
 
-#: src/editor.rs:2760
+#: src/editor.rs:2856
 msgid "Ignore word"
 msgstr "Ignorera ord"
 
-#: src/editor.rs:2767
+#: src/editor.rs:2863
 msgid "Add to dictionary"
 msgstr "Lägg till i ordlista"
 
-#: src/editor.rs:2794
+#: src/editor.rs:2890
+#, rust-format
 msgid "Ctrl+click to open {url}"
 msgstr "Ctrl+klicka för att öppna {url}"
 
@@ -742,13 +854,286 @@ msgstr "Tillåta åtkomst till den här mappen?"
 msgid "_Allow Access"
 msgstr "_Tillåt åtkomst"
 
-#: src/file_manager.rs:161
+#: src/file_manager.rs:154
+msgid "Open Folder as Vault"
+msgstr ""
+
+#: src/file_manager.rs:155
+msgid "Open as Vault"
+msgstr ""
+
+#: src/file_manager.rs:189
 msgid "Save Document"
 msgstr "Spara dokument"
 
 #: src/guardado.rs:32
 msgid "This file is not valid UTF-8 text"
 msgstr "Den här filen är inte giltig UTF-8-text"
+
+#: src/vault_report.rs:76
+msgid "Every link leads somewhere"
+msgstr ""
+
+#: src/vault_report.rs:78
+msgid "No wikilink in the vault points at a missing note."
+msgstr ""
+
+#: src/vault_report.rs:96
+msgid "Creating a missing note mends every link that points at it."
+msgstr ""
+
+#: src/vault_report.rs:108
+#, rust-format
+msgid "Linked from {n} place"
+msgid_plural "Linked from {n} places"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/vault_report.rs:120
+msgid "Create"
+msgstr ""
+
+#: src/vault_report.rs:122
+msgid "Create the missing note"
+msgstr ""
+
+#: src/vault_report.rs:180
+#, rust-format
+msgid "{n} missing note"
+msgid_plural "{n} missing notes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/vault_report.rs:184
+#, rust-format
+msgid "{n} broken link"
+msgid_plural "{n} broken links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/vault_report.rs:199
+#, fuzzy, rust-format
+msgid "Line {n}"
+msgstr "Radavstånd"
+
+#: src/vault/panel.rs:231
+msgid "1 word"
+msgstr ""
+
+#: src/vault/panel.rs:232
+#, rust-format
+msgid "{} words"
+msgstr ""
+
+#: src/vault/panel.rs:263
+msgid "No Vault"
+msgstr ""
+
+#: src/vault/panel.rs:276
+msgid "Add a Folder as Vault…"
+msgstr ""
+
+#: src/vault/panel.rs:285
+#, fuzzy
+msgid "Switch Vault"
+msgstr "Växla flikar"
+
+#: src/vault/panel.rs:291
+#, fuzzy
+msgid "New Note"
+msgstr "Nytt dokument"
+
+#: src/vault/panel.rs:322
+msgid "No notebooks yet"
+msgstr ""
+
+#: src/vault/panel.rs:330
+msgid "New Notebook"
+msgstr ""
+
+#: src/vault/panel.rs:337
+msgid "Notebook name"
+msgstr ""
+
+#: src/vault/panel.rs:350
+msgid "Notebooks"
+msgstr ""
+
+#: src/vault/panel.rs:370
+msgid "Empty Trash"
+msgstr ""
+
+#: src/vault/panel.rs:377
+msgid "Cards"
+msgstr ""
+
+#: src/vault/panel.rs:382
+msgid "List"
+msgstr ""
+
+#: src/vault/panel.rs:448
+msgid "Favorite"
+msgstr ""
+
+#: src/vault/panel.rs:455
+msgid "Move to Trash"
+msgstr ""
+
+#: src/vault/panel.rs:474
+msgid "Notebook"
+msgstr ""
+
+#: src/vault/panel.rs:487
+msgid "Open a note of the vault to see its details"
+msgstr ""
+
+#: src/vault/panel.rs:653
+#, rust-format
+msgid "Inside {}"
+msgstr ""
+
+#: src/vault/panel.rs:654
+msgid "At the top of the vault"
+msgstr ""
+
+#: src/vault/panel.rs:960
+#, fuzzy
+msgid "Choose a Vault"
+msgstr "Välj en stilmall"
+
+#: src/vault/panel.rs:990
+msgid "Take off this list (the folder stays)"
+msgstr ""
+
+#: src/vault/panel.rs:1035 src/vault/panel.rs:1135
+msgid "All Notes"
+msgstr ""
+
+#: src/vault/panel.rs:1041 src/vault/panel.rs:1136
+msgid "Favorites"
+msgstr ""
+
+#: src/vault/panel.rs:1051 src/vault/panel.rs:1137
+msgid "Conflicts"
+msgstr ""
+
+#: src/vault/panel.rs:1062 src/vault/panel.rs:1138
+msgid "Trash"
+msgstr ""
+
+#: src/vault/panel.rs:1185
+msgid "1 note"
+msgstr ""
+
+#: src/vault/panel.rs:1186
+#, rust-format
+msgid "{} notes"
+msgstr ""
+
+#: src/vault/panel.rs:1192
+msgid "No Vault Open"
+msgstr ""
+
+#: src/vault/panel.rs:1194
+msgid ""
+"A vault is a folder of Markdown notes. Add one from the switcher on the left."
+msgstr ""
+
+#: src/vault/panel.rs:1200
+#, fuzzy
+msgid "No Results"
+msgstr "Inga resultat"
+
+#: src/vault/panel.rs:1201
+msgid "No note here matches the search."
+msgstr ""
+
+#: src/vault/panel.rs:1207
+msgid "The Trash Is Empty"
+msgstr ""
+
+#: src/vault/panel.rs:1212
+msgid "No Favorites Yet"
+msgstr ""
+
+#: src/vault/panel.rs:1213
+msgid "Mark a note with the star on its card."
+msgstr ""
+
+#: src/vault/panel.rs:1217
+msgid "No Notes Here Yet"
+msgstr ""
+
+#: src/vault/panel.rs:1218
+msgid "“New Note” starts one in this notebook."
+msgstr ""
+
+#: src/vault/panel.rs:1251
+msgid "Remove from Favorites"
+msgstr ""
+
+#: src/vault/panel.rs:1253
+msgid "Add to Favorites"
+msgstr ""
+
+#: src/vault/panel.rs:1328
+msgid "Put Back"
+msgstr ""
+
+#: src/vault/panel.rs:1342
+msgid "The note could not be put back"
+msgstr ""
+
+#: src/vault/panel.rs:1387
+msgid "Top of the vault"
+msgstr ""
+
+#: src/vault/panel.rs:1413
+#, rust-format
+msgid "Look of “{}”"
+msgstr ""
+
+#: src/vault/panel.rs:1508
+msgid "The notebook could not be created"
+msgstr ""
+
+#: src/vault/panel.rs:1529
+msgid "The favorite could not be saved"
+msgstr ""
+
+#: src/vault/panel.rs:1563 src/vault/panel.rs:1582
+msgid "The note could not be moved"
+msgstr ""
+
+#: src/vault/panel.rs:1573
+#, fuzzy
+msgid "Save the note before moving it to the trash"
+msgstr "Spara dokumentet innan du släpper bilder"
+
+#: src/vault/panel.rs:1578
+msgid "Moved to the trash"
+msgstr ""
+
+#: src/vault/panel.rs:1596
+msgid "Empty the Trash?"
+msgstr ""
+
+#: src/vault/panel.rs:1598
+#, rust-format
+msgid "{} notes will be deleted for good. This cannot be undone."
+msgstr ""
+
+#: src/vault/panel.rs:1603
+msgid "_Empty Trash"
+msgstr ""
+
+#: src/vault/panel.rs:1615
+msgid "The trash could not be emptied"
+msgstr ""
+
+#: src/vault/panel.rs:1635
+msgid "The look could not be saved"
+msgstr ""
 
 #: src/shortcuts.ui:11
 msgid "File"
@@ -843,433 +1228,25 @@ msgid "View"
 msgstr "Visa"
 
 #: src/shortcuts.ui:172
+msgid "Follow Link"
+msgstr ""
+
+#: src/shortcuts.ui:196
 msgid "Split View"
 msgstr "Delad vy"
 
-#: src/shortcuts.ui:178
+#: src/shortcuts.ui:202
 msgid "Sync Scrolling"
 msgstr "Synkronisera rullning"
 
-#: src/shortcuts.ui:190
+#: src/shortcuts.ui:214
 msgid "Typewriter Mode"
 msgstr "Skrivmaskinsläge"
 
-#: src/shortcuts.ui:196
+#: src/shortcuts.ui:220
 msgid "Zoom In or Out"
 msgstr "Zooma in eller ut"
 
-#: src/shortcuts.ui:202
+#: src/shortcuts.ui:226
 msgid "Preferences"
 msgstr "Inställningar"
-
-#: src/window.rs:236 src/window.rs:1173
-msgid "Today's Note"
-msgstr ""
-
-#: src/window.rs:238 src/window.rs:1178
-msgid "New Note in Inbox"
-msgstr ""
-
-#: src/window.rs:240
-msgid "Links That Lead Nowhere…"
-msgstr ""
-
-#: src/window.rs:244
-msgid "Sort Notes by Last Edited"
-msgstr ""
-
-#: src/window.rs:329
-msgid "Add a Folder as _Vault…"
-msgstr ""
-
-#: src/window.rs:333
-msgid "Open Folder as _Vault…"
-msgstr ""
-
-#: src/window.rs:355 src/window.rs:1206
-msgid "Vault"
-msgstr ""
-
-#: src/window.rs:371
-#, fuzzy
-msgid "_About Scribe Vault"
-msgstr "_Om Scribe"
-
-#: src/window.rs:1187 src/vault_report.rs:55
-msgid "Links That Lead Nowhere"
-msgstr ""
-
-#: src/window.rs:1192
-msgid "Sort by Last Edited"
-msgstr ""
-
-#: src/window.rs:1209
-msgid "Beta"
-msgstr ""
-
-#: src/window.rs:1221
-msgid "Backlinks"
-msgstr ""
-
-#: src/window.rs:1500
-msgid "Library"
-msgstr ""
-
-#: src/window.rs:1506
-msgid "Note Details"
-msgstr ""
-
-#: src/window.rs:2454
-#, fuzzy
-msgid "Filter notes and recents…"
-msgstr "Filtrera senaste…"
-
-#: src/window.rs:2483
-msgid "Choose a folder…"
-msgstr ""
-
-#: src/window.rs:2514
-msgid "No notes in this vault"
-msgstr ""
-
-#: src/window.rs:2613 src/window.rs:3258 src/vault/panel.rs:1546
-msgid "The note could not be created"
-msgstr ""
-
-#: src/window.rs:2710
-msgid "No notes link here"
-msgstr ""
-
-#: src/window.rs:3266
-msgid "Open a folder as a vault first"
-msgstr ""
-
-#: src/window.rs:3795
-msgid "The vault is still in beta"
-msgstr ""
-
-#: src/window.rs:3797
-msgid ""
-"Scribe will read the folder you choose and index its notes to find links "
-"between them. It only reads; nothing is moved or rewritten unless you ask "
-"for it. This part of the editor is newer than the rest and may still change."
-msgstr ""
-
-#: src/window.rs:3803
-msgid "_Got It"
-msgstr ""
-
-#: src/window.rs:3874
-msgid "A vault has to be a folder on this computer"
-msgstr ""
-
-#: src/file_manager.rs:154
-msgid "Open Folder as Vault"
-msgstr ""
-
-#: src/file_manager.rs:155
-msgid "Open as Vault"
-msgstr ""
-
-#: src/vault_report.rs:76
-msgid "Every link leads somewhere"
-msgstr ""
-
-#: src/vault_report.rs:78
-msgid "No wikilink in the vault points at a missing note."
-msgstr ""
-
-#: src/vault_report.rs:96
-msgid "Creating a missing note mends every link that points at it."
-msgstr ""
-
-#: src/vault_report.rs:108
-msgid "Linked from {n} place"
-msgid_plural "Linked from {n} places"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/vault_report.rs:120
-msgid "Create"
-msgstr ""
-
-#: src/vault_report.rs:122
-msgid "Create the missing note"
-msgstr ""
-
-#: src/vault_report.rs:180
-msgid "{n} missing note"
-msgid_plural "{n} missing notes"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/vault_report.rs:184
-msgid "{n} broken link"
-msgid_plural "{n} broken links"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/vault_report.rs:199
-#, fuzzy
-msgid "Line {n}"
-msgstr "Radavstånd"
-
-#: src/vault/panel.rs:234
-msgid "1 word"
-msgstr ""
-
-#: src/vault/panel.rs:235
-msgid "{} words"
-msgstr ""
-
-#: src/vault/panel.rs:282
-msgid "No Vault"
-msgstr ""
-
-#: src/vault/panel.rs:295
-msgid "Add a Folder as Vault…"
-msgstr ""
-
-#: src/vault/panel.rs:296
-msgid "OpenCloud Location…"
-msgstr ""
-
-#: src/vault/panel.rs:297
-msgid "Sync Now"
-msgstr ""
-
-#: src/vault/panel.rs:319
-#, fuzzy
-msgid "Switch Vault"
-msgstr "Växla flikar"
-
-#: src/vault/panel.rs:325
-#, fuzzy
-msgid "New Note"
-msgstr "Nytt dokument"
-
-#: src/vault/panel.rs:356
-msgid "No notebooks yet"
-msgstr ""
-
-#: src/vault/panel.rs:364
-msgid "New Notebook"
-msgstr ""
-
-#: src/vault/panel.rs:371
-msgid "Notebook name"
-msgstr ""
-
-#: src/vault/panel.rs:384
-msgid "Notebooks"
-msgstr ""
-
-#: src/vault/panel.rs:404
-msgid "Empty Trash"
-msgstr ""
-
-#: src/vault/panel.rs:411
-msgid "Cards"
-msgstr ""
-
-#: src/vault/panel.rs:416
-msgid "List"
-msgstr ""
-
-#: src/vault/panel.rs:482
-msgid "Favorite"
-msgstr ""
-
-#: src/vault/panel.rs:489
-msgid "Move to Trash"
-msgstr ""
-
-#: src/vault/panel.rs:508
-msgid "Notebook"
-msgstr ""
-
-#: src/vault/panel.rs:521
-msgid "Open a note of the vault to see its details"
-msgstr ""
-
-#: src/vault/panel.rs:698
-msgid "Inside {}"
-msgstr ""
-
-#: src/vault/panel.rs:699
-msgid "At the top of the vault"
-msgstr ""
-
-#: src/vault/panel.rs:1005
-#, fuzzy
-msgid "Choose a Vault"
-msgstr "Välj en stilmall"
-
-#: src/vault/panel.rs:1035
-msgid "Take off this list (the folder stays)"
-msgstr ""
-
-#: src/vault/panel.rs:1087 src/vault/panel.rs:1187
-msgid "All Notes"
-msgstr ""
-
-#: src/vault/panel.rs:1093 src/vault/panel.rs:1188
-msgid "Favorites"
-msgstr ""
-
-#: src/vault/panel.rs:1103 src/vault/panel.rs:1189
-msgid "Conflicts"
-msgstr ""
-
-#: src/vault/panel.rs:1114 src/vault/panel.rs:1190
-msgid "Trash"
-msgstr ""
-
-#: src/vault/panel.rs:1237
-msgid "1 note"
-msgstr ""
-
-#: src/vault/panel.rs:1238
-msgid "{} notes"
-msgstr ""
-
-#: src/vault/panel.rs:1244
-msgid "No Vault Open"
-msgstr ""
-
-#: src/vault/panel.rs:1246
-msgid ""
-"A vault is a folder of Markdown notes. Add one from the switcher on the left."
-msgstr ""
-
-#: src/vault/panel.rs:1252
-#, fuzzy
-msgid "No Results"
-msgstr "Inga resultat"
-
-#: src/vault/panel.rs:1253
-msgid "No note here matches the search."
-msgstr ""
-
-#: src/vault/panel.rs:1259
-msgid "The Trash Is Empty"
-msgstr ""
-
-#: src/vault/panel.rs:1264
-msgid "No Favorites Yet"
-msgstr ""
-
-#: src/vault/panel.rs:1265
-msgid "Mark a note with the star on its card."
-msgstr ""
-
-#: src/vault/panel.rs:1269
-msgid "No Notes Here Yet"
-msgstr ""
-
-#: src/vault/panel.rs:1270
-msgid "“New Note” starts one in this notebook."
-msgstr ""
-
-#: src/vault/panel.rs:1303
-msgid "Remove from Favorites"
-msgstr ""
-
-#: src/vault/panel.rs:1305
-msgid "Add to Favorites"
-msgstr ""
-
-#: src/vault/panel.rs:1380
-msgid "Put Back"
-msgstr ""
-
-#: src/vault/panel.rs:1394
-msgid "The note could not be put back"
-msgstr ""
-
-#: src/vault/panel.rs:1439
-msgid "Top of the vault"
-msgstr ""
-
-#: src/vault/panel.rs:1465
-msgid "Look of “{}”"
-msgstr ""
-
-#: src/vault/panel.rs:1560
-msgid "The notebook could not be created"
-msgstr ""
-
-#: src/vault/panel.rs:1581
-msgid "The favorite could not be saved"
-msgstr ""
-
-#: src/vault/panel.rs:1615 src/vault/panel.rs:1634
-msgid "The note could not be moved"
-msgstr ""
-
-#: src/vault/panel.rs:1625
-#, fuzzy
-msgid "Save the note before moving it to the trash"
-msgstr "Spara dokumentet innan du släpper bilder"
-
-#: src/vault/panel.rs:1630
-msgid "Moved to the trash"
-msgstr ""
-
-#: src/vault/panel.rs:1648
-msgid "Empty the Trash?"
-msgstr ""
-
-#: src/vault/panel.rs:1650
-msgid "{} notes will be deleted for good. This cannot be undone."
-msgstr ""
-
-#: src/vault/panel.rs:1655
-msgid "_Empty Trash"
-msgstr ""
-
-#: src/vault/panel.rs:1667
-msgid "The trash could not be emptied"
-msgstr ""
-
-#: src/vault/panel.rs:1687
-msgid "The look could not be saved"
-msgstr ""
-
-#: src/vault/panel.rs:1770
-msgid "OpenCloud Location"
-msgstr ""
-
-#: src/vault/panel.rs:1772
-msgid ""
-"Leave this empty if the OpenCloud client already syncs the folder of this "
-"vault: nothing else is needed.\n"
-"\n"
-"To sync without the client, paste the WebDAV address of the Space. OpenCloud "
-"shows it in the details of the Space once “Show WebDAV info” is on in your "
-"account settings. Sign in with an app token when asked."
-msgstr ""
-
-#: src/vault/panel.rs:1821
-msgid "Syncing…"
-msgstr ""
-
-#: src/vault/panel.rs:1864
-msgid "Everything is up to date"
-msgstr ""
-
-#: src/vault/panel.rs:1866
-msgid "{up} sent, {down} received"
-msgstr ""
-
-#: src/vault/panel.rs:1871
-msgid "{} moved to the trash"
-msgstr ""
-
-#: src/vault/panel.rs:1876
-msgid "{} conflicts: both versions were kept"
-msgstr ""
-
-#: src/vault/panel.rs:1882
-msgid "The sync did not finish"
-msgstr ""
