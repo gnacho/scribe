@@ -284,6 +284,7 @@ const CSS: &str = "
     radial-gradient(circle at 74% 120%, alpha(white, 0.14) 0, alpha(white, 0.14) 74px, transparent 75px),
     linear-gradient(115deg, alpha(black, 0.16), transparent 65%);
 }
+.vault-cover-name { font-size: 1.7em; font-weight: 800; padding: 8px 0; }
 .vault-cover .vault-badge { background: alpha(white, 0.24); }
 ";
 
@@ -758,7 +759,7 @@ impl Panel {
             .build();
         status_bar.append(&status_place);
         status_bar.append(&status_facts);
-        let cover = gtk4::Box::builder().visible(false).build();
+        let cover = gtk4::Box::builder().spacing(14).visible(false).build();
         let sheet = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Vertical)
             .vexpand(true)
@@ -2081,6 +2082,20 @@ impl Panel {
             44,
             &[],
         ));
+        let name = card.rel.rsplit('/').next().unwrap_or(&card.rel);
+        inner.cover.append(
+            &gtk4::Label::builder()
+                .label(name)
+                .tooltip_text(name)
+                .xalign(0.0)
+                .hexpand(true)
+                .wrap(true)
+                .wrap_mode(gtk4::pango::WrapMode::WordChar)
+                .lines(2)
+                .ellipsize(gtk4::pango::EllipsizeMode::End)
+                .css_classes(["vault-cover-name"])
+                .build(),
+        );
     }
 
     fn paint_inspector(&self) {

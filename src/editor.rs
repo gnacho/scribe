@@ -26,6 +26,10 @@ type ChangedCallback = Rc<RefCell<Option<Box<dyn Fn(&str)>>>>;
 type ToastCallback = Rc<RefCell<Option<Box<dyn Fn(&str)>>>>;
 
 const MIN_MARGIN: i32 = 24;
+/// Over the text. With a vault the band of the note is there already, and the
+/// text goes close to it.
+const TOP_MARGIN: i32 = 52;
+const TOP_MARGIN_IN_VAULT: i32 = 8;
 /// Lado máximo (en píxeles) de una imagen pegada o soltada; si lo supera se
 /// reescala manteniendo la proporción antes de guardarla.
 const MAX_LADO_IMAGEN: u32 = 2560;
@@ -2378,7 +2382,7 @@ impl Editor {
         view.set_tab_width(4);
         view.set_insert_spaces_instead_of_tabs(true);
         view.set_smart_backspace(true);
-        view.set_top_margin(52);
+        view.set_top_margin(TOP_MARGIN);
         view.set_bottom_margin(280);
         view.set_left_margin(MIN_MARGIN);
         view.set_right_margin(MIN_MARGIN);
@@ -3313,6 +3317,11 @@ impl Editor {
     /// más: ni se pinta, ni el Ctrl+clic hace nada especial. Repinta, porque
     /// el cambio se ve en el documento que ya está abierto (#278).
     pub fn set_vault_links(&self, links: Option<VaultLinks>) {
+        self.view.set_top_margin(if links.is_some() {
+            TOP_MARGIN_IN_VAULT
+        } else {
+            TOP_MARGIN
+        });
         *self.decoracion_ctx.vault_links.borrow_mut() = links;
         self.refresh();
     }

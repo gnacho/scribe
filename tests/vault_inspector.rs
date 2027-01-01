@@ -208,6 +208,11 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
     buffer.place_cursor(&buffer.iter_at_offset(10));
     pump(&ctx, 400);
     assert!(says("Work / one.md"));
+    // And the band, the name of the note.
+    assert!(find::<gtk4::Label>(&all, &|l| {
+        l.is_mapped() && l.has_css_class("vault-cover-name") && l.label() == "one"
+    })
+    .is_some());
     assert!(says("Line 2 of 4"));
     assert!(says("1 of 2 tasks done"));
     buffer.set_text("one two\n");

@@ -61,7 +61,8 @@ paths because the test binaries include that file through `#[path]`.
   tree and the notes it shows; with a note open, the notes of its notebook,
   its headings and its backlinks. The search looks inside the text too. The
   library of cards in place of the editor, and the inspector on the right. It also puts
-  the note in a sheet, with the cover of its notebook and a status bar under it
+  the note in a sheet, with the cover of its notebook (the name of the
+  note is in it) and a status bar under it
   (`wrap_editor`). The "Back" button is put by the window in its header bar. The layout follows Helion Notes, with
   code of our own: its license is AGPL-3.0-only and that of Scribe is not.
 - A notebook at the top with no color gets the least used one of the palette
