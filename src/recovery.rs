@@ -277,6 +277,14 @@ pub fn proteger_snapshots_existentes(dir: &Path) -> usize {
         let Ok(entradas) = fs::read_dir(dir) else {
             return 0;
         };
+        // El directorio también: `crear_dir_privado` solo corre cuando se
+        // escribe un snapshot, así que quien actualiza y no modifica nada se
+        // quedaría con el `755` que dejó el umask de la versión anterior.
+        if let Ok(meta) = fs::metadata(dir) {
+            if meta.permissions().mode() & 0o077 != 0 {
+                let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
+            }
+        }
         let mut cambiados = 0;
         for entrada in entradas.flatten() {
             let ruta = entrada.path();
@@ -394,8 +402,24 @@ mod tests {
 
         assert_eq!(proteger_snapshots_existentes(&dir), 1, "uno estrechado");
         assert_eq!(modo(&viejo), 0o600);
+        assert_eq!(modo(&dir), 0o700, "también el directorio");
         // Idempotente: lo que ya está bien no se cuenta ni se toca.
         assert_eq!(proteger_snapshots_existentes(&dir), 0, "ya estaban bien");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn el_directorio_se_estrecha_aunque_no_haya_snapshots_que_tocar() {
+        use std::os::unix::fs::PermissionsExt;
+        // Medido con el binario real: quien actualiza y abre Scribe sin
+        // modificar nada no escribe ningún snapshot, así que el directorio se
+        // quedaba con el 755 de la versión anterior.
+        let dir = tempdir();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        assert_eq!(proteger_snapshots_existentes(&dir), 0, "no hay ficheros");
+        assert_eq!(modo(&dir), 0o700);
         let _ = std::fs::remove_dir_all(dir);
     }
 
