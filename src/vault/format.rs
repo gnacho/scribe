@@ -307,15 +307,19 @@ pub fn apply(buffer: &impl IsA<gtk4::TextBuffer>, edit: &Edit) {
         line_end.forward_to_line_end();
     }
     let replace = |from: i32, to: i32, text: &str, select: (i32, i32)| {
+        // The new text goes in before the old one goes out, so that what is
+        // selected is never nothing in between: GTK would give up the primary
+        // clipboard and ask for it again, and the late news of having lost it
+        // takes the new selection away.
         buffer.begin_user_action();
+        buffer.insert(&mut buffer.iter_at_offset(to), text);
+        buffer.select_range(
+            &buffer.iter_at_offset(to + select.1),
+            &buffer.iter_at_offset(to + select.0),
+        );
         let (mut a, mut b) = (buffer.iter_at_offset(from), buffer.iter_at_offset(to));
         buffer.delete(&mut a, &mut b);
-        buffer.insert(&mut buffer.iter_at_offset(from), text);
         buffer.end_user_action();
-        buffer.select_range(
-            &buffer.iter_at_offset(from + select.1),
-            &buffer.iter_at_offset(from + select.0),
-        );
     };
     let len = |s: &str| s.chars().count() as i32;
     match edit {
