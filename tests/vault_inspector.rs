@@ -200,6 +200,18 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
     buffer.undo();
     assert_eq!(text(), "one two\n", "one press is one undo");
 
+    // ---- the status bar says where the note is and what is in it ----
+    let says = |what: &str| {
+        find::<gtk4::Label>(&all, &|l| l.is_mapped() && l.label().contains(what)).is_some()
+    };
+    buffer.set_text("one two\n- [x] three\n- [ ] four\n");
+    buffer.place_cursor(&buffer.iter_at_offset(10));
+    pump(&ctx, 400);
+    assert!(says("Work / one.md"));
+    assert!(says("Line 2 of 4"));
+    assert!(says("1 of 2 tasks done"));
+    buffer.set_text("one two\n");
+
     // ---- insert ----
     press("Insert");
     buffer.place_cursor(&buffer.iter_at_offset(3));

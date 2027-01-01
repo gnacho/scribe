@@ -91,6 +91,8 @@ pub struct Hooks {
     pub edit: Rc<dyn Fn(&Edit)>,
     /// The text selected in the open document.
     pub selected: Rc<dyn Fn() -> String>,
+    /// The open document, as it is now.
+    pub document: Rc<dyn Fn() -> Option<Document>>,
     /// The link the cursor is in, or the place for one.
     pub web_link: Rc<dyn Fn() -> Option<WebLink>>,
     /// Let the user choose a picture for the open document.
@@ -98,6 +100,36 @@ pub struct Hooks {
     /// How notes are read, and change it.
     pub reading: Rc<dyn Fn() -> Reading>,
     pub set_reading: Rc<dyn Fn(Reading)>,
+}
+
+/// A document being written, for the status bar.
+pub struct Document {
+    pub text: String,
+    /// The line the cursor is in, from 1, and how many there are.
+    pub line: i32,
+    pub lines: i32,
+}
+
+impl Document {
+    fn facts(&self) -> String {
+        let counts = super::tree::count(&self.text);
+        let mut facts = vec![
+            gettext("Line {line} of {lines}")
+                .replace("{line}", &self.line.to_string())
+                .replace("{lines}", &self.lines.to_string()),
+            words_text(counts.words),
+            gettext("{} characters").replace("{}", &self.text.chars().count().to_string()),
+        ];
+        let tasks = counts.todo + counts.done;
+        if tasks > 0 {
+            facts.push(
+                gettext("{done} of {tasks} tasks done")
+                    .replace("{done}", &counts.done.to_string())
+                    .replace("{tasks}", &tasks.to_string()),
+            );
+        }
+        facts.join("  \u{b7}  ")
+    }
 }
 
 /// A note, as much of it as a card needs.
@@ -234,10 +266,9 @@ const CSS: &str = "
 .vault-library flowboxchild { padding: 3px; border-radius: 17px; }
 .vault-fade { background-image: linear-gradient(to bottom, alpha(@popover_bg_color, 0), @popover_bg_color); }
 .vault-canvas { background-color: mix(@window_bg_color, @window_fg_color, 0.045); }
-.vault-note-bar { padding: 10px 18px 0 18px; }
-.vault-note-bar button { font-weight: 700; }
+.vault-status { padding: 0 24px 7px 24px; }
 .vault-sheet {
-  margin: 10px 18px 18px 18px;
+  margin: 14px 18px 7px 18px;
   border-radius: 16px;
   background-color: @view_bg_color;
   border: 1px solid alpha(@window_fg_color, 0.10);
@@ -264,12 +295,12 @@ struct Inner {
     tools: Inspector,
 
     page: gtk4::Box,
-    note_bar: gtk4::Box,
+    back: gtk4::Button,
+    status_bar: gtk4::Box,
+    status_place: gtk4::Label,
+    status_facts: gtk4::Label,
     sheet: gtk4::Box,
     cover: gtk4::Box,
-    crumb_notebook: gtk4::Button,
-    crumb_sep: gtk4::Label,
-    crumb_title: gtk4::Label,
 
     switcher_icon: gtk4::Box,
     switcher_label: gtk4::Label,
@@ -697,8 +728,8 @@ impl Panel {
 
         // ------------------------------- note -----------------------------
         // The note is a sheet of paper on a darker table, as in Helion: what
-        // is written is set apart from what surrounds it. Over it, the way
-        // back to the library and where the note is.
+        // is written is set apart from what surrounds it. The way back to the
+        // library goes in the header bar, where the window puts it.
         let back = gtk4::Button::builder()
             .child(
                 &adw::ButtonContent::builder()
@@ -707,30 +738,26 @@ impl Panel {
                     .build(),
             )
             .tooltip_text(gettext("Back to the Library"))
-            .build();
-        let crumb_notebook = gtk4::Button::builder()
-            .css_classes(vec!["flat".to_string()])
-            .build();
-        let crumb_sep = gtk4::Label::builder()
-            .label("/")
-            .css_classes(vec!["dim-label".to_string()])
-            .build();
-        let crumb_title = gtk4::Label::builder()
-            .ellipsize(gtk4::pango::EllipsizeMode::End)
-            .margin_start(6)
-            .css_classes(vec!["heading".to_string()])
-            .build();
-        let note_bar = gtk4::Box::builder()
-            .orientation(gtk4::Orientation::Horizontal)
-            .spacing(4)
-            .css_classes(vec!["vault-note-bar".to_string()])
             .visible(false)
             .build();
-        back.set_margin_end(8);
-        note_bar.append(&back);
-        note_bar.append(&crumb_notebook);
-        note_bar.append(&crumb_sep);
-        note_bar.append(&crumb_title);
+        // Under it, in small: where the note is, and what is in it.
+        let status = |align: gtk4::Align, ellipsize| {
+            gtk4::Label::builder()
+                .halign(align)
+                .ellipsize(ellipsize)
+                .css_classes(["caption", "dim-label", "numeric"])
+                .build()
+        };
+        let status_place = status(gtk4::Align::Start, gtk4::pango::EllipsizeMode::Middle);
+        status_place.set_hexpand(true);
+        let status_facts = status(gtk4::Align::End, gtk4::pango::EllipsizeMode::End);
+        let status_bar = gtk4::Box::builder()
+            .spacing(18)
+            .css_classes(["vault-status"])
+            .visible(false)
+            .build();
+        status_bar.append(&status_place);
+        status_bar.append(&status_facts);
         let cover = gtk4::Box::builder().visible(false).build();
         let sheet = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Vertical)
@@ -738,8 +765,8 @@ impl Panel {
             .build();
         sheet.append(&cover);
         let page = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        page.append(&note_bar);
         page.append(&sheet);
+        page.append(&status_bar);
 
         // ---------------------------- inspector ---------------------------
         let info_title = label("", &["title-3"]);
@@ -881,12 +908,12 @@ impl Panel {
                 inspector,
                 tools,
                 page,
-                note_bar,
+                back,
+                status_bar,
+                status_place,
+                status_facts,
                 sheet,
                 cover,
-                crumb_notebook,
-                crumb_sep,
-                crumb_title,
                 switcher_icon,
                 switcher_label,
                 switcher,
@@ -951,24 +978,11 @@ impl Panel {
             }};
         }
 
-        back.connect_clicked(with_panel!(|p, _b| {
+        panel.inner.back.connect_clicked(with_panel!(|p, _b| {
             if let Some(h) = p.hooks() {
                 (h.show_library)(true);
             }
         }));
-        panel
-            .inner
-            .crumb_notebook
-            .connect_clicked(with_panel!(|p, _b| {
-                let path = p.inner.active_note.borrow().clone();
-                if let Some(notebook) = path.and_then(|path| p.notebook_of(&path)) {
-                    p.set_scope(if notebook.is_empty() {
-                        Scope::All
-                    } else {
-                        Scope::Notebook(notebook)
-                    });
-                }
-            }));
         panel.inner.lib_look.connect_clicked(with_panel!(|p, _b| {
             if let Scope::Notebook(rel) = p.scope() {
                 p.edit_look(Target::Notebook(rel));
@@ -1174,6 +1188,10 @@ impl Panel {
     pub fn tools(&self) -> &Inspector {
         &self.inner.tools
     }
+    /// The way back to the library. It is not for everybody: see `show_sheet`.
+    pub fn back(&self) -> &gtk4::Button {
+        &self.inner.back
+    }
     /// Put the editor in its sheet. The boxes are there for everybody, and
     /// look like nothing until there is a vault: see `show_sheet`.
     pub fn wrap_editor(&self, editor: &impl IsA<gtk4::Widget>) -> gtk4::Box {
@@ -1190,6 +1208,10 @@ impl Panel {
     /// The window went from the note to the library or back.
     pub fn set_browsing(&self, on: bool) {
         self.inner.browsing.set(on);
+        // The status bar is on the page with the sheet, and comes and goes
+        // with it: it says whether there is a vault.
+        let inside = self.inner.status_bar.get_visible();
+        self.inner.back.set_visible(inside && !on);
         match self.hooks().filter(|_| on) {
             // What was written since it was last seen is in the index, and
             // the cards show it from there.
@@ -1200,7 +1222,8 @@ impl Panel {
 
     fn show_sheet(&self, on: bool) {
         let inner = &self.inner;
-        inner.note_bar.set_visible(on);
+        inner.status_bar.set_visible(on);
+        inner.back.set_visible(on && !inner.browsing.get());
         if let Some(rail) = &*inner.rail.borrow() {
             if on {
                 rail.add_css_class("vault-rail");
@@ -1402,7 +1425,7 @@ impl Panel {
         *self.inner.active_note.borrow_mut() = path.map(Path::to_path_buf);
         self.paint_notes();
         self.paint_inspector();
-        self.look_at_link();
+        self.look_at_cursor();
     }
 
     /// The link the cursor is in, in the dialog that changes it.
@@ -1410,18 +1433,25 @@ impl Panel {
         self.answer(Ask::Link);
     }
 
-    /// Follow the cursor of a document, for the button of the links.
+    /// Follow a document while it is written, for the button of the links and
+    /// for the status bar.
     pub fn watch_cursor(&self, buffer: &impl IsA<gtk4::TextBuffer>) {
         let weak = Rc::downgrade(&self.inner);
-        buffer.as_ref().connect_cursor_position_notify(move |_| {
+        let look = move || {
             if let Some(inner) = weak.upgrade() {
-                Panel { inner }.look_at_link();
+                Panel { inner }.look_at_cursor();
             }
+        };
+        buffer.as_ref().connect_cursor_position_notify({
+            let look = look.clone();
+            move |_| look()
         });
+        // Deleting forward does not move it.
+        buffer.as_ref().connect_changed(move |_| look());
     }
 
     /// A moment after the cursor stops: finding out takes reading the note.
-    fn look_at_link(&self) {
+    fn look_at_cursor(&self) {
         if self.inner.link_waiting.replace(true) {
             return;
         }
@@ -1432,6 +1462,10 @@ impl Panel {
             let p = Panel { inner };
             let link = p.hooks().and_then(|h| (h.web_link)());
             p.inner.tools.show_link(link.is_some_and(|l| l.exists));
+            let facts = p.hooks().and_then(|h| (h.document)());
+            p.inner
+                .status_facts
+                .set_label(&facts.map(|d| d.facts()).unwrap_or_default());
         });
     }
 
@@ -2025,23 +2059,17 @@ impl Panel {
         outer.upcast()
     }
 
-    /// What is around the sheet: where the note is and the color and the icon
-    /// of its notebook. A document that is not a note of this vault has only
-    /// the way back.
-    fn paint_note_bar(&self, card: Option<&Card>, snap: &Snapshot) {
+    /// What is around the sheet: the color and the icon of the notebook of the
+    /// note, and where it is. A document that is not a note of this vault has
+    /// neither.
+    fn paint_surroundings(&self, card: Option<&Card>, snap: &Snapshot) {
         let inner = &self.inner;
-        inner.crumb_notebook.set_visible(card.is_some());
-        inner.crumb_sep.set_visible(card.is_some());
-        inner.crumb_title.set_visible(card.is_some());
+        let place = card.map(|c| format!("{}.md", c.rel.replace('/', " / ")));
+        inner
+            .status_place
+            .set_label(place.as_deref().unwrap_or_default());
         inner.cover.set_visible(card.is_some());
         let Some(card) = card else { return };
-        let place = if card.notebook.is_empty() {
-            gettext("All Notes")
-        } else {
-            card.notebook.replace('/', " / ")
-        };
-        inner.crumb_notebook.set_label(&place);
-        inner.crumb_title.set_label(&card.title);
         inner
             .cover
             .set_css_classes(&["vault-cover", &css_class("vault-band", &card.notebook)]);
@@ -2063,7 +2091,7 @@ impl Panel {
         let card = active
             .as_ref()
             .and_then(|path| snap.cards.iter().find(|c| &c.path == path));
-        self.paint_note_bar(card, &snap);
+        self.paint_surroundings(card, &snap);
         if let Some(h) = self.hooks() {
             inner.tools.show_reading((h.reading)());
         }

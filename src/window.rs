@@ -1349,6 +1349,7 @@ impl ScribeWindow {
             .popover(&popover_menu)
             .build();
         open_button.set_action_name(Some("win.open"));
+        header.pack_start(panel.back());
         header.pack_start(&open_button);
 
         let title_widget = adw::WindowTitle::new(&gettext("Untitled"), "");
@@ -1365,8 +1366,7 @@ impl ScribeWindow {
         header.pack_start(&new_tab_button);
 
         // The library of the vault takes the place of the editor. The way
-        // back to it is the "Back" button over the note (see
-        // `Panel::wrap_editor`); this is the other direction, and is only
+        // back to it is the "Back" button (`Panel::back`); this is the other direction, and is only
         // there while the library is: one button for each way.
         let library_button = gtk4::ToggleButton::builder()
             .icon_name("document-edit-symbolic")
@@ -2666,6 +2666,19 @@ impl ScribeWindow {
                             Some(buffer.text(&a, &b, true).to_string())
                         })
                         .unwrap_or_default()
+                })
+            },
+            document: {
+                let active_document = active_document.clone();
+                Rc::new(move || {
+                    let editor = &active_document()?.editor;
+                    let buffer = editor.buffer();
+                    let at = buffer.iter_at_offset(buffer.cursor_position());
+                    Some(vault::panel::Document {
+                        text: editor.text(),
+                        line: at.line() + 1,
+                        lines: buffer.line_count(),
+                    })
                 })
             },
             web_link: {
