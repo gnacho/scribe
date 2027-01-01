@@ -63,6 +63,8 @@ pub type Relocate = Rc<dyn Fn(&Path, &Path)>;
 
 /// What the panel asks of the window.
 pub struct Hooks {
+    /// Open a note just created, with the cursor under its title.
+    pub open_new: Rc<dyn Fn(&Path)>,
     /// Open this note in the editor.
     pub open: Rc<dyn Fn(&Path)>,
     /// The vault changed on disk: read it again and repaint.
@@ -2242,7 +2244,7 @@ impl Panel {
             Ok(path) => {
                 self.rescan();
                 if let Some(h) = self.hooks() {
-                    (h.open)(&path);
+                    (h.open_new)(&path);
                     (h.show_library)(false);
                 }
             }

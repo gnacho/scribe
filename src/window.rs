@@ -2682,6 +2682,11 @@ impl ScribeWindow {
                     apply_settings();
                 })
             },
+            open_new: {
+                let open_path_at = open_path_at.clone();
+                // A new note is its title, an empty line and this one.
+                Rc::new(move |path: &Path| open_path_at(&gio::File::for_path(path), 3, 1))
+            },
             open: {
                 let open_path_at = open_path_at.clone();
                 Rc::new(move |path: &Path| open_path_at(&gio::File::for_path(path), 1, 1))

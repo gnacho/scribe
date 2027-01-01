@@ -137,6 +137,7 @@ pub fn wide(icon: &str, text: &str) -> gtk4::Button {
 
 fn action(parent: &gtk4::Box, run: &Run, icon: &str, text: &str, ask: Ask) {
     let b = wide(icon, text);
+    b.set_tooltip_text(Some(text));
     let run = run.clone();
     b.connect_clicked(move |_| run(ask.clone()));
     parent.append(&b);

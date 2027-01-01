@@ -225,6 +225,19 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
         "and it comes back as it was"
     );
 
+    // ---- a new note is written under its title ----
+    press("Insert");
+    press("New Note");
+    pump(&ctx, 500);
+    let buffer = win.active_buffer().expect("the new note is open");
+    buffer.insert_at_cursor("words");
+    assert_eq!(
+        buffer
+            .text(&buffer.start_iter(), &buffer.end_iter(), true)
+            .trim_end(),
+        "# Untitled\n\nwords"
+    );
+
     win.window.close();
     pump(&ctx, 200);
     std::fs::remove_dir_all(&root).ok();
