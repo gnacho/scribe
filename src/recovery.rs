@@ -203,12 +203,95 @@ pub fn escribir_snapshot(
     ubicacion: Option<&str>,
     titulo: &str,
 ) -> Result<(), String> {
-    fs::create_dir_all(dir).map_err(|e| format!("crear {dir:?}: {e}"))?;
+    crear_dir_privado(dir)?;
     let contenido = serializar_snapshot(texto, ubicacion, titulo, ahora());
     let destino = dir.join(nombre);
     let tmp = dir.join(format!("{nombre}.tmp"));
-    fs::write(&tmp, contenido).map_err(|e| format!("escribir {tmp:?}: {e}"))?;
+    escribir_privado(&tmp, &contenido)?;
     fs::rename(&tmp, &destino).map_err(|e| format!("renombrar a {destino:?}: {e}"))
+}
+
+/// Crea el directorio de snapshots accesible solo por su dueño (`0700`).
+///
+/// El snapshot guarda texto que el usuario **no** ha decidido guardar, y lo
+/// escribe en una ruta que no ha elegido. Con el umask habitual (`022`) eso
+/// acababa en un directorio `755` legible por cualquier cuenta del equipo
+/// (issue #330).
+fn crear_dir_privado(dir: &Path) -> Result<(), String> {
+    fs::create_dir_all(dir).map_err(|e| format!("crear {dir:?}: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Se aplica siempre, no solo al crearlo, para estrechar también los
+        // directorios que dejaron las versiones anteriores.
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))
+            .map_err(|e| format!("permisos de {dir:?}: {e}"))?;
+    }
+    Ok(())
+}
+
+/// Escribe `contenido` en `ruta` de forma que nadie más pueda leerlo (`0600`).
+///
+/// El modo se fija al **crear** el fichero y no después de escribir, para que
+/// el contenido no llegue a estar un instante accesible a otros (#330).
+fn escribir_privado(ruta: &Path, contenido: &str) -> Result<(), String> {
+    use std::io::Write;
+    let mut opciones = fs::OpenOptions::new();
+    opciones.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opciones.mode(0o600);
+    }
+    let mut f = opciones
+        .open(ruta)
+        .map_err(|e| format!("escribir {ruta:?}: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // `mode` solo manda cuando el fichero se crea. Si el temporal ya
+        // existía de una ejecución anterior, conservaría sus permisos viejos,
+        // así que se estrecha antes de escribir nada dentro.
+        f.set_permissions(fs::Permissions::from_mode(0o600))
+            .map_err(|e| format!("permisos de {ruta:?}: {e}"))?;
+    }
+    f.write_all(contenido.as_bytes())
+        .map_err(|e| format!("escribir {ruta:?}: {e}"))
+}
+
+/// Estrecha a `0600` los snapshots que dejaron versiones anteriores.
+///
+/// Los que ya están en disco son los que importan a quien actualiza, porque
+/// se escribieron con el umask y pueden llevar meses ahí (#330). Devuelve
+/// cuántos cambió. Los errores se ignoran: esto es higiene, no una operación
+/// que deba impedir arrancar.
+pub fn proteger_snapshots_existentes(dir: &Path) -> usize {
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        0
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let Ok(entradas) = fs::read_dir(dir) else {
+            return 0;
+        };
+        let mut cambiados = 0;
+        for entrada in entradas.flatten() {
+            let ruta = entrada.path();
+            let Ok(meta) = entrada.metadata() else {
+                continue;
+            };
+            if !meta.is_file() || meta.permissions().mode() & 0o077 == 0 {
+                continue;
+            }
+            if fs::set_permissions(&ruta, fs::Permissions::from_mode(0o600)).is_ok() {
+                cambiados += 1;
+            }
+        }
+        cambiados
+    }
 }
 
 /// Lista los snapshots pendientes en `dir`, ordenados del más reciente al más
@@ -279,6 +362,59 @@ mod tests {
             std::env::temp_dir().join(format!("scribe-recovery-test-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[cfg(unix)]
+    fn modo(ruta: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(ruta).unwrap().permissions().mode() & 0o777
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn un_snapshot_nuevo_no_lo_puede_leer_nadie_mas() {
+        // #330: guarda texto que el usuario NO ha decidido guardar, en una
+        // ruta que no ha elegido. Con el umask habitual salía a 644.
+        let dir = tempdir().join("nido");
+        let nombre = nombre_snapshot(std::process::id(), 1);
+        escribir_snapshot(&dir, &nombre, "secreto", None, "Sin título").unwrap();
+        assert_eq!(modo(&dir.join(&nombre)), 0o600, "el snapshot");
+        assert_eq!(modo(&dir), 0o700, "el directorio");
+        let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn los_snapshots_de_versiones_anteriores_se_estrechan() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempdir();
+        let viejo = dir.join("388007-1.scribe-recovery");
+        std::fs::write(&viejo, "secreto de antes").unwrap();
+        std::fs::set_permissions(&viejo, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        assert_eq!(proteger_snapshots_existentes(&dir), 1, "uno estrechado");
+        assert_eq!(modo(&viejo), 0o600);
+        // Idempotente: lo que ya está bien no se cuenta ni se toca.
+        assert_eq!(proteger_snapshots_existentes(&dir), 0, "ya estaban bien");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn un_temporal_que_sobrevivio_no_deja_el_contenido_al_descubierto() {
+        use std::os::unix::fs::PermissionsExt;
+        // `mode` de OpenOptions solo manda al CREAR. Si el .tmp quedó de una
+        // ejecución anterior con permisos anchos, hay que estrecharlo antes
+        // de escribir dentro.
+        let dir = tempdir();
+        let nombre = nombre_snapshot(std::process::id(), 2);
+        let tmp = dir.join(format!("{nombre}.tmp"));
+        std::fs::write(&tmp, "restos").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        escribir_snapshot(&dir, &nombre, "secreto", None, "Sin título").unwrap();
+        assert_eq!(modo(&dir.join(&nombre)), 0o600);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
