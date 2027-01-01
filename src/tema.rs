@@ -302,13 +302,27 @@ impl Tema {
 /// Lo comparten el editor y el preview para que ambos pinten los mismos
 /// colores (issue #299).
 pub fn tema_activo(dark: bool) -> Tema {
-    let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
+    let ajustes = gio::Settings::new(esquema_id());
     let id = ajustes.string("theme").to_string();
     let base = if dark { Tema::oscuro() } else { Tema::claro() };
     Tema::integrado_por_id(&id).unwrap_or_else(|| {
         // Tema de usuario: ~/.local/share/scribe/themes/<id>.ini
         Tema::cargar(&Tema::dir_usuario().join(format!("{id}.ini")), &base).unwrap_or(base)
     })
+}
+
+/// The GSettings schema of the running application: Scribe Vault has its own,
+/// everything else uses Scribe's. The same rule as `settings::esquema_id`,
+/// repeated here because the modules that read a key on their own (this one,
+/// the editor, the preview) are compiled in test binaries that do not include
+/// `settings`.
+pub fn esquema_id() -> &'static str {
+    use gio::prelude::*;
+    const VAULT: &str = "io.github.gnacho.ScribeVault";
+    match gio::Application::default().and_then(|app| app.application_id()) {
+        Some(id) if id == VAULT => VAULT,
+        _ => "io.github.gnacho.Scribe",
+    }
 }
 
 #[cfg(test)]

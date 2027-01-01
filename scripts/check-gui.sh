@@ -52,7 +52,7 @@ export GSETTINGS_BACKEND=memory
 # el esquema de este árbol no tiene por qué estar instalado.
 ESQUEMAS="$TMP/schemas"
 mkdir -p "$ESQUEMAS"
-cp data/io.github.gnacho.Scribe.gschema.xml "$ESQUEMAS/"
+cp data/io.github.gnacho.Scribe.gschema.xml data/io.github.gnacho.ScribeVault.gschema.xml "$ESQUEMAS/"
 glib-compile-schemas "$ESQUEMAS"
 export GSETTINGS_SCHEMA_DIR="$ESQUEMAS"
 # Sin esto, el bus de accesibilidad y el portal se buscan por D-Bus y cada

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Scribe Vault
+Comment=Notebooks of Markdown notes, in folders you own
+Comment[es]=Cuadernos de notas en Markdown, en carpetas que son tuyas
+Exec=scribe-vault %F
+Icon=io.github.gnacho.ScribeVault
+Type=Application
+Categories=GNOME;GTK;Office;
+MimeType=text/markdown;text/x-markdown;
+Keywords=markdown;notes;vault;notebook;wiki;
+Keywords[es]=markdown;notas;bóveda;cuaderno;wiki;
+StartupNotify=true

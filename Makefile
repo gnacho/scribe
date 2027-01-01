@@ -39,17 +39,25 @@ TARGET_DIR := target
 endif
 BIN := $(TARGET_DIR)/release/scribe
 
-.PHONY: all build check check-gui check-gui-slow install locales appimage
+.PHONY: all build check check-gui check-gui-slow install install-vault locales appimage
 
 all: build
 
 build:
 	$(CARGO) build --release
 
+# Los tests que tocan preferencias miran el esquema GSettings del REPO y no el
+# que haya instalado en la máquina: uno viejo no tiene las claves nuevas, y
+# pedirle una clave que no existe no devuelve error, aborta el proceso (#274).
+SCHEMA_TEST_DIR := $(TARGET_DIR)/test-schemas
+
 check:
 	$(CARGO) fmt --all --check
 	$(CARGO) clippy --all-targets -- -D warnings
-	$(CARGO) test
+	mkdir -p "$(SCHEMA_TEST_DIR)"
+	cp data/io.github.gnacho.Scribe.gschema.xml data/io.github.gnacho.ScribeVault.gschema.xml "$(SCHEMA_TEST_DIR)/"
+	glib-compile-schemas "$(SCHEMA_TEST_DIR)"
+	GSETTINGS_SCHEMA_DIR="$(abspath $(SCHEMA_TEST_DIR))" $(CARGO) test
 
 # Los tests que abren una ventana (#301). `cargo test` no los ejecuta porque
 # están marcados `#[ignore]`, y pasarle `--ignored` tampoco sirve: GTK solo se
@@ -116,6 +124,24 @@ install: build locales
 	else \
 		rm -f "$(ICONDIR)/icon-theme.cache"; \
 	fi
+
+# Scribe Vault: el mismo árbol, otro binario y otro ID (ver Cargo.toml). Se
+# instala aparte a propósito: quien solo quiere el editor no recibe una
+# segunda aplicación en el menú. Comparte los iconos de acción y las
+# traducciones con Scribe, así que los instala también; el icono de la
+# aplicación es el de Scribe con otro nombre hasta que tenga uno suyo.
+VAULT_BIN := $(TARGET_DIR)/release/scribe-vault
+install-vault: build locales
+	install -Dm755 "$(VAULT_BIN)" "$(BINDIR)/scribe-vault"
+	install -Dm644 data/io.github.gnacho.ScribeVault.gschema.xml "$(SCHEMADIR)/io.github.gnacho.ScribeVault.gschema.xml"
+	glib-compile-schemas "$(SCHEMADIR)"
+	install -Dm644 data/io.github.gnacho.ScribeVault.desktop "$(APPDIR)/io.github.gnacho.ScribeVault.desktop"
+	install -Dm644 data/icons/hicolor/scalable/apps/io.github.gnacho.Scribe.svg "$(ICONDIR)/scalable/apps/io.github.gnacho.ScribeVault.svg"
+	install -Dm644 data/icons/hicolor/symbolic/apps/io.github.gnacho.Scribe-symbolic.svg "$(ICONDIR)/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg"
+	for icon in data/icons/hicolor/scalable/actions/*.svg; do \
+		install -Dm644 "$$icon" "$(ICONDIR)/scalable/actions/$$(basename "$$icon")"; \
+	done
+	rm -f "$(ICONDIR)/icon-theme.cache"
 
 # AppImage para uso fuera de la distro de compilación. Necesita appimagetool
 # en el PATH o en APPIMAGETOOL (ver packaging/appimage/build-appimage.sh).

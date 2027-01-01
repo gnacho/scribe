@@ -78,7 +78,6 @@ msgid "File deleted on disk; save to recreate it"
 msgstr "Файл удалён с диска; сохраните, чтобы создать его заново"
 
 #: src/window.rs:443 src/window.rs:1446
-#, rust-format
 msgid "Could not reload: {e}"
 msgstr "Не удалось перезагрузить: {e}"
 
@@ -96,7 +95,6 @@ msgid "Unsaved draft"
 msgstr "Несохранённый черновик"
 
 #: src/window.rs:724 src/window.rs:2978
-#, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "Сохранить изменения в «{name}»?"
 
@@ -119,7 +117,6 @@ msgstr ""
 "последний текст"
 
 #: src/window.rs:781 src/window.rs:825 src/window.rs:3036 src/window.rs:3073
-#, rust-format
 msgid "Could not save: {e}"
 msgstr "Не удалось сохранить: {e}"
 
@@ -177,7 +174,8 @@ msgstr "Заменить _все"
 
 #: src/window.rs:1064
 msgid "Scribe needs access to this document’s folder to show its images."
-msgstr "Scribe нужен доступ к папке этого документа, чтобы показать его изображения."
+msgstr ""
+"Scribe нужен доступ к папке этого документа, чтобы показать его изображения."
 
 #: src/window.rs:1072
 msgid "_Show Images…"
@@ -216,7 +214,6 @@ msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr "Режим пишущей машинки (Ctrl+Shift+T)"
 
 #: src/window.rs:1291
-#, rust-format
 msgid "{0} of {1}"
 msgstr "{0} из {1}"
 
@@ -229,7 +226,6 @@ msgid "This document is not linked to a file"
 msgstr "Этот документ не связан с файлом"
 
 #: src/window.rs:1510
-#, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr "Перезагрузить «{name}» и отменить изменения?"
 
@@ -250,7 +246,6 @@ msgid "No results"
 msgstr "Нет результатов"
 
 #: src/window.rs:1971
-#, rust-format
 msgid "Could not open: {e}"
 msgstr "Не удалось открыть: {e}"
 
@@ -273,17 +268,14 @@ msgid "That file is already open in another tab"
 msgstr "Этот файл уже открыт в другой вкладке"
 
 #: src/window.rs:2691
-#, rust-format
 msgid "{n} occurrences replaced"
 msgstr "Заменено вхождений: {n}"
 
 #: src/window.rs:3174
-#, rust-format
 msgid "Could not autosave: {e}"
 msgstr "Не удалось автосохранить: {e}"
 
 #: src/editor.rs:1356
-#, rust-format
 msgid "[ No access to this image: {label} ]"
 msgstr "[ Нет доступа к этому изображению: {label} ]"
 
@@ -291,7 +283,9 @@ msgstr "[ Нет доступа к этому изображению: {label} ]"
 msgid ""
 "Images cannot be saved next to a document that was opened without its "
 "folder. Save the document somewhere else first."
-msgstr "Изображения нельзя сохранить рядом с документом, открытым без его папки. Сначала сохраните документ в другое место."
+msgstr ""
+"Изображения нельзя сохранить рядом с документом, открытым без его папки. "
+"Сначала сохраните документ в другое место."
 
 #: src/editor.rs:1908 src/editor.rs:1925 src/editor.rs:1934
 msgid "Could not save the image"
@@ -350,7 +344,6 @@ msgid "Add to dictionary"
 msgstr "Добавить в словарь"
 
 #: src/editor.rs:2794
-#, rust-format
 msgid "Ctrl+click to open {url}"
 msgstr "Ctrl+клик, чтобы открыть {url}"
 
@@ -867,3 +860,418 @@ msgstr "Масштабирование"
 #: src/shortcuts.ui:202
 msgid "Preferences"
 msgstr "Параметры"
+
+#: src/window.rs:236 src/window.rs:1173
+msgid "Today's Note"
+msgstr ""
+
+#: src/window.rs:238 src/window.rs:1178
+msgid "New Note in Inbox"
+msgstr ""
+
+#: src/window.rs:240
+msgid "Links That Lead Nowhere…"
+msgstr ""
+
+#: src/window.rs:244
+msgid "Sort Notes by Last Edited"
+msgstr ""
+
+#: src/window.rs:329
+msgid "Add a Folder as _Vault…"
+msgstr ""
+
+#: src/window.rs:333
+msgid "Open Folder as _Vault…"
+msgstr ""
+
+#: src/window.rs:355 src/window.rs:1206
+msgid "Vault"
+msgstr ""
+
+#: src/window.rs:371
+#, fuzzy
+msgid "_About Scribe Vault"
+msgstr "_О программе Scribe"
+
+#: src/window.rs:1187 src/vault_report.rs:55
+msgid "Links That Lead Nowhere"
+msgstr ""
+
+#: src/window.rs:1192
+msgid "Sort by Last Edited"
+msgstr ""
+
+#: src/window.rs:1209
+msgid "Beta"
+msgstr ""
+
+#: src/window.rs:1221
+msgid "Backlinks"
+msgstr ""
+
+#: src/window.rs:1500
+msgid "Library"
+msgstr ""
+
+#: src/window.rs:1506
+msgid "Note Details"
+msgstr ""
+
+#: src/window.rs:2454
+#, fuzzy
+msgid "Filter notes and recents…"
+msgstr "Фильтр недавних…"
+
+#: src/window.rs:2483
+msgid "Choose a folder…"
+msgstr ""
+
+#: src/window.rs:2514
+msgid "No notes in this vault"
+msgstr ""
+
+#: src/window.rs:2613 src/window.rs:3258 src/vault/panel.rs:1546
+msgid "The note could not be created"
+msgstr ""
+
+#: src/window.rs:2710
+msgid "No notes link here"
+msgstr ""
+
+#: src/window.rs:3266
+msgid "Open a folder as a vault first"
+msgstr ""
+
+#: src/window.rs:3795
+msgid "The vault is still in beta"
+msgstr ""
+
+#: src/window.rs:3797
+msgid ""
+"Scribe will read the folder you choose and index its notes to find links "
+"between them. It only reads; nothing is moved or rewritten unless you ask "
+"for it. This part of the editor is newer than the rest and may still change."
+msgstr ""
+
+#: src/window.rs:3803
+msgid "_Got It"
+msgstr ""
+
+#: src/window.rs:3874
+msgid "A vault has to be a folder on this computer"
+msgstr ""
+
+#: src/file_manager.rs:154
+msgid "Open Folder as Vault"
+msgstr ""
+
+#: src/file_manager.rs:155
+msgid "Open as Vault"
+msgstr ""
+
+#: src/vault_report.rs:76
+msgid "Every link leads somewhere"
+msgstr ""
+
+#: src/vault_report.rs:78
+msgid "No wikilink in the vault points at a missing note."
+msgstr ""
+
+#: src/vault_report.rs:96
+msgid "Creating a missing note mends every link that points at it."
+msgstr ""
+
+#: src/vault_report.rs:108
+msgid "Linked from {n} place"
+msgid_plural "Linked from {n} places"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: src/vault_report.rs:120
+msgid "Create"
+msgstr ""
+
+#: src/vault_report.rs:122
+msgid "Create the missing note"
+msgstr ""
+
+#: src/vault_report.rs:180
+msgid "{n} missing note"
+msgid_plural "{n} missing notes"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: src/vault_report.rs:184
+msgid "{n} broken link"
+msgid_plural "{n} broken links"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: src/vault_report.rs:199
+#, fuzzy
+msgid "Line {n}"
+msgstr "Межстрочный интервал"
+
+#: src/vault/panel.rs:234
+msgid "1 word"
+msgstr ""
+
+#: src/vault/panel.rs:235
+msgid "{} words"
+msgstr ""
+
+#: src/vault/panel.rs:282
+msgid "No Vault"
+msgstr ""
+
+#: src/vault/panel.rs:295
+msgid "Add a Folder as Vault…"
+msgstr ""
+
+#: src/vault/panel.rs:296
+msgid "OpenCloud Location…"
+msgstr ""
+
+#: src/vault/panel.rs:297
+msgid "Sync Now"
+msgstr ""
+
+#: src/vault/panel.rs:319
+#, fuzzy
+msgid "Switch Vault"
+msgstr "Переключить вкладку"
+
+#: src/vault/panel.rs:325
+#, fuzzy
+msgid "New Note"
+msgstr "Новый документ"
+
+#: src/vault/panel.rs:356
+msgid "No notebooks yet"
+msgstr ""
+
+#: src/vault/panel.rs:364
+msgid "New Notebook"
+msgstr ""
+
+#: src/vault/panel.rs:371
+msgid "Notebook name"
+msgstr ""
+
+#: src/vault/panel.rs:384
+msgid "Notebooks"
+msgstr ""
+
+#: src/vault/panel.rs:404
+msgid "Empty Trash"
+msgstr ""
+
+#: src/vault/panel.rs:411
+msgid "Cards"
+msgstr ""
+
+#: src/vault/panel.rs:416
+msgid "List"
+msgstr ""
+
+#: src/vault/panel.rs:482
+msgid "Favorite"
+msgstr ""
+
+#: src/vault/panel.rs:489
+msgid "Move to Trash"
+msgstr ""
+
+#: src/vault/panel.rs:508
+msgid "Notebook"
+msgstr ""
+
+#: src/vault/panel.rs:521
+msgid "Open a note of the vault to see its details"
+msgstr ""
+
+#: src/vault/panel.rs:698
+msgid "Inside {}"
+msgstr ""
+
+#: src/vault/panel.rs:699
+msgid "At the top of the vault"
+msgstr ""
+
+#: src/vault/panel.rs:1005
+#, fuzzy
+msgid "Choose a Vault"
+msgstr "Выберите таблицу стилей"
+
+#: src/vault/panel.rs:1035
+msgid "Take off this list (the folder stays)"
+msgstr ""
+
+#: src/vault/panel.rs:1087 src/vault/panel.rs:1187
+msgid "All Notes"
+msgstr ""
+
+#: src/vault/panel.rs:1093 src/vault/panel.rs:1188
+msgid "Favorites"
+msgstr ""
+
+#: src/vault/panel.rs:1103 src/vault/panel.rs:1189
+msgid "Conflicts"
+msgstr ""
+
+#: src/vault/panel.rs:1114 src/vault/panel.rs:1190
+msgid "Trash"
+msgstr ""
+
+#: src/vault/panel.rs:1237
+msgid "1 note"
+msgstr ""
+
+#: src/vault/panel.rs:1238
+msgid "{} notes"
+msgstr ""
+
+#: src/vault/panel.rs:1244
+msgid "No Vault Open"
+msgstr ""
+
+#: src/vault/panel.rs:1246
+msgid ""
+"A vault is a folder of Markdown notes. Add one from the switcher on the left."
+msgstr ""
+
+#: src/vault/panel.rs:1252
+#, fuzzy
+msgid "No Results"
+msgstr "Нет результатов"
+
+#: src/vault/panel.rs:1253
+msgid "No note here matches the search."
+msgstr ""
+
+#: src/vault/panel.rs:1259
+msgid "The Trash Is Empty"
+msgstr ""
+
+#: src/vault/panel.rs:1264
+msgid "No Favorites Yet"
+msgstr ""
+
+#: src/vault/panel.rs:1265
+msgid "Mark a note with the star on its card."
+msgstr ""
+
+#: src/vault/panel.rs:1269
+msgid "No Notes Here Yet"
+msgstr ""
+
+#: src/vault/panel.rs:1270
+msgid "“New Note” starts one in this notebook."
+msgstr ""
+
+#: src/vault/panel.rs:1303
+msgid "Remove from Favorites"
+msgstr ""
+
+#: src/vault/panel.rs:1305
+msgid "Add to Favorites"
+msgstr ""
+
+#: src/vault/panel.rs:1380
+msgid "Put Back"
+msgstr ""
+
+#: src/vault/panel.rs:1394
+msgid "The note could not be put back"
+msgstr ""
+
+#: src/vault/panel.rs:1439
+msgid "Top of the vault"
+msgstr ""
+
+#: src/vault/panel.rs:1465
+msgid "Look of “{}”"
+msgstr ""
+
+#: src/vault/panel.rs:1560
+msgid "The notebook could not be created"
+msgstr ""
+
+#: src/vault/panel.rs:1581
+msgid "The favorite could not be saved"
+msgstr ""
+
+#: src/vault/panel.rs:1615 src/vault/panel.rs:1634
+msgid "The note could not be moved"
+msgstr ""
+
+#: src/vault/panel.rs:1625
+#, fuzzy
+msgid "Save the note before moving it to the trash"
+msgstr "Сохраните документ перед перетаскиванием изображений"
+
+#: src/vault/panel.rs:1630
+msgid "Moved to the trash"
+msgstr ""
+
+#: src/vault/panel.rs:1648
+msgid "Empty the Trash?"
+msgstr ""
+
+#: src/vault/panel.rs:1650
+msgid "{} notes will be deleted for good. This cannot be undone."
+msgstr ""
+
+#: src/vault/panel.rs:1655
+msgid "_Empty Trash"
+msgstr ""
+
+#: src/vault/panel.rs:1667
+msgid "The trash could not be emptied"
+msgstr ""
+
+#: src/vault/panel.rs:1687
+msgid "The look could not be saved"
+msgstr ""
+
+#: src/vault/panel.rs:1770
+msgid "OpenCloud Location"
+msgstr ""
+
+#: src/vault/panel.rs:1772
+msgid ""
+"Leave this empty if the OpenCloud client already syncs the folder of this "
+"vault: nothing else is needed.\n"
+"\n"
+"To sync without the client, paste the WebDAV address of the Space. OpenCloud "
+"shows it in the details of the Space once “Show WebDAV info” is on in your "
+"account settings. Sign in with an app token when asked."
+msgstr ""
+
+#: src/vault/panel.rs:1821
+msgid "Syncing…"
+msgstr ""
+
+#: src/vault/panel.rs:1864
+msgid "Everything is up to date"
+msgstr ""
+
+#: src/vault/panel.rs:1866
+msgid "{up} sent, {down} received"
+msgstr ""
+
+#: src/vault/panel.rs:1871
+msgid "{} moved to the trash"
+msgstr ""
+
+#: src/vault/panel.rs:1876
+msgid "{} conflicts: both versions were kept"
+msgstr ""
+
+#: src/vault/panel.rs:1882
+msgid "The sync did not finish"
+msgstr ""
