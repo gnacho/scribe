@@ -593,6 +593,41 @@ impl Vault {
         })
     }
 
+    /// Give a color to each notebook at the top that has none: the one of
+    /// `palette` used the least so far. It is written down, so that it stays
+    /// when other notebooks come and go and is the same on every machine. The
+    /// ones inside take it from the one above, as always.
+    pub fn give_colors(&mut self, palette: &[&str]) {
+        let plain = FolderStyle::default().color;
+        let mut tops: Vec<&String> = self.dirs.iter().filter(|d| !d.contains('/')).collect();
+        tops.sort();
+        let (given, without): (Vec<&String>, Vec<&String>) = tops
+            .into_iter()
+            .partition(|d| self.styles.get(d).color != plain);
+        let mut times: Vec<usize> = palette
+            .iter()
+            .map(|c| {
+                let same = |d: &&&String| self.styles.get(d).color.eq_ignore_ascii_case(c);
+                given.iter().filter(same).count()
+            })
+            .collect();
+        if without.is_empty() || palette.is_empty() {
+            return;
+        }
+        for dir in without {
+            // `min_by_key` takes the first of the ones that are equal.
+            let at = (0..palette.len()).min_by_key(|i| times[*i]).unwrap_or(0);
+            times[at] += 1;
+            let mut style = self.styles.get(dir);
+            style.color = palette[at].to_string();
+            self.styles.set(dir, style);
+        }
+        // A vault that cannot be written has them all the same while open.
+        if let Err(e) = self.styles.save(&self.root) {
+            eprintln!("scribe: the colors of the notebooks could not be saved: {e}");
+        }
+    }
+
     /// Top level folders that hold notes, sorted. `Inbox` and `Journal` are
     /// in here like any other: the sidebar lists them in the same place as
     /// the rest and styles them the same way, so leaving them out would mean
@@ -1413,6 +1448,46 @@ mod tests {
         assert_eq!(escaped.parent().unwrap().parent().unwrap(), dir);
 
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn each_notebook_gets_a_color_of_its_own_and_keeps_it() {
+        let dir = temp_dir("colors");
+        for name in ["Casa", "Trabajo/Cliente", "Viajes"] {
+            fs::create_dir_all(dir.join(name)).unwrap();
+        }
+        let mut styles = FolderStyles::default();
+        let mine = FolderStyle {
+            icon: "@lucide:plane".to_string(),
+            color: "#111111".to_string(),
+        };
+        styles.set("Viajes", mine.clone());
+        styles.save(&dir).unwrap();
+        let palette = ["#aa0000", "#00aa00"];
+        let open = || {
+            let mut vault = Vault::scan(&dir).unwrap();
+            vault.give_colors(&palette);
+            vault.styles
+        };
+        let styles = open();
+        assert_eq!(styles.get("Casa").color, "#aa0000");
+        assert_eq!(styles.get("Trabajo").color, "#00aa00");
+        assert_eq!(styles.inherited("Trabajo/Cliente").color, "#00aa00");
+        assert_eq!(styles.get("Viajes"), mine, "what was chosen stays");
+
+        // One that comes first by name does not move the others.
+        fs::create_dir_all(dir.join("Amigos")).unwrap();
+        fs::remove_dir_all(dir.join("Casa")).unwrap();
+        let styles = open();
+        assert_eq!(styles.get("Amigos").color, "#aa0000", "the one left free");
+        assert_eq!(styles.get("Trabajo").color, "#00aa00");
+
+        // With nothing to give, nothing is written.
+        let file = FolderStyles::path_in(&dir);
+        fs::write(&file, fs::read_to_string(&file).unwrap() + "# mine\n").unwrap();
+        open();
+        assert!(fs::read_to_string(&file).unwrap().ends_with("# mine\n"));
+        fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

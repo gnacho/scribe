@@ -167,8 +167,11 @@ impl Snapshot {
 
 /// The GNOME palette, one step of each hue. Light enough to read on the dark
 /// sidebar and dark enough for the light one.
-const COLORS: &[&str] = &[
-    "#3584e4", "#33d17a", "#e5a50a", "#ff7800", "#e01b24", "#9141ac", "#986a44", "#9a9996",
+///
+/// The grey is not the one of `FolderStyle::default`, which means that no
+/// color was chosen.
+pub const COLORS: &[&str] = &[
+    "#3584e4", "#33d17a", "#e5a50a", "#ff7800", "#e01b24", "#9141ac", "#986a44", "#77767b",
 ];
 
 const CSS: &str = "

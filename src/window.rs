@@ -2361,7 +2361,12 @@ impl ScribeWindow {
             Rc::new(move || {
                 let index = if settings.vault_mode() {
                     match vault_root().map(vault::Vault::scan) {
-                        Some(Ok(index)) => Some(index),
+                        Some(Ok(mut index)) => {
+                            if crate::settings::edicion() == Edicion::Vault {
+                                index.give_colors(vault::panel::COLORS);
+                            }
+                            Some(index)
+                        }
                         Some(Err(e)) => {
                             eprintln!("scribe: no se pudo leer el vault: {e}");
                             None
