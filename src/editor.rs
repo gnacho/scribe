@@ -214,6 +214,8 @@ pub struct VaultLinks {
     pub resolves: Rc<dyn Fn(&str) -> bool>,
     /// Abrir la nota del enlace, creándola si todavía no existe.
     pub follow: Rc<dyn Fn(&str)>,
+    /// Ask for the text and the address of the link the cursor is in.
+    pub edit: Rc<dyn Fn()>,
 }
 
 pub struct Editor {
@@ -717,6 +719,63 @@ fn wikilink_at(
         .into_iter()
         .find(|link| offset >= link.start && offset < link.end)
         .map(|link| link.target)
+}
+
+/// The link there is at this range, or the place for one.
+fn link_in(buffer: &gtksourceview5::Buffer, range: (i32, i32)) -> vault::weblink::WebLink {
+    let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), true);
+    // The same limit as for painting them.
+    let links = if text.len() > MAX_LIVE_BYTES {
+        Vec::new()
+    } else {
+        analyze(&text).links
+    };
+    let links = links.into_iter().map(|l| (l.start..l.end, l.dest));
+    vault::weblink::here(&text, range, links)
+}
+
+fn selected_range(buffer: &gtksourceview5::Buffer) -> (i32, i32) {
+    let at = buffer.cursor_position();
+    buffer
+        .selection_bounds()
+        .map_or((at, at), |(a, b)| (a.offset(), b.offset()))
+}
+
+/// What can be done with the link under the pointer, in the context menu. The
+/// cursor goes to it, which is where the actions look for it.
+fn offer_link(
+    view: &MarkdownView,
+    buffer: &gtksourceview5::Buffer,
+    menu: &gio::Menu,
+    (x, y): (f64, f64),
+) {
+    let Some(at) = view.offset_at_position(x, y).map(|at| at as i32) else {
+        return;
+    };
+    let (from, to) = selected_range(buffer);
+    // A selection is what the menu is about, and it is not to be lost.
+    let link = if from <= at && at < to {
+        link_in(buffer, (from, to))
+    } else {
+        let link = link_in(buffer, (at, at));
+        if link.exists {
+            buffer.place_cursor(&buffer.iter_at_offset(at));
+        }
+        link
+    };
+    if !link.exists {
+        return;
+    }
+    let items = gio::Menu::new();
+    items.append(Some(&gettext("Edit Link…")), Some("link.edit"));
+    if link.to_note || crate::markdown_render::is_openable_link(&link.address) {
+        items.append(Some(&gettext("Open Link")), Some("link.open"));
+    }
+    if !link.to_note {
+        items.append(Some(&gettext("Copy Address")), Some("link.copy"));
+    }
+    items.append(Some(&gettext("Remove Link")), Some("link.remove"));
+    menu.append_section(None, &items);
 }
 
 fn abrir_en_navegador(widget: &impl IsA<gtk4::Widget>, url: &str) {
@@ -2487,6 +2546,43 @@ impl Editor {
         grupo_imagen.add_action(&alinear);
         view.insert_action_group("imagen", Some(&grupo_imagen));
 
+        // The link the cursor is in (see `offer_link`).
+        let of_link = gio::SimpleActionGroup::new();
+        for name in ["edit", "open", "copy", "remove"] {
+            let action = gio::SimpleAction::new(name, None);
+            let (view, buffer) = (view.downgrade(), buffer.downgrade());
+            let vault_links = decoracion_ctx.vault_links.clone();
+            action.connect_activate(move |_, _| {
+                let (Some(view), Some(buffer)) = (view.upgrade(), buffer.upgrade()) else {
+                    return;
+                };
+                let link = link_in(&buffer, selected_range(&buffer));
+                if !link.exists {
+                    return;
+                }
+                // Out of the borrow: following a link may open the vault again.
+                let hooks = vault_links
+                    .borrow()
+                    .as_ref()
+                    .map(|v| (v.edit.clone(), v.follow.clone()));
+                match (name, hooks) {
+                    ("edit", Some((edit, _))) => edit(),
+                    ("open", Some((_, follow))) if link.to_note => {
+                        let note = link.address.split('#').next().unwrap_or("");
+                        follow(note.trim());
+                    }
+                    ("open", _) => abrir_en_navegador(&view, &link.address),
+                    ("copy", _) => view.clipboard().set_text(&link.address),
+                    ("remove", _) => {
+                        vault::format::apply(&buffer, &link.put(&link.text, ""));
+                    }
+                    _ => {}
+                }
+            });
+            of_link.add_action(&action);
+        }
+        view.insert_action_group("link", Some(&of_link));
+
         let editor = Self {
             widget,
             view,
@@ -2767,6 +2863,7 @@ impl Editor {
         let menu_buffer = self.buffer.clone();
         let menu_ortografia = self.decoracion_ctx.ortografia.clone();
         let menu_modelo = self.menu_ortografia.clone();
+        let menu_vault = self.decoracion_ctx.vault_links.clone();
         menu_click.connect_pressed(move |_gesture, _n, x, y| {
             menu_modelo.remove_all();
             let (bx, by) = menu_view_click.window_to_buffer_coords(
@@ -2827,6 +2924,9 @@ impl Editor {
                 }
                 menu_modelo.append_section(Some(&gettext("Alignment")), &alineaciones);
                 return;
+            }
+            if menu_vault.borrow().is_some() {
+                offer_link(&menu_view_click, &menu_buffer, &menu_modelo, (x, y));
             }
             let Some((iter, _)) = menu_view_click.iter_at_position(bx, by) else {
                 return;
@@ -3239,6 +3339,11 @@ impl Editor {
             .into_iter()
             .find(|link| cursor >= link.start && cursor <= link.end)
             .map(|link| link.target)
+    }
+
+    /// The link the cursor is in, or what is selected to make one of it.
+    pub fn link_here(&self) -> vault::weblink::WebLink {
+        link_in(&self.buffer, selected_range(&self.buffer))
     }
 
     /// Abre la nota de un `[[wikilink]]`, creándola si todavía no existe. Sin

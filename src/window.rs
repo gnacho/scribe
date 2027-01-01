@@ -2048,6 +2048,7 @@ impl ScribeWindow {
                     });
                 }
 
+                panel.watch_cursor(&editor.buffer());
                 // The notes of the vault, while the name of one is written.
                 vault::complete::attach(editor.view(), {
                     let panel = panel.clone();
@@ -2441,6 +2442,10 @@ impl ScribeWindow {
             let documents = Rc::downgrade(&documents);
             let vault_index = vault_index.clone();
             let follow_wikilink = follow_wikilink.clone();
+            let edit_link: Rc<dyn Fn()> = {
+                let panel = panel.clone();
+                Rc::new(move || panel.edit_link())
+            };
             // Consulta el índice vivo, así que sigue valiendo después de
             // reindexar y no hay que rearmar el puente por eso.
             let resolves: Rc<dyn Fn(&str) -> bool> = {
@@ -2463,6 +2468,7 @@ impl ScribeWindow {
                     let links = activo.then(|| VaultLinks {
                         resolves: resolves.clone(),
                         follow: follow_wikilink.clone(),
+                        edit: edit_link.clone(),
                     });
                     doc.editor.set_vault_links(links);
                 }
@@ -2664,20 +2670,7 @@ impl ScribeWindow {
             },
             web_link: {
                 let active_document = active_document.clone();
-                Rc::new(move || {
-                    let buffer = active_document()?.editor.buffer();
-                    let at = buffer.cursor_position();
-                    let range = buffer
-                        .selection_bounds()
-                        .map_or((at, at), |(a, b)| (a.offset(), b.offset()));
-                    let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), true);
-                    let links = crate::markdown_render::analyze(&text).links;
-                    Some(vault::weblink::here(
-                        &text,
-                        range,
-                        links.into_iter().map(|l| (l.start..l.end, l.dest)),
-                    ))
-                })
+                Rc::new(move || Some(active_document()?.editor.link_here()))
             },
             insert_image: {
                 let active_document = active_document.clone();

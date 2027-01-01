@@ -1,4 +1,4 @@
-//! Links to pages: what the "Link" button does.
+//! Links, to pages and to notes: what the "Link" button does.
 //!
 //! The marks of a link are never shown in the editor, so there is nowhere to
 //! write the address of one by hand: it is asked for, and the same button
@@ -21,6 +21,8 @@ pub struct WebLink {
     pub text: String,
     pub address: String,
     pub exists: bool,
+    /// It is a `[[link]]`, and the address is the name of a note.
+    pub to_note: bool,
 }
 
 /// What the button has to work on. `links` are the ones of the note: the bytes
@@ -30,6 +32,25 @@ pub fn here(
     (start, end): (i32, i32),
     links: impl IntoIterator<Item = (std::ops::Range<usize>, String)>,
 ) -> WebLink {
+    for link in super::parse_wikilinks(note) {
+        if link.start as i32 <= start && end <= link.end as i32 {
+            let old: String = note
+                .chars()
+                .skip(link.start)
+                .take(link.end - link.start)
+                .collect();
+            let inside = old.trim_start_matches('[').trim_end_matches(']');
+            let (address, text) = inside.split_once('|').unwrap_or((inside, inside));
+            return WebLink {
+                from: link.start as i32,
+                text: text.trim().to_string(),
+                address: address.trim().to_string(),
+                exists: true,
+                to_note: true,
+                old,
+            };
+        }
+    }
     let chars = |bytes: usize| note[..bytes].chars().count() as i32;
     for (range, address) in links {
         let (from, to) = (chars(range.start), chars(range.end));
@@ -49,6 +70,7 @@ pub fn here(
                 text: text.to_string(),
                 address,
                 exists: true,
+                to_note: false,
             };
         }
     }
@@ -76,6 +98,7 @@ pub fn here(
             String::new()
         },
         exists: false,
+        to_note: false,
     }
 }
 
@@ -110,6 +133,19 @@ fn complete(address: &str) -> String {
         format!("{}://{address}", if at_home { "http" } else { "https" })
     } else {
         address.to_string()
+    }
+}
+
+/// The same for a link to another note.
+fn written_to_note(text: &str, note: &str) -> String {
+    let clean = |s: &str| s.replace(['[', ']', '|', '\n'], " ").trim().to_string();
+    let (text, note) = (clean(text), clean(note));
+    if note.is_empty() {
+        text
+    } else if text.is_empty() || text == note {
+        format!("[[{note}]]")
+    } else {
+        format!("[[{note}|{text}]]")
     }
 }
 
@@ -154,7 +190,17 @@ impl WebLink {
         Edit::Over {
             from: self.from,
             old: self.old.clone(),
-            text: written(text, address),
+            text: if self.to_note {
+                // A text that only repeated the name follows it.
+                let text = if text == self.text && text == self.address && !address.is_empty() {
+                    ""
+                } else {
+                    text
+                };
+                written_to_note(text, address)
+            } else {
+                written(text, address)
+            },
         }
     }
 }
@@ -171,7 +217,11 @@ pub fn ask(window: &gtk4::Window, link: WebLink, done: Rc<dyn Fn(&Edit)>) {
         .activates_default(true)
         .build();
     let address = adw::EntryRow::builder()
-        .title(gettext("Address"))
+        .title(if link.to_note {
+            gettext("Note")
+        } else {
+            gettext("Address")
+        })
         .text(&link.address)
         .input_purpose(gtk4::InputPurpose::Url)
         .activates_default(true)
@@ -280,6 +330,31 @@ mod tests {
         );
         assert_eq!(written("nas", "192.168.1.2"), "[nas](http://192.168.1.2)");
         assert_eq!(written("page", ""), "page");
+    }
+
+    #[test]
+    fn a_link_to_a_note_is_changed_as_one() {
+        let change = |note: &str, text: &str, address: &str| {
+            let link = here(note, (3, 3), []);
+            assert!(link.exists && link.to_note);
+            match link.put(text, address) {
+                Edit::Over { text, .. } => text,
+                other => panic!("{other:?}"),
+            }
+        };
+        let plain = here("[[Docker]]", (3, 3), []);
+        assert_eq!(
+            (plain.text.as_str(), plain.address.as_str()),
+            ("Docker", "Docker")
+        );
+        assert_eq!(change("[[Docker]]", "Docker", "Podman"), "[[Podman]]");
+        assert_eq!(change("[[Docker]]", "this", "Docker"), "[[Docker|this]]");
+        assert_eq!(
+            change("[[Docker#Use|this]]", "this", "Docker#Use"),
+            "[[Docker#Use|this]]"
+        );
+        assert_eq!(change("[[Docker|this]]", "this", ""), "this");
+        assert_eq!(change("[[Docker]]", "Docker", ""), "Docker");
     }
 
     #[test]

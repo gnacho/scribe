@@ -68,7 +68,8 @@ paths because the test binaries include that file through `#[path]`.
   (`Vault::give_colors`), written in `folders.tsv` so that it stays.
 - `weblink.rs`: the "Link" button. The marks of a link are never shown, so the
   address is asked for in a dialog. An address that is selected becomes a link
-  at once, and with the cursor in a link the dialog changes that one.
+  at once, and with the cursor in a link (`[[...]]` too) the dialog changes that
+  one. The context menu of a link has the same, from `offer_link` in `editor.rs`.
 - `icons.rs`: the icons of Lucide and the dialog to choose one. GTK fills the
   outline of a symbolic icon and these are strokes, so they are drawn from
   their geometry. `scripts/update-lucide.py` writes `data/lucide/icons.tsv`

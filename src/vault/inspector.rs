@@ -49,6 +49,7 @@ const WIDTHS: [i32; 3] = [620, 720, 1000];
 const SIZES: std::ops::RangeInclusive<i32> = 9..=40;
 
 pub struct Inspector {
+    link: gtk4::Button,
     pub root: gtk4::Box,
     stack: gtk4::Stack,
     reading: Rc<Cell<Option<Reading>>>,
@@ -182,7 +183,7 @@ fn line(kind: Kind) -> Ask {
     Ask::Edit(Edit::Line(kind))
 }
 
-fn insert_tab(run: &Run, known: &Known) -> gtk4::Box {
+fn insert_tab(run: &Run, known: &Known, link: &gtk4::Button) -> gtk4::Box {
     let page = column();
 
     group(&page, &gettext("Inside This Note"));
@@ -302,8 +303,12 @@ fn insert_tab(run: &Run, known: &Known) -> gtk4::Box {
     }
 
     group(&page, &gettext("At the Cursor"));
+    link.connect_clicked({
+        let run = run.clone();
+        move |_| run(Ask::Link)
+    });
+    page.append(link);
     for (icon, text, ask) in [
-        ("insert-link-symbolic", gettext("Link"), Ask::Link),
         (
             "x-office-calendar-symbolic",
             gettext("Today's Date"),
@@ -513,6 +518,7 @@ impl Inspector {
         }
 
         // ------------------------------ tabs ------------------------------
+        let link = wide("insert-link-symbolic", "");
         let stack = gtk4::Stack::builder()
             .transition_type(gtk4::StackTransitionType::Crossfade)
             .vexpand(true)
@@ -530,7 +536,7 @@ impl Inspector {
             (
                 "insert",
                 gettext("Insert"),
-                insert_tab(&run, &known).upcast(),
+                insert_tab(&run, &known, &link).upcast(),
             ),
             ("format", gettext("Format"), format_tab(&run).upcast()),
             ("style", gettext("Style"), style.upcast()),
@@ -563,7 +569,8 @@ impl Inspector {
         root.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
         root.append(&stack);
 
-        Inspector {
+        let inspector = Inspector {
+            link,
             root,
             stack,
             reading,
@@ -572,7 +579,24 @@ impl Inspector {
             fonts,
             spacings,
             widths,
+        };
+        inspector.show_link(false);
+        inspector
+    }
+
+    /// Say what the "Link" button does: whether the cursor is in a link.
+    pub fn show_link(&self, inside: bool) {
+        let text = if inside {
+            gettext("Edit Link…")
+        } else {
+            gettext("Link")
+        };
+        if self.link.tooltip_text().is_some_and(|t| t == text) {
+            return;
         }
+        self.link.set_tooltip_text(Some(&text));
+        self.link
+            .set_child(Some(&wide_face("insert-link-symbolic", &text)));
     }
 
     /// The tab on screen: `insert`, `format`, `style` or `info`.

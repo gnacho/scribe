@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 22:23+0100\n"
+"POT-Creation-Date: 2027-01-01 23:12+0100\n"
 "PO-Revision-Date: 2026-12-31 12:00+0100\n"
 "Last-Translator: Scribe contributors\n"
 "Language-Team: none\n"
@@ -48,8 +48,8 @@ msgstr ""
 msgid "Sort Notes by Last Edited"
 msgstr ""
 
-#: src/window.rs:252 src/window.rs:843 src/window.rs:4158
-#: src/vault/weblink.rs:196
+#: src/window.rs:252 src/window.rs:843 src/window.rs:4151
+#: src/vault/weblink.rs:251
 msgid "_Save"
 msgstr "_Opslaan"
 
@@ -116,8 +116,8 @@ msgstr ""
 msgid "Could not reload: {e}"
 msgstr "Kon niet opnieuw laden: {e}"
 
-#: src/window.rs:646 src/window.rs:701 src/window.rs:1354 src/window.rs:2059
-#: src/window.rs:2908 src/vault/panel.rs:2285
+#: src/window.rs:646 src/window.rs:701 src/window.rs:1354 src/window.rs:2060
+#: src/window.rs:2901 src/vault/panel.rs:2318
 msgid "Untitled"
 msgstr "Zonder titel"
 
@@ -129,40 +129,40 @@ msgstr "Concept"
 msgid "Unsaved draft"
 msgstr "Niet-opgeslagen concept"
 
-#: src/window.rs:836 src/window.rs:4151
+#: src/window.rs:836 src/window.rs:4144
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "Wijzigingen opslaan in ‘{name}’?"
 
-#: src/window.rs:838 src/window.rs:4153
+#: src/window.rs:838 src/window.rs:4146
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Als je sluit zonder op te slaan, verlies je wat je hebt geschreven."
 
-#: src/window.rs:841 src/window.rs:1790 src/window.rs:4156
-#: src/vault/weblink.rs:188 src/vault/panel.rs:2410 src/vault/panel.rs:2447
+#: src/window.rs:841 src/window.rs:1790 src/window.rs:4149
+#: src/vault/weblink.rs:243 src/vault/panel.rs:2443 src/vault/panel.rs:2480
 msgid "_Cancel"
 msgstr "_Annuleren"
 
-#: src/window.rs:842 src/window.rs:4157
+#: src/window.rs:842 src/window.rs:4150
 msgid "_Discard"
 msgstr "_Verwerpen"
 
-#: src/window.rs:879 src/window.rs:922 src/window.rs:4198 src/window.rs:4239
+#: src/window.rs:879 src/window.rs:922 src/window.rs:4191 src/window.rs:4232
 msgid "The document changed while saving: save again to write the latest text"
 msgstr ""
 "Het document is gewijzigd tijdens het opslaan: sla opnieuw op om de nieuwste "
 "tekst te schrijven"
 
-#: src/window.rs:893 src/window.rs:937 src/window.rs:4212 src/window.rs:4250
+#: src/window.rs:893 src/window.rs:937 src/window.rs:4205 src/window.rs:4243
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "Kon niet opslaan: {e}"
 
-#: src/window.rs:995 src/vault/inspector.rs:322
+#: src/window.rs:995 src/vault/inspector.rs:327
 msgid "Documents"
 msgstr "Documenten"
 
-#: src/window.rs:1028 src/window.rs:2337
+#: src/window.rs:1028 src/window.rs:2338
 msgid "Filter recents…"
 msgstr "Recente filteren…"
 
@@ -306,76 +306,94 @@ msgstr "Niet gevonden"
 msgid "No results"
 msgstr "Geen resultaten"
 
-#: src/window.rs:2284
+#: src/window.rs:2285
 #, rust-format
 msgid "Could not open: {e}"
 msgstr "Kon niet openen: {e}"
 
-#: src/window.rs:2344
+#: src/window.rs:2345
 msgid "Search your notes"
 msgstr ""
 
-#: src/window.rs:2430 src/window.rs:3175 src/vault/panel.rs:2214
-#: src/vault/panel.rs:2293
+#: src/window.rs:2431 src/window.rs:3168 src/vault/panel.rs:2247
+#: src/vault/panel.rs:2326
 msgid "The note could not be created"
 msgstr ""
 
-#: src/window.rs:2527
+#: src/window.rs:2533
 msgid "No notes link here"
 msgstr ""
 
-#: src/window.rs:2692 src/vault/panel.rs:2784
+#: src/window.rs:2685 src/vault/panel.rs:2817
 #, fuzzy
 #| msgid "Image size"
 msgid "Images"
 msgstr "Afbeeldingsgrootte"
 
-#: src/window.rs:2696
+#: src/window.rs:2689
 #, fuzzy
 msgid "Insert an Image"
 msgstr "Kies een stylesheet"
 
-#: src/window.rs:3183
+#: src/window.rs:3176
 msgid "Open a folder as a vault first"
 msgstr ""
 
-#: src/window.rs:3322
+#: src/window.rs:3315
 msgid "Code fences closed"
 msgstr "Codeblokken gesloten"
 
-#: src/window.rs:3324
+#: src/window.rs:3317
 msgid "No unclosed fences"
 msgstr "Geen open codeblokken"
 
-#: src/window.rs:3497
+#: src/window.rs:3490
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr ""
 "Het geopende bestand is alleen-lezen. Kies waar je een kopie wilt opslaan."
 
-#: src/window.rs:3550
+#: src/window.rs:3543
 msgid "That file is already open in another tab"
 msgstr "Dat bestand is al geopend in een ander tabblad"
 
-#: src/window.rs:3747
+#: src/window.rs:3740
 msgid "A vault has to be a folder on this computer"
 msgstr ""
 
-#: src/window.rs:3836
+#: src/window.rs:3829
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr "{n} keer vervangen"
 
-#: src/window.rs:4385
+#: src/window.rs:4378
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "Automatisch opslaan mislukt: {e}"
 
-#: src/editor.rs:1414
+#: src/editor.rs:770 src/vault/inspector.rs:590
+msgid "Edit Link…"
+msgstr ""
+
+#: src/editor.rs:772
+#, fuzzy
+#| msgid "Open"
+msgid "Open Link"
+msgstr "Openen"
+
+#: src/editor.rs:775
+msgid "Copy Address"
+msgstr ""
+
+#: src/editor.rs:777
+msgid "Remove Link"
+msgstr ""
+
+#: src/editor.rs:1473
 #, rust-format
 msgid "[ No access to this image: {label} ]"
 msgstr "[ Geen toegang tot deze afbeelding: {label} ]"
 
-#: src/editor.rs:1981
+#: src/editor.rs:2040
 msgid ""
 "Images cannot be saved next to a document that was opened without its "
 "folder. Save the document somewhere else first."
@@ -383,63 +401,63 @@ msgstr ""
 "Afbeeldingen kunnen niet naast een document worden opgeslagen dat zonder de "
 "bijbehorende map is geopend. Sla het document eerst ergens anders op."
 
-#: src/editor.rs:1987 src/editor.rs:2004 src/editor.rs:2013
+#: src/editor.rs:2046 src/editor.rs:2063 src/editor.rs:2072
 msgid "Could not save the image"
 msgstr "Kon de afbeelding niet opslaan"
 
-#: src/editor.rs:2062
+#: src/editor.rs:2121
 msgid "Save the document before pasting images"
 msgstr "Sla het document op voordat je afbeeldingen plakt"
 
-#: src/editor.rs:2086 src/editor.rs:2123 src/editor.rs:2242 src/editor.rs:3264
+#: src/editor.rs:2145 src/editor.rs:2182 src/editor.rs:2301 src/editor.rs:3369
 msgid "Save the document before dropping images"
 msgstr "Sla het document op voordat je afbeeldingen sleept"
 
-#: src/editor.rs:2795
+#: src/editor.rs:2892
 msgid "Small"
 msgstr "Klein"
 
-#: src/editor.rs:2796
+#: src/editor.rs:2893
 msgid "Medium"
 msgstr "Middel"
 
-#: src/editor.rs:2797
+#: src/editor.rs:2894
 msgid "Large"
 msgstr "Groot"
 
-#: src/editor.rs:2807
+#: src/editor.rs:2904
 msgid "Original size"
 msgstr "Originele grootte"
 
-#: src/editor.rs:2813
+#: src/editor.rs:2910
 msgid "Image size"
 msgstr "Afbeeldingsgrootte"
 
-#: src/editor.rs:2817
+#: src/editor.rs:2914
 msgid "Align left"
 msgstr "Links uitlijnen"
 
-#: src/editor.rs:2818
+#: src/editor.rs:2915
 msgid "Align centre"
 msgstr "Centreren"
 
-#: src/editor.rs:2819
+#: src/editor.rs:2916
 msgid "Align right"
 msgstr "Rechts uitlijnen"
 
-#: src/editor.rs:2828
+#: src/editor.rs:2925
 msgid "Alignment"
 msgstr "Uitlijning"
 
-#: src/editor.rs:2856
+#: src/editor.rs:2956
 msgid "Ignore word"
 msgstr "Woord negeren"
 
-#: src/editor.rs:2863
+#: src/editor.rs:2963
 msgid "Add to dictionary"
 msgstr "Aan woordenboek toevoegen"
 
-#: src/editor.rs:2890
+#: src/editor.rs:2990
 #, rust-format
 msgid "Ctrl+click to open {url}"
 msgstr "Ctrl+klik om {url} te openen"
@@ -500,7 +518,7 @@ msgstr "Tekst- en achtergrondkleur van het document"
 msgid "The text theme sets it"
 msgstr "Wordt bepaald door het tekstthema"
 
-#: src/preferences.rs:171 src/vault/inspector.rs:348 src/vault/weblink.rs:164
+#: src/preferences.rs:171 src/vault/inspector.rs:353 src/vault/weblink.rs:215
 msgid "Text"
 msgstr "Tekst"
 
@@ -975,654 +993,659 @@ msgstr ""
 msgid "Choose an Icon"
 msgstr "Kies een stylesheet"
 
-#: src/vault/inspector.rs:188
+#: src/vault/inspector.rs:189
 msgid "Inside This Note"
 msgstr ""
 
-#: src/vault/inspector.rs:190
+#: src/vault/inspector.rs:191
 #, fuzzy
 #| msgid "Table of contents"
 msgid "Name of the note"
 msgstr "Inhoudsopgave"
 
-#: src/vault/inspector.rs:247
+#: src/vault/inspector.rs:248
 #, fuzzy
 msgid "New Linked Note…"
 msgstr "Nieuw document"
 
-#: src/vault/inspector.rs:268
+#: src/vault/inspector.rs:269
 msgid "Link to a Note"
 msgstr ""
 
-#: src/vault/inspector.rs:277
+#: src/vault/inspector.rs:278
 msgid "Blocks"
 msgstr ""
 
-#: src/vault/inspector.rs:281
+#: src/vault/inspector.rs:282
 msgid "Table"
 msgstr ""
 
-#: src/vault/inspector.rs:282
+#: src/vault/inspector.rs:283
 #, fuzzy
 #| msgid "Column width"
 msgid "Column"
 msgstr "Kolombreedte"
 
-#: src/vault/inspector.rs:286
+#: src/vault/inspector.rs:287
 msgid "Code Block"
 msgstr ""
 
-#: src/vault/inspector.rs:289
+#: src/vault/inspector.rs:290
 #, fuzzy
 #| msgid "Image size"
 msgid "Image…"
 msgstr "Afbeeldingsgrootte"
 
-#: src/vault/inspector.rs:294
+#: src/vault/inspector.rs:295
 msgid "Lists"
 msgstr ""
 
-#: src/vault/inspector.rs:297
+#: src/vault/inspector.rs:298
 msgid "Bullets"
 msgstr ""
 
-#: src/vault/inspector.rs:298
+#: src/vault/inspector.rs:299
 msgid "Numbers"
 msgstr ""
 
-#: src/vault/inspector.rs:299 src/vault/panel.rs:1605 src/vault/panel.rs:1771
+#: src/vault/inspector.rs:300 src/vault/panel.rs:1638 src/vault/panel.rs:1804
 msgid "Tasks"
 msgstr ""
 
-#: src/vault/inspector.rs:304
+#: src/vault/inspector.rs:305
 msgid "At the Cursor"
 msgstr ""
 
-#: src/vault/inspector.rs:306
-msgid "Link"
-msgstr ""
-
-#: src/vault/inspector.rs:309
+#: src/vault/inspector.rs:314
 msgid "Today's Date"
 msgstr ""
 
-#: src/vault/inspector.rs:315
+#: src/vault/inspector.rs:320
 msgid "Divider"
 msgstr ""
 
-#: src/vault/inspector.rs:327 src/vault/panel.rs:527
+#: src/vault/inspector.rs:332 src/vault/panel.rs:528
 #, fuzzy
 msgid "New Note"
 msgstr "Nieuw document"
 
-#: src/vault/inspector.rs:336
+#: src/vault/inspector.rs:341
 #, fuzzy
 #| msgid "Reading Mode"
 msgid "Headings"
 msgstr "Leesmodus"
 
-#: src/vault/inspector.rs:343
+#: src/vault/inspector.rs:348
 #, fuzzy, rust-format
 #| msgid "Reading Mode"
 msgid "Heading {}"
 msgstr "Leesmodus"
 
-#: src/vault/inspector.rs:351 src/shortcuts.ui:125
+#: src/vault/inspector.rs:356 src/shortcuts.ui:125
 msgid "Bold"
 msgstr "Vet"
 
-#: src/vault/inspector.rs:352 src/shortcuts.ui:131
+#: src/vault/inspector.rs:357 src/shortcuts.ui:131
 msgid "Italic"
 msgstr "Cursief"
 
-#: src/vault/inspector.rs:353
+#: src/vault/inspector.rs:358
 msgid "Strikethrough"
 msgstr ""
 
-#: src/vault/inspector.rs:354 src/shortcuts.ui:137
+#: src/vault/inspector.rs:359 src/shortcuts.ui:137
 msgid "Code"
 msgstr "Code"
 
-#: src/vault/inspector.rs:360 src/vault/inspector.rs:362
+#: src/vault/inspector.rs:365 src/vault/inspector.rs:367
 msgid "Task"
 msgstr ""
 
-#: src/vault/inspector.rs:360 src/vault/panel.rs:640
+#: src/vault/inspector.rs:365 src/vault/panel.rs:641
 msgid "List"
 msgstr ""
 
-#: src/vault/inspector.rs:363
+#: src/vault/inspector.rs:368
 msgid "Bulleted List"
 msgstr ""
 
-#: src/vault/inspector.rs:364
+#: src/vault/inspector.rs:369
 msgid "Numbered List"
 msgstr ""
 
-#: src/vault/inspector.rs:375
+#: src/vault/inspector.rs:380
 msgid "Paragraph"
 msgstr ""
 
-#: src/vault/inspector.rs:377
+#: src/vault/inspector.rs:382
 msgid "Body"
 msgstr ""
 
-#: src/vault/inspector.rs:377
+#: src/vault/inspector.rs:382
 msgid "Quote"
 msgstr ""
 
-#: src/vault/inspector.rs:382
+#: src/vault/inspector.rs:387
 msgid "Plain Text"
 msgstr ""
 
-#: src/vault/inspector.rs:391
+#: src/vault/inspector.rs:396
 msgid "Move the List Item Out"
 msgstr ""
 
-#: src/vault/inspector.rs:398
+#: src/vault/inspector.rs:403
 msgid "Move the List Item In"
 msgstr ""
 
-#: src/vault/inspector.rs:421
+#: src/vault/inspector.rs:426
 #, fuzzy
 #| msgid "Font size"
 msgid "Font"
 msgstr "Lettergrootte"
 
-#: src/vault/inspector.rs:428
+#: src/vault/inspector.rs:433
 #, fuzzy
 #| msgid "Text theme"
 msgid "Text Size"
 msgstr "Tekstthema"
 
-#: src/vault/inspector.rs:439
+#: src/vault/inspector.rs:444
 msgid "Smaller Text"
 msgstr ""
 
-#: src/vault/inspector.rs:441
+#: src/vault/inspector.rs:446
 #, fuzzy
 #| msgid "Large"
 msgid "Larger Text"
 msgstr "Groot"
 
-#: src/vault/inspector.rs:459
+#: src/vault/inspector.rs:464
 #, fuzzy
 #| msgid "Line spacing"
 msgid "Line Spacing"
 msgstr "Regelafstand"
 
-#: src/vault/inspector.rs:461
+#: src/vault/inspector.rs:466
 #, fuzzy
 #| msgid "Light"
 msgid "Tight"
 msgstr "Licht"
 
-#: src/vault/inspector.rs:461 src/vault/inspector.rs:468
+#: src/vault/inspector.rs:466 src/vault/inspector.rs:473
 #, fuzzy
 #| msgid "Format"
 msgid "Normal"
 msgstr "Opmaak"
 
-#: src/vault/inspector.rs:461
+#: src/vault/inspector.rs:466
 msgid "Loose"
 msgstr ""
 
-#: src/vault/inspector.rs:466
+#: src/vault/inspector.rs:471
 #, fuzzy
 #| msgid "Page size"
 msgid "Page Width"
 msgstr "Paginagrootte"
 
-#: src/vault/inspector.rs:468
+#: src/vault/inspector.rs:473
 msgid "Narrow"
 msgstr ""
 
-#: src/vault/inspector.rs:468
+#: src/vault/inspector.rs:473
 msgid "Wide"
 msgstr ""
 
-#: src/vault/inspector.rs:476
+#: src/vault/inspector.rs:481
 msgid "Font, size, spacing and width apply to every note."
 msgstr ""
 
-#: src/vault/inspector.rs:532
+#: src/vault/inspector.rs:538
 msgid "Insert"
 msgstr ""
 
-#: src/vault/inspector.rs:535 src/shortcuts.ui:122
+#: src/vault/inspector.rs:541 src/shortcuts.ui:122
 msgid "Format"
 msgstr "Opmaak"
 
-#: src/vault/inspector.rs:536
+#: src/vault/inspector.rs:542
 #, fuzzy
 #| msgid "Stylesheet"
 msgid "Style"
 msgstr "Stylesheet"
 
-#: src/vault/inspector.rs:537
+#: src/vault/inspector.rs:543
 msgid "Info"
 msgstr ""
 
-#: src/vault/weblink.rs:169
+#: src/vault/inspector.rs:592
+msgid "Link"
+msgstr ""
+
+#: src/vault/weblink.rs:221
+#, fuzzy
+msgid "Note"
+msgstr "Nieuw document"
+
+#: src/vault/weblink.rs:223
 msgid "Address"
 msgstr ""
 
-#: src/vault/weblink.rs:182
+#: src/vault/weblink.rs:237
 msgid "Edit Link"
 msgstr ""
 
-#: src/vault/weblink.rs:184
+#: src/vault/weblink.rs:239
 msgid "Add Link"
 msgstr ""
 
-#: src/vault/weblink.rs:190
+#: src/vault/weblink.rs:245
 msgid "_Remove Link"
 msgstr ""
 
-#: src/vault/weblink.rs:198
+#: src/vault/weblink.rs:253
 msgid "_Add"
 msgstr ""
 
-#: src/vault/panel.rs:381
+#: src/vault/panel.rs:382
 msgid "1 word"
 msgstr ""
 
-#: src/vault/panel.rs:382
+#: src/vault/panel.rs:383
 #, rust-format
 msgid "{} words"
 msgstr ""
 
-#: src/vault/panel.rs:388
+#: src/vault/panel.rs:389
 msgid "1 note"
 msgstr ""
 
-#: src/vault/panel.rs:389
+#: src/vault/panel.rs:390
 #, rust-format
 msgid "{} notes"
 msgstr ""
 
-#: src/vault/panel.rs:499
+#: src/vault/panel.rs:500
 msgid "No Vault"
 msgstr ""
 
-#: src/vault/panel.rs:512 src/vault/panel.rs:1632
+#: src/vault/panel.rs:513 src/vault/panel.rs:1665
 msgid "Add a Folder as Vault…"
 msgstr ""
 
-#: src/vault/panel.rs:521
+#: src/vault/panel.rs:522
 #, fuzzy
 msgid "Switch Vault"
 msgstr "Van tabblad wisselen"
 
-#: src/vault/panel.rs:555
+#: src/vault/panel.rs:556
 msgid "No notebooks yet"
 msgstr ""
 
-#: src/vault/panel.rs:563
+#: src/vault/panel.rs:564
 msgid "New Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:569
+#: src/vault/panel.rs:570
 msgid "Notebook name"
 msgstr ""
 
-#: src/vault/panel.rs:582 src/vault/panel.rs:1601 src/vault/panel.rs:1770
+#: src/vault/panel.rs:583 src/vault/panel.rs:1634 src/vault/panel.rs:1803
 msgid "Notebooks"
 msgstr ""
 
-#: src/vault/panel.rs:616
+#: src/vault/panel.rs:617
 msgid "Empty Trash"
 msgstr ""
 
-#: src/vault/panel.rs:623
+#: src/vault/panel.rs:624
 msgid "Customize the Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:629
+#: src/vault/panel.rs:630
 msgid "Sort by Last Edited"
 msgstr ""
 
-#: src/vault/panel.rs:635
+#: src/vault/panel.rs:636
 msgid "Cards"
 msgstr ""
 
-#: src/vault/panel.rs:705
+#: src/vault/panel.rs:706
 msgid "Back"
 msgstr ""
 
-#: src/vault/panel.rs:708
+#: src/vault/panel.rs:709
 msgid "Back to the Library"
 msgstr ""
 
-#: src/vault/panel.rs:754
+#: src/vault/panel.rs:755
 msgid "Favorite"
 msgstr ""
 
-#: src/vault/panel.rs:762
+#: src/vault/panel.rs:763
 msgid "Duplicate Note"
 msgstr ""
 
-#: src/vault/panel.rs:763
+#: src/vault/panel.rs:764
 msgid "Move to Trash"
 msgstr ""
 
-#: src/vault/panel.rs:788
+#: src/vault/panel.rs:789
 msgid "Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:790
+#: src/vault/panel.rs:791
 msgid "Statistics"
 msgstr ""
 
-#: src/vault/panel.rs:792
+#: src/vault/panel.rs:793
 msgid "Actions"
 msgstr ""
 
-#: src/vault/panel.rs:801
+#: src/vault/panel.rs:802
 msgid "Open a note of the vault to see its details"
 msgstr ""
 
-#: src/vault/panel.rs:1054
+#: src/vault/panel.rs:1056
 #, rust-format
 msgid "Inside {}"
 msgstr ""
 
-#: src/vault/panel.rs:1055
+#: src/vault/panel.rs:1057
 msgid "At the top of the vault"
 msgstr ""
 
-#: src/vault/panel.rs:1483
+#: src/vault/panel.rs:1516
 #, fuzzy
 msgid "Choose a Vault"
 msgstr "Kies een stylesheet"
 
-#: src/vault/panel.rs:1506
+#: src/vault/panel.rs:1539
 #, fuzzy
 msgid "Customize the Vault"
 msgstr "Kies een stylesheet"
 
-#: src/vault/panel.rs:1528
+#: src/vault/panel.rs:1561
 msgid "Take off this list (the folder stays)"
 msgstr ""
 
-#: src/vault/panel.rs:1571 src/vault/panel.rs:1766 src/vault/panel.rs:2006
+#: src/vault/panel.rs:1604 src/vault/panel.rs:1799 src/vault/panel.rs:2039
 msgid "All Notes"
 msgstr ""
 
-#: src/vault/panel.rs:1577 src/vault/panel.rs:1767
+#: src/vault/panel.rs:1610 src/vault/panel.rs:1800
 msgid "Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1587 src/vault/panel.rs:1768
+#: src/vault/panel.rs:1620 src/vault/panel.rs:1801
 msgid "Conflicts"
 msgstr ""
 
-#: src/vault/panel.rs:1598 src/vault/panel.rs:1769
+#: src/vault/panel.rs:1631 src/vault/panel.rs:1802
 msgid "Trash"
 msgstr ""
 
-#: src/vault/panel.rs:1631
+#: src/vault/panel.rs:1664
 #, fuzzy
 msgid "New Vault"
 msgstr "Van tabblad wisselen"
 
-#: src/vault/panel.rs:1727
+#: src/vault/panel.rs:1760
 #, fuzzy
 msgid "Notes"
 msgstr "Nieuw document"
 
-#: src/vault/panel.rs:1729
+#: src/vault/panel.rs:1762
 msgid "Index"
 msgstr ""
 
-#: src/vault/panel.rs:1808
+#: src/vault/panel.rs:1841
 msgid "1 notebook"
 msgstr ""
 
-#: src/vault/panel.rs:1809
+#: src/vault/panel.rs:1842
 #, rust-format
 msgid "{} notebooks"
 msgstr ""
 
-#: src/vault/panel.rs:1816
+#: src/vault/panel.rs:1849
 msgid "No Vault Open"
 msgstr ""
 
-#: src/vault/panel.rs:1818
+#: src/vault/panel.rs:1851
 msgid ""
 "A vault is a folder of Markdown notes. Add one from the switcher on the left."
 msgstr ""
 
-#: src/vault/panel.rs:1824
+#: src/vault/panel.rs:1857
 #, fuzzy
 msgid "No Results"
 msgstr "Geen resultaten"
 
-#: src/vault/panel.rs:1825
+#: src/vault/panel.rs:1858
 msgid "No note here matches the search."
 msgstr ""
 
-#: src/vault/panel.rs:1831
+#: src/vault/panel.rs:1864
 msgid "The Trash Is Empty"
 msgstr ""
 
-#: src/vault/panel.rs:1836
+#: src/vault/panel.rs:1869
 msgid "No Favorites Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1837
+#: src/vault/panel.rs:1870
 msgid "Mark a note with the star on its card."
 msgstr ""
 
-#: src/vault/panel.rs:1841
+#: src/vault/panel.rs:1874
 msgid "No Notebooks Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1842
+#: src/vault/panel.rs:1875
 msgid "A notebook is a folder inside the vault."
 msgstr ""
 
-#: src/vault/panel.rs:1846
+#: src/vault/panel.rs:1879
 msgid "No Tasks Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1847
+#: src/vault/panel.rs:1880
 msgid "The notes with a checkbox in them are shown here."
 msgstr ""
 
-#: src/vault/panel.rs:1851
+#: src/vault/panel.rs:1884
 msgid "No Notes Here Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1852
+#: src/vault/panel.rs:1885
 msgid "“New Note” starts one in this notebook."
 msgstr ""
 
-#: src/vault/panel.rs:1899
+#: src/vault/panel.rs:1932
 msgid "Remove from Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1901
+#: src/vault/panel.rs:1934
 msgid "Add to Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1929 src/vault/panel.rs:2051
+#: src/vault/panel.rs:1962 src/vault/panel.rs:2084
 #, rust-format
 msgid "{} to do"
 msgstr ""
 
-#: src/vault/panel.rs:1930 src/vault/panel.rs:2052
+#: src/vault/panel.rs:1963 src/vault/panel.rs:2085
 #, rust-format
 msgid "{} done"
 msgstr ""
 
-#: src/vault/panel.rs:1968
+#: src/vault/panel.rs:2001
 msgid "Put Back"
 msgstr ""
 
-#: src/vault/panel.rs:1982
+#: src/vault/panel.rs:2015
 msgid "The note could not be put back"
 msgstr ""
 
-#: src/vault/panel.rs:2050
+#: src/vault/panel.rs:2083
 #, rust-format
 msgid "{} characters"
 msgstr ""
 
-#: src/vault/panel.rs:2053
+#: src/vault/panel.rs:2086
 #, rust-format
 msgid "Last change: {}"
 msgstr ""
 
-#: src/vault/panel.rs:2068
+#: src/vault/panel.rs:2101
 msgid "Top of the vault"
 msgstr ""
 
-#: src/vault/panel.rs:2094
+#: src/vault/panel.rs:2127
 #, rust-format
 msgid "Look of “{}”"
 msgstr ""
 
-#: src/vault/panel.rs:2106
+#: src/vault/panel.rs:2139
 #, fuzzy
 #| msgid "Custom"
 msgid "Customize…"
 msgstr "Aangepast"
 
-#: src/vault/panel.rs:2262
+#: src/vault/panel.rs:2295
 #, rust-format
 msgid "{} (copy)"
 msgstr ""
 
-#: src/vault/panel.rs:2273
+#: src/vault/panel.rs:2306
 msgid "The note could not be copied"
 msgstr ""
 
-#: src/vault/panel.rs:2307
+#: src/vault/panel.rs:2340
 msgid "The notebook could not be created"
 msgstr ""
 
-#: src/vault/panel.rs:2338
+#: src/vault/panel.rs:2371
 msgid "The favorite could not be saved"
 msgstr ""
 
-#: src/vault/panel.rs:2372 src/vault/panel.rs:2391
+#: src/vault/panel.rs:2405 src/vault/panel.rs:2424
 msgid "The note could not be moved"
 msgstr ""
 
-#: src/vault/panel.rs:2382
+#: src/vault/panel.rs:2415
 #, fuzzy
 msgid "Save the note before moving it to the trash"
 msgstr "Sla het document op voordat je afbeeldingen sleept"
 
-#: src/vault/panel.rs:2387
+#: src/vault/panel.rs:2420
 msgid "Moved to the trash"
 msgstr ""
 
-#: src/vault/panel.rs:2404
+#: src/vault/panel.rs:2437
 msgid "Empty the Trash?"
 msgstr ""
 
-#: src/vault/panel.rs:2406
+#: src/vault/panel.rs:2439
 #, rust-format
 msgid "Files that will go to the trash of the system: {}."
 msgstr ""
 
-#: src/vault/panel.rs:2411
+#: src/vault/panel.rs:2444
 msgid "_Empty Trash"
 msgstr ""
 
-#: src/vault/panel.rs:2440
+#: src/vault/panel.rs:2473
 msgid "Delete for Good?"
 msgstr ""
 
-#: src/vault/panel.rs:2443
+#: src/vault/panel.rs:2476
 #, rust-format
 msgid ""
 "Files that could not go to the trash of the system: {}. Deleting them cannot "
 "be undone."
 msgstr ""
 
-#: src/vault/panel.rs:2448
+#: src/vault/panel.rs:2481
 msgid "_Delete for Good"
 msgstr ""
 
-#: src/vault/panel.rs:2460
+#: src/vault/panel.rs:2493
 msgid "The trash could not be emptied"
 msgstr ""
 
-#: src/vault/panel.rs:2504
+#: src/vault/panel.rs:2537
 msgid "The look could not be saved"
 msgstr ""
 
-#: src/vault/panel.rs:2541
+#: src/vault/panel.rs:2574
 msgid "Icon"
 msgstr ""
 
-#: src/vault/panel.rs:2542
+#: src/vault/panel.rs:2575
 #, fuzzy
 #| msgid "Letter"
 msgid "First Letter"
 msgstr "Letter"
 
-#: src/vault/panel.rs:2543
+#: src/vault/panel.rs:2576
 msgid "Initials"
 msgstr ""
 
-#: src/vault/panel.rs:2544
+#: src/vault/panel.rs:2577
 msgid "Initials (camelCase)"
 msgstr ""
 
-#: src/vault/panel.rs:2545
+#: src/vault/panel.rs:2578
 msgid "Initials (snake_case)"
 msgstr ""
 
-#: src/vault/panel.rs:2546
+#: src/vault/panel.rs:2579
 msgid "Your Own Image"
 msgstr ""
 
-#: src/vault/panel.rs:2550
+#: src/vault/panel.rs:2583
 #, fuzzy
 #| msgid "Show on focus"
 msgid "Shown As"
 msgstr "Tonen bij focus"
 
-#: src/vault/panel.rs:2554
+#: src/vault/panel.rs:2587
 msgid "Choose…"
 msgstr ""
 
-#: src/vault/panel.rs:2558
+#: src/vault/panel.rs:2591
 #, fuzzy
 #| msgid "Image size"
 msgid "Image"
 msgstr "Afbeeldingsgrootte"
 
-#: src/vault/panel.rs:2559
+#: src/vault/panel.rs:2592
 msgid "A small copy is kept in the vault"
 msgstr ""
 
-#: src/vault/panel.rs:2567
+#: src/vault/panel.rs:2600
 msgid "Another Color"
 msgstr ""
 
-#: src/vault/panel.rs:2586
+#: src/vault/panel.rs:2619
 msgid "Back to the Default"
 msgstr ""
 
-#: src/vault/panel.rs:2616
+#: src/vault/panel.rs:2649
 msgid "More Icons…"
 msgstr ""
 
-#: src/vault/panel.rs:2789
+#: src/vault/panel.rs:2822
 #, fuzzy
 msgid "Choose an Image"
 msgstr "Kies een stylesheet"
 
-#: src/vault/panel.rs:2803
+#: src/vault/panel.rs:2836
 msgid "The image could not be used"
 msgstr ""
 
-#: src/vault/panel.rs:2822
+#: src/vault/panel.rs:2855
 #, rust-format
 msgid "Customize “{}”"
 msgstr ""

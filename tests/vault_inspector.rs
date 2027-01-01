@@ -249,17 +249,42 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
     assert_eq!(text(), "one [two](https://example.com)\n");
     // The same button changes the link the cursor is in, and takes it away.
     buffer.place_cursor(&buffer.iter_at_offset(6));
-    press("Link");
+    pump(&ctx, 300);
+    press("Edit Link\u{2026}");
     assert_eq!(field("Address").text(), "https://example.com");
     field("Text").set_text("three");
     asked().response("put");
     pump(&ctx, 400);
     assert_eq!(text(), "one [three](https://example.com)\n");
     buffer.place_cursor(&buffer.iter_at_offset(6));
-    press("Link");
+    pump(&ctx, 300);
+    press("Edit Link\u{2026}");
     asked().response("remove");
     pump(&ctx, 400);
     assert_eq!(text(), "one three\n");
+    // A link to a note is changed too, and not given another one inside.
+    buffer.set_text("one [[Second]]\n");
+    buffer.place_cursor(&buffer.iter_at_offset(8));
+    pump(&ctx, 300);
+    press("Edit Link\u{2026}");
+    assert_eq!(field("Note").text(), "Second");
+    field("Text").set_text("that");
+    asked().response("put");
+    pump(&ctx, 400);
+    assert_eq!(text(), "one [[Second|that]]\n");
+    // The context menu does the same.
+    let view = find::<gtk4::TextView>(&all, &|v| {
+        v.is_mapped() && v.buffer() == *buffer.upcast_ref::<gtk4::TextBuffer>()
+    })
+    .expect("the text");
+    buffer.place_cursor(&buffer.iter_at_offset(8));
+    view.activate_action("link.edit", None).expect("an action");
+    pump(&ctx, 300);
+    asked().response("cancel");
+    view.activate_action("link.remove", None)
+        .expect("an action");
+    pump(&ctx, 300);
+    assert_eq!(text(), "one that\n");
     // An address is a link at once, and one that is seen.
     buffer.set_text("https://example.com\n");
     select(0, 19);

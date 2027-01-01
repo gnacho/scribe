@@ -314,6 +314,7 @@ struct Inner {
     move_rels: RefCell<Vec<String>>,
     snapshot: RefCell<Snapshot>,
     active_note: RefCell<Option<PathBuf>>,
+    link_waiting: Cell<bool>,
     registry: RefCell<Registry>,
     /// Where the list of vaults is kept, or nowhere: the tests build a window
     /// and must not write into the configuration of whoever runs them.
@@ -923,6 +924,7 @@ impl Panel {
                 move_rels: RefCell::new(Vec::new()),
                 snapshot: RefCell::new(Snapshot::default()),
                 active_note: RefCell::new(None),
+                link_waiting: Cell::new(false),
                 registry: RefCell::new(registry),
                 registry_path,
                 hooks: RefCell::new(None),
@@ -1400,6 +1402,37 @@ impl Panel {
         *self.inner.active_note.borrow_mut() = path.map(Path::to_path_buf);
         self.paint_notes();
         self.paint_inspector();
+        self.look_at_link();
+    }
+
+    /// The link the cursor is in, in the dialog that changes it.
+    pub fn edit_link(&self) {
+        self.answer(Ask::Link);
+    }
+
+    /// Follow the cursor of a document, for the button of the links.
+    pub fn watch_cursor(&self, buffer: &impl IsA<gtk4::TextBuffer>) {
+        let weak = Rc::downgrade(&self.inner);
+        buffer.as_ref().connect_cursor_position_notify(move |_| {
+            if let Some(inner) = weak.upgrade() {
+                Panel { inner }.look_at_link();
+            }
+        });
+    }
+
+    /// A moment after the cursor stops: finding out takes reading the note.
+    fn look_at_link(&self) {
+        if self.inner.link_waiting.replace(true) {
+            return;
+        }
+        let weak = Rc::downgrade(&self.inner);
+        glib::timeout_add_local_once(std::time::Duration::from_millis(150), move || {
+            let Some(inner) = weak.upgrade() else { return };
+            inner.link_waiting.set(false);
+            let p = Panel { inner };
+            let link = p.hooks().and_then(|h| (h.web_link)());
+            p.inner.tools.show_link(link.is_some_and(|l| l.exists));
+        });
     }
 
     /// Whoever opened the vault (the folder dialog, a setting, a test), the
