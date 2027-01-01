@@ -23,11 +23,11 @@ msgstr "恢复未保存的文档？"
 
 #: src/main.rs:284
 msgid "_Recover All"
-msgstr "_全部恢复"
+msgstr "全部恢复(_R)"
 
 #: src/main.rs:285
 msgid "_Discard All"
-msgstr "_全部放弃"
+msgstr "全部放弃(_D)"
 
 #: src/main.rs:286
 msgid "Decide Later"
@@ -35,11 +35,11 @@ msgstr "稍后决定"
 
 #: src/window.rs:200 src/window.rs:731 src/window.rs:2985
 msgid "_Save"
-msgstr "_保存"
+msgstr "保存(_S)"
 
 #: src/window.rs:201
 msgid "Save _As…"
-msgstr "_另存为…"
+msgstr "另存为(_A)…"
 
 #: src/window.rs:202
 msgid "Export to _PDF…"
@@ -47,7 +47,7 @@ msgstr "导出为 _PDF…"
 
 #: src/window.rs:203
 msgid "Print Pre_view…"
-msgstr "_打印预览…"
+msgstr "打印预览(_V)…"
 
 #: src/window.rs:212 src/shortcuts.ui:160
 msgid "Sidebar"
@@ -63,15 +63,15 @@ msgstr "专注模式"
 
 #: src/window.rs:220
 msgid "_Preferences"
-msgstr "_首选项"
+msgstr "首选项(_P)"
 
 #: src/window.rs:222
 msgid "_Keyboard Shortcuts"
-msgstr "_键盘快捷键"
+msgstr "键盘快捷键(_K)"
 
 #: src/window.rs:225
 msgid "_About Scribe"
-msgstr "_关于 Scribe"
+msgstr "关于 Scribe(_A)"
 
 #: src/window.rs:441 src/window.rs:1454
 msgid "File deleted on disk; save to recreate it"
@@ -106,11 +106,11 @@ msgstr "如果不保存就关闭，你将丢失已写入的内容。"
 
 #: src/window.rs:729 src/window.rs:1515 src/window.rs:2983
 msgid "_Cancel"
-msgstr "_取消"
+msgstr "取消(_C)"
 
 #: src/window.rs:730 src/window.rs:2984
 msgid "_Discard"
-msgstr "_放弃"
+msgstr "放弃(_D)"
 
 #: src/window.rs:767 src/window.rs:810 src/window.rs:3023 src/window.rs:3063
 msgid "The document changed while saving: save again to write the latest text"
@@ -167,11 +167,11 @@ msgstr "替换"
 
 #: src/window.rs:1025
 msgid "_Replace"
-msgstr "_替换"
+msgstr "替换(_R)"
 
 #: src/window.rs:1029
 msgid "Replace _All"
-msgstr "_全部替换"
+msgstr "全部替换(_A)"
 
 #: src/window.rs:1064
 msgid "Scribe needs access to this document’s folder to show its images."
@@ -179,7 +179,7 @@ msgstr "Scribe 需要访问此文档所在的文件夹才能显示其图像。"
 
 #: src/window.rs:1072
 msgid "_Show Images…"
-msgstr "_显示图像…"
+msgstr "显示图像(_S)…"
 
 #: src/window.rs:1079
 msgid "Close"
@@ -191,7 +191,7 @@ msgstr "没有最近文档"
 
 #: src/window.rs:1140
 msgid "_Open"
-msgstr "_打开"
+msgstr "打开(_O)"
 
 #: src/window.rs:1142
 msgid "Open a document (Ctrl+O)"
@@ -237,7 +237,7 @@ msgstr "文件已在磁盘上更改。重新载入将丢弃未保存的编辑。
 
 #: src/window.rs:1516
 msgid "_Reload"
-msgstr "_重新载入"
+msgstr "重新载入(_R)"
 
 #: src/window.rs:1575
 msgid "Not found"
@@ -737,7 +737,7 @@ msgstr "允许访问此文件夹吗？"
 
 #: src/file_manager.rs:130
 msgid "_Allow Access"
-msgstr "_允许访问"
+msgstr "允许访问(_A)"
 
 #: src/file_manager.rs:161
 msgid "Save Document"
