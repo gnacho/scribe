@@ -128,16 +128,15 @@ install: build locales
 # Scribe Vault: el mismo árbol, otro binario y otro ID (ver Cargo.toml). Se
 # instala aparte a propósito: quien solo quiere el editor no recibe una
 # segunda aplicación en el menú. Comparte los iconos de acción y las
-# traducciones con Scribe, así que los instala también; el icono de la
-# aplicación es el de Scribe con otro nombre hasta que tenga uno suyo.
+# traducciones con Scribe, así que los instala también.
 VAULT_BIN := $(TARGET_DIR)/release/scribe-vault
 install-vault: build locales
 	install -Dm755 "$(VAULT_BIN)" "$(BINDIR)/scribe-vault"
 	install -Dm644 data/io.github.gnacho.ScribeVault.gschema.xml "$(SCHEMADIR)/io.github.gnacho.ScribeVault.gschema.xml"
 	glib-compile-schemas "$(SCHEMADIR)"
 	install -Dm644 data/io.github.gnacho.ScribeVault.desktop "$(APPDIR)/io.github.gnacho.ScribeVault.desktop"
-	install -Dm644 data/icons/hicolor/scalable/apps/io.github.gnacho.Scribe.svg "$(ICONDIR)/scalable/apps/io.github.gnacho.ScribeVault.svg"
-	install -Dm644 data/icons/hicolor/symbolic/apps/io.github.gnacho.Scribe-symbolic.svg "$(ICONDIR)/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg"
+	install -Dm644 data/icons/hicolor/scalable/apps/io.github.gnacho.ScribeVault.svg "$(ICONDIR)/scalable/apps/io.github.gnacho.ScribeVault.svg"
+	install -Dm644 data/icons/hicolor/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg "$(ICONDIR)/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg"
 	for icon in data/icons/hicolor/scalable/actions/*.svg; do \
 		install -Dm644 "$$icon" "$(ICONDIR)/scalable/actions/$$(basename "$$icon")"; \
 	done

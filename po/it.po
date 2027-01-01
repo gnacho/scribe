@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:48+0100\n"
+"POT-Creation-Date: 2027-01-01 18:59+0100\n"
 "PO-Revision-Date: 2026-12-31 12:00+0100\n"
 "Last-Translator: Scribe contributors\n"
 "Language-Team: none\n"
@@ -48,7 +48,7 @@ msgstr ""
 msgid "Sort Notes by Last Edited"
 msgstr ""
 
-#: src/window.rs:252 src/window.rs:843 src/window.rs:4028
+#: src/window.rs:252 src/window.rs:843 src/window.rs:4031
 msgid "_Save"
 msgstr "_Salva"
 
@@ -127,31 +127,31 @@ msgstr "Bozza"
 msgid "Unsaved draft"
 msgstr "Bozza non salvata"
 
-#: src/window.rs:836 src/window.rs:4021
+#: src/window.rs:836 src/window.rs:4024
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "Salvare le modifiche a «{name}»?"
 
-#: src/window.rs:838 src/window.rs:4023
+#: src/window.rs:838 src/window.rs:4026
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Se chiudi senza salvare, perderai ciò che hai scritto."
 
-#: src/window.rs:841 src/window.rs:1772 src/window.rs:4026
+#: src/window.rs:841 src/window.rs:1772 src/window.rs:4029
 #: src/vault/panel.rs:2185 src/vault/panel.rs:2222
 msgid "_Cancel"
 msgstr "_Annulla"
 
-#: src/window.rs:842 src/window.rs:4027
+#: src/window.rs:842 src/window.rs:4030
 msgid "_Discard"
 msgstr "_Scarta"
 
-#: src/window.rs:879 src/window.rs:922 src/window.rs:4068 src/window.rs:4109
+#: src/window.rs:879 src/window.rs:922 src/window.rs:4071 src/window.rs:4112
 msgid "The document changed while saving: save again to write the latest text"
 msgstr ""
 "Il documento è cambiato durante il salvataggio: salva di nuovo per scrivere "
 "il testo più recente"
 
-#: src/window.rs:893 src/window.rs:937 src/window.rs:4082 src/window.rs:4120
+#: src/window.rs:893 src/window.rs:937 src/window.rs:4085 src/window.rs:4123
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "Impossibile salvare: {e}"
@@ -350,7 +350,7 @@ msgstr ""
 msgid "{n} occurrences replaced"
 msgstr "{n} occorrenze sostituite"
 
-#: src/window.rs:4255
+#: src/window.rs:4258
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "Impossibile salvare automaticamente: {e}"

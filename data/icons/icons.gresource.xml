@@ -16,6 +16,8 @@
   <gresource prefix="/io/github/gnacho/Scribe/icons">
     <file alias="io.github.gnacho.Scribe.svg">hicolor/scalable/apps/io.github.gnacho.Scribe.svg</file>
     <file alias="io.github.gnacho.Scribe-symbolic.svg">hicolor/symbolic/apps/io.github.gnacho.Scribe-symbolic.svg</file>
+    <file alias="io.github.gnacho.ScribeVault.svg">hicolor/scalable/apps/io.github.gnacho.ScribeVault.svg</file>
+    <file alias="io.github.gnacho.ScribeVault-symbolic.svg">hicolor/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg</file>
     <file alias="io.github.gnacho.Scribe-preview-off-symbolic.svg">hicolor/scalable/actions/io.github.gnacho.Scribe-preview-off-symbolic.svg</file>
     <file alias="io.github.gnacho.Scribe-preview-on-symbolic.svg">hicolor/scalable/actions/io.github.gnacho.Scribe-preview-on-symbolic.svg</file>
     <file alias="io.github.gnacho.Scribe-typewriter-symbolic.svg">hicolor/scalable/actions/io.github.gnacho.Scribe-typewriter-symbolic.svg</file>

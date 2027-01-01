@@ -1005,7 +1005,7 @@ impl ScribeWindow {
             brand.set_margin_start(7);
             brand.append(
                 &gtk4::Image::builder()
-                    .icon_name("io.github.gnacho.Scribe")
+                    .icon_name(crate::settings::ID_VAULT)
                     .pixel_size(30)
                     .build(),
             );
@@ -3893,7 +3893,10 @@ impl ScribeWindow {
                         Edicion::Vault => "Scribe Vault",
                         _ => "Scribe",
                     })
-                    .application_icon("io.github.gnacho.Scribe")
+                    .application_icon(match crate::settings::edicion() {
+                        Edicion::Vault => crate::settings::ID_VAULT,
+                        _ => crate::settings::ID_SCRIBE,
+                    })
                     .developer_name("gnacho")
                     .version(env!("CARGO_PKG_VERSION"))
                     .website("https://scribe.cloudless.club")

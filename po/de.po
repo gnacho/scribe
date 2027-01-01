@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:48+0100\n"
+"POT-Creation-Date: 2027-01-01 18:59+0100\n"
 "PO-Revision-Date: 2026-12-31 12:00+0100\n"
 "Last-Translator: Scribe contributors\n"
 "Language-Team: none\n"
@@ -48,7 +48,7 @@ msgstr ""
 msgid "Sort Notes by Last Edited"
 msgstr ""
 
-#: src/window.rs:252 src/window.rs:843 src/window.rs:4028
+#: src/window.rs:252 src/window.rs:843 src/window.rs:4031
 msgid "_Save"
 msgstr "_Speichern"
 
@@ -128,31 +128,31 @@ msgstr "Entwurf"
 msgid "Unsaved draft"
 msgstr "Nicht gespeicherter Entwurf"
 
-#: src/window.rs:836 src/window.rs:4021
+#: src/window.rs:836 src/window.rs:4024
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "Änderungen an „{name}“ speichern?"
 
-#: src/window.rs:838 src/window.rs:4023
+#: src/window.rs:838 src/window.rs:4026
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Wenn Sie ohne Speichern schließen, gehen Ihre Eingaben verloren."
 
-#: src/window.rs:841 src/window.rs:1772 src/window.rs:4026
+#: src/window.rs:841 src/window.rs:1772 src/window.rs:4029
 #: src/vault/panel.rs:2185 src/vault/panel.rs:2222
 msgid "_Cancel"
 msgstr "_Abbrechen"
 
-#: src/window.rs:842 src/window.rs:4027
+#: src/window.rs:842 src/window.rs:4030
 msgid "_Discard"
 msgstr "_Verwerfen"
 
-#: src/window.rs:879 src/window.rs:922 src/window.rs:4068 src/window.rs:4109
+#: src/window.rs:879 src/window.rs:922 src/window.rs:4071 src/window.rs:4112
 msgid "The document changed while saving: save again to write the latest text"
 msgstr ""
 "Das Dokument wurde beim Speichern geändert: erneut speichern, um den "
 "neuesten Text zu schreiben"
 
-#: src/window.rs:893 src/window.rs:937 src/window.rs:4082 src/window.rs:4120
+#: src/window.rs:893 src/window.rs:937 src/window.rs:4085 src/window.rs:4123
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "Konnte nicht speichern: {e}"
@@ -353,7 +353,7 @@ msgstr ""
 msgid "{n} occurrences replaced"
 msgstr "{n} Vorkommen ersetzt"
 
-#: src/window.rs:4255
+#: src/window.rs:4258
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "Automatisches Speichern fehlgeschlagen: {e}"
