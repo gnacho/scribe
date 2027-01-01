@@ -142,7 +142,7 @@ function setupTabs(tabList, panel, onSelect) {
 const markFeatureTab = setupTabs(featureTabs, document.querySelector('#feature-panel'), tab => selectFeature(tab));
 
 // Fallback used until (or if) the GitHub API answers; keep in sync with Cargo.toml.
-let latestVersion = '0.4.1';
+let latestVersion = '0.4.2';
 const withVersion = text => text.replaceAll('<version>', latestVersion);
 
 const formats = {
