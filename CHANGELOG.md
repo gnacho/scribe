@@ -5,6 +5,30 @@ All notable changes to Scribe will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2027-01-01
+
+Scribe now speaks twelve languages, and the snapshots it keeps of unsaved
+documents are private to the user who wrote them.
+
+### Added
+
+- **The interface in twelve languages** (#328, #329): besides English and
+  Spanish, Scribe is now in German, French, Italian, Brazilian Portuguese,
+  Russian, Simplified Chinese, Japanese, Dutch, Polish, Czech and Swedish. It
+  follows the system language. In Japanese and Chinese the access keys sit on a
+  Latin letter in parentheses, as in the rest of GNOME, so Alt can reach them.
+  The Flatpak, deb, rpm, AppImage and `make install` all ship every language.
+
+### Security
+
+- **Recovery snapshots are no longer readable by other accounts** (#330, #331,
+  #332, #333): the snapshots of unsaved documents were written with the default
+  umask, so on most systems the directory was `755` and every snapshot `644`.
+  They hold text the user chose not to save yet, in a place they never picked.
+  The directory is now `0700` and each snapshot `0600` from the moment it is
+  created. Snapshots and directories left by earlier versions are tightened
+  when Scribe starts, even if nothing is ever saved.
+
 ## [0.4.1] - 2026-12-27
 
 Thank you [@pivica](https://github.com/pivica) for writing the folder access

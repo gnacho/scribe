@@ -53,6 +53,14 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.4.2" date="2027-01-01">
+      <description>
+        <p>The interface is now in twelve languages: English, Spanish, German, French, Italian, Brazilian Portuguese, Russian, Simplified Chinese, Japanese, Dutch, Polish, Czech and Swedish. Scribe follows the system language.</p>
+        <p xml:lang="es">La interfaz esta ahora en doce idiomas: ingles, espanol, aleman, frances, italiano, portugues de Brasil, ruso, chino simplificado, japones, neerlandes, polaco, checo y sueco. Scribe sigue el idioma del sistema.</p>
+        <p>The snapshots Scribe keeps of unsaved documents can no longer be read by other accounts on the computer. Snapshots left by earlier versions are made private when Scribe starts.</p>
+        <p xml:lang="es">Las copias que Scribe guarda de los documentos sin guardar ya no las pueden leer otras cuentas del equipo. Las que dejaron versiones anteriores se vuelven privadas al arrancar Scribe.</p>
+      </description>
+    </release>
     <release version="0.4.1" date="2026-12-27">
       <description>
         <p>A document that reaches the Flatpak through the document portal arrives without the folder it lives in, so the images next to it cannot be read. Scribe now offers to allow access to that folder with the system's folder dialog, remembers the folders already allowed, and says plainly that the document arrived without its folder instead of blaming itself for a decision the sandbox made.</p>
