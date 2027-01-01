@@ -16,6 +16,10 @@
 // this file instead of inside `vault/`.
 #[path = "vault/conflict.rs"]
 pub mod conflict;
+#[path = "vault/format.rs"]
+pub mod format;
+#[path = "vault/inspector.rs"]
+pub mod inspector;
 #[path = "vault/look.rs"]
 pub mod look;
 #[path = "vault/panel.rs"]

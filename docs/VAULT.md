@@ -64,6 +64,12 @@ paths because the test binaries include that file through `#[path]`.
   the note in a sheet, with the "Back" button, where the note is and the cover
   of its notebook (`wrap_editor`). The layout follows Helion Notes, with
   code of our own: its license is AGPL-3.0-only and that of Scribe is not.
+- `inspector.rs`: the buttons on the right, in four tabs (Insert, Format,
+  Style, Info) after the ones of Helion Notes. Only what Markdown can hold is
+  there: no text color, no alignment, no decorated paragraphs. It is open from
+  the start where the window has room, and only while a note is on screen.
+- `format.rs`: what those buttons do to the text, as functions from text to
+  text, and `apply`, which does it to the buffer in one undo step.
 
 The window places those widgets, hands the index to `Panel::refresh`
 from `paint_vault`, and answers through `panel::Hooks`.
@@ -84,6 +90,7 @@ question of its own.
 
 ## Pending
 
+- Font, size, spacing and width are those of the application, not of each note.
 - The notebook tree is always expanded.
 - Notebooks cannot be renamed, moved or deleted from the interface
   (`rename_notebook` exists in the model).

@@ -33,6 +33,8 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::conflict::conflict_original;
+use super::format::Edit;
+use super::inspector::{self, Ask, Inspector, Reading};
 use super::look::{self, Look};
 use super::registry::{self, Registry};
 use super::tree::{Counts, Favorites, Notebook, Trashed};
@@ -79,6 +81,13 @@ pub struct Hooks {
     /// say no if that cannot be done without losing text.
     pub release: Rc<dyn Fn(&Path) -> bool>,
     pub toast: Rc<dyn Fn(&str)>,
+    /// Change the text of the open document.
+    pub edit: Rc<dyn Fn(&Edit)>,
+    /// Let the user choose a picture for the open document.
+    pub insert_image: Rc<dyn Fn()>,
+    /// How notes are read, and change it.
+    pub reading: Rc<dyn Fn() -> Reading>,
+    pub set_reading: Rc<dyn Fn(Reading)>,
 }
 
 /// A note, as much of it as a card needs.
@@ -228,6 +237,25 @@ const CSS: &str = "
 .vault-library-title { font-weight: 800; font-size: 1.35em; }
 .vault-swatch { min-width: 22px; min-height: 22px; border-radius: 99px; padding: 0; }
 .vault-count { font-size: 0.85em; }
+.vault-inspector { background-color: @window_bg_color; }
+.vault-inspector button { border-radius: 9px; }
+.vault-tabs button { padding: 4px 6px; font-size: 0.91em; font-weight: 500; }
+.vault-tabs button:checked { font-weight: 700; }
+.vault-inspector .vault-tool {
+  padding: 6px 3px;
+  min-width: 0;
+  font-size: 0.93em;
+  font-weight: normal;
+  border-radius: 8px;
+  background: alpha(currentColor, 0.065);
+}
+.vault-inspector .vault-insert, .vault-linked > button {
+  padding: 7px 9px;
+  font-weight: normal;
+  background: none;
+  border: 1px solid alpha(currentColor, 0.10);
+}
+.vault-inspector .vault-insert label { font-weight: normal; }
 .vault-library { background-color: @window_bg_color; }
 .vault-library .vault-card { background-color: @popover_bg_color; }
 .vault-preview { line-height: 1.3; }
@@ -261,6 +289,7 @@ struct Inner {
     nav: gtk4::Box,
     library: gtk4::Box,
     inspector: gtk4::Revealer,
+    tools: Inspector,
 
     page: gtk4::Box,
     note_bar: gtk4::Box,
@@ -750,33 +779,41 @@ impl Panel {
             .child(&info_fav_content)
             .build();
         let info_move = gtk4::DropDown::from_strings(&[]);
-        let trash = gtk4::Button::builder()
-            .label(gettext("Move to Trash"))
-            .css_classes(vec!["destructive-action".to_string()])
-            .build();
+        info_fav.add_css_class("vault-insert");
+        info_fav_content.set_halign(gtk4::Align::Start);
+        let duplicate = inspector::wide("edit-copy-symbolic", &gettext("Duplicate Note"));
+        let trash = inspector::wide("user-trash-symbolic", &gettext("Move to Trash"));
+        trash.add_css_class("error");
         let style_title = section_title("");
         style_title.set_margin_start(0);
         let style_box = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
 
+        let look_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        look_box.append(&style_title);
+        look_box.append(&style_box);
+
         let note_page = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Vertical)
-            .spacing(8)
+            .spacing(6)
             .margin_start(14)
             .margin_end(14)
             .margin_top(14)
             .margin_bottom(14)
             .build();
+        let heading = |text: String| {
+            let l = section_title(&text);
+            l.set_margin_start(0);
+            l
+        };
         note_page.append(&info_title);
         note_page.append(&info_where);
-        note_page.append(&info_meta);
-        note_page.append(&info_fav);
-        let move_title = section_title(&gettext("Notebook"));
-        move_title.set_margin_start(0);
-        note_page.append(&move_title);
+        note_page.append(&heading(gettext("Notebook")));
         note_page.append(&info_move);
-        note_page.append(&style_title);
-        note_page.append(&style_box);
-        note_page.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
+        note_page.append(&heading(gettext("Statistics")));
+        note_page.append(&info_meta);
+        note_page.append(&heading(gettext("Actions")));
+        note_page.append(&info_fav);
+        note_page.append(&duplicate);
         note_page.append(&trash);
 
         let info_stack = gtk4::Stack::new();
@@ -788,17 +825,26 @@ impl Panel {
                 .build(),
             Some("none"),
         );
-        info_stack.add_named(
-            &gtk4::ScrolledWindow::builder()
-                .hscrollbar_policy(gtk4::PolicyType::Never)
-                .child(&note_page)
-                .build(),
-            Some("note"),
-        );
-        info_stack.set_width_request(280);
+        info_stack.add_named(&note_page, Some("note"));
+        // The panel does not exist yet and the buttons need it: they find it
+        // here once it does.
+        let myself: Rc<RefCell<std::rc::Weak<Inner>>> = Rc::default();
+        let tools = {
+            let myself = myself.clone();
+            Inspector::new(
+                move |ask| {
+                    let inner = myself.borrow().upgrade();
+                    if let Some(inner) = inner {
+                        Panel { inner }.answer(ask);
+                    }
+                },
+                &look_box,
+                &info_stack,
+            )
+        };
         let inspector_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
         inspector_box.append(&gtk4::Separator::new(gtk4::Orientation::Vertical));
-        inspector_box.append(&info_stack);
+        inspector_box.append(&tools.root);
         let inspector = gtk4::Revealer::builder()
             .transition_type(gtk4::RevealerTransitionType::SlideLeft)
             .child(&inspector_box)
@@ -833,6 +879,7 @@ impl Panel {
                 nav,
                 library,
                 inspector,
+                tools,
                 page,
                 note_bar,
                 sheet,
@@ -1083,6 +1130,13 @@ impl Panel {
                     p.move_note(&path, &dest);
                 }
             }));
+        *myself.borrow_mut() = Rc::downgrade(&panel.inner);
+        duplicate.connect_clicked(with_panel!(|p, _b| {
+            let path = p.inner.active_note.borrow().clone();
+            if let Some(path) = path {
+                p.duplicate_note(&path);
+            }
+        }));
         trash.connect_clicked(with_panel!(|p, _b| {
             let path = p.inner.active_note.borrow().clone();
             if let Some(path) = path {
@@ -1106,6 +1160,10 @@ impl Panel {
     }
     pub fn inspector(&self) -> &gtk4::Revealer {
         &self.inner.inspector
+    }
+    /// What is on the inspector, tab by tab.
+    pub fn tools(&self) -> &Inspector {
+        &self.inner.tools
     }
     /// Put the editor in its sheet. The boxes are there for everybody, and
     /// look like nothing until there is a vault: see `show_sheet`.
@@ -1389,7 +1447,10 @@ impl Panel {
         // taken for another.
         css.push_str(&format!(
             ".vault-new-note {{ background-color: {own}; color: {}; }}
-.vault-rail list > row:selected {{ background-color: alpha({own}, 0.2); color: inherit; font-weight: 600; }}\n",
+.vault-rail list > row:selected {{ background-color: alpha({own}, 0.2); color: inherit; font-weight: 600; }}
+.vault-inspector .vault-tabs button:checked, .vault-inspector .vault-tool:hover, .vault-linked > button {{ background: alpha({own}, 0.18); }}
+.vault-linked > button:hover, .vault-inspector .vault-insert:hover {{ background: alpha({own}, 0.26); }}
+.vault-inspector .vault-tool:checked {{ background: alpha({own}, 0.2); box-shadow: inset 0 0 0 1px alpha({own}, 0.7); }}\n",
             look::ink_on(own)
         ));
         for color in COLORS {
@@ -1962,19 +2023,29 @@ impl Panel {
             .as_ref()
             .and_then(|path| snap.cards.iter().find(|c| &c.path == path));
         self.paint_note_bar(card, &snap);
+        if let Some(h) = self.hooks() {
+            inner.tools.show_reading((h.reading)());
+        }
         let Some(card) = card else {
             inner.info_stack.set_visible_child_name("none");
+            clear(&inner.style_box);
+            inner.style_title.set_visible(false);
             inner.painting.set(false);
             return;
         };
         inner.info_stack.set_visible_child_name("note");
         inner.info_title.set_label(&card.title);
         inner.info_where.set_label(&format!("{}.md", card.rel));
-        inner.info_meta.set_label(&format!(
-            "{}  ·  {}",
-            words_text(card.counts.words),
-            day_of(card.modified)
-        ));
+        inner.info_meta.set_label(
+            &[
+                words_text(card.counts.words),
+                gettext("{} characters").replace("{}", &card.text.chars().count().to_string()),
+                gettext("{} to do").replace("{}", &card.counts.todo.to_string()),
+                gettext("{} done").replace("{}", &card.counts.done.to_string()),
+                gettext("Last change: {}").replace("{}", &day_of(card.modified)),
+            ]
+            .join("\n"),
+        );
         let is_fav = snap.favorites.contains(&card.rel);
         inner.info_fav.set_active(is_fav);
         inner.info_fav_content.set_icon_name(if is_fav {
@@ -2033,6 +2104,34 @@ impl Panel {
                     Panel { inner }.edit_look(Target::Notebook(notebook.clone()));
                 }
             });
+            // The colors at hand; the dialog has the rest.
+            let colors = gtk4::Box::builder().homogeneous(true).build();
+            for color in COLORS {
+                let b = gtk4::Button::builder()
+                    .css_classes(["vault-swatch".to_string(), css_class("vault-swatch", color)])
+                    .halign(gtk4::Align::Center)
+                    .focus_on_click(false)
+                    .tooltip_text(*color)
+                    .build();
+                if color.eq_ignore_ascii_case(&current.color) {
+                    b.set_child(Some(&gtk4::Image::from_icon_name("object-select-symbolic")));
+                }
+                let weak = Rc::downgrade(&self.inner);
+                let (notebook, icon) = (card.notebook.clone(), current.icon.clone());
+                b.connect_clicked(move |_| {
+                    if let Some(inner) = weak.upgrade() {
+                        Panel { inner }.set_look(
+                            &Target::Notebook(notebook.clone()),
+                            Some(FolderStyle {
+                                icon: icon.clone(),
+                                color: color.to_string(),
+                            }),
+                        );
+                    }
+                });
+                colors.append(&b);
+            }
+            inner.style_box.append(&colors);
             inner.style_box.append(&edit);
         }
         inner.painting.set(false);
@@ -2046,6 +2145,88 @@ impl Panel {
         match &*self.inner.scope.borrow() {
             Scope::Notebook(rel) => rel.clone(),
             _ => String::new(),
+        }
+    }
+
+    /// Do what a button of the inspector wants.
+    fn answer(&self, ask: Ask) {
+        let Some(h) = self.hooks() else { return };
+        match ask {
+            Ask::Edit(Edit::Inline(text)) if text.is_empty() => {
+                (h.edit)(&Edit::Inline(super::today_stamp()))
+            }
+            Ask::Edit(edit) => (h.edit)(&edit),
+            Ask::Image => (h.insert_image)(),
+            Ask::LinkedNote(name) => self.create_linked(&name),
+            Ask::NewNote => self.create_note(),
+            Ask::Reading(reading) => {
+                (h.set_reading)(reading);
+                self.inner.tools.show_reading((h.reading)());
+            }
+        }
+    }
+
+    /// A new note next to the open one, and a link to it where the cursor is.
+    /// The open note stays open: what was being written is there.
+    fn create_linked(&self, name: &str) {
+        let (Some(disk), Some(h)) = (self.disk(), self.hooks()) else {
+            return;
+        };
+        let active = self.inner.active_note.borrow().clone();
+        let notebook = active
+            .and_then(|path| self.notebook_of(&path))
+            .unwrap_or_default();
+        match disk.create_note_under(&notebook, name) {
+            Ok(path) => {
+                let stem = |p: &Path| {
+                    p.file_stem()
+                        .map(|s| s.to_string_lossy().to_string())
+                        .unwrap_or_default()
+                };
+                let short = stem(&path);
+                // The short name is enough unless another note has it too.
+                let taken = self
+                    .inner
+                    .snapshot
+                    .borrow()
+                    .cards
+                    .iter()
+                    .any(|c| c.path != path && stem(&c.path).eq_ignore_ascii_case(&short));
+                let link = if taken && !notebook.is_empty() {
+                    format!("{notebook}/{short}")
+                } else {
+                    short
+                };
+                (h.edit)(&Edit::Inline(format!("[[{link}]]")));
+                self.rescan();
+            }
+            Err(e) => self.toast(&failed(&gettext("The note could not be created"), &e)),
+        }
+    }
+
+    /// A copy of a note in the same notebook, open to be changed. It is the
+    /// copy of what is saved.
+    fn duplicate_note(&self, path: &Path) {
+        let (Some(disk), Some(h)) = (self.disk(), self.hooks()) else {
+            return;
+        };
+        let notebook = self.notebook_of(path).unwrap_or_default();
+        let name = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let name = gettext("{} (copy)").replace("{}", &name);
+        let done = std::fs::read(path).and_then(|text| {
+            let copy = disk.create_note_under(&notebook, &name)?;
+            std::fs::write(&copy, text)?;
+            Ok(copy)
+        });
+        match done {
+            Ok(copy) => {
+                self.rescan();
+                (h.open)(&copy);
+            }
+            Err(e) => self.toast(&failed(&gettext("The note could not be copied"), &e)),
         }
     }
 

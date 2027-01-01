@@ -1379,11 +1379,23 @@ impl ScribeWindow {
             .tooltip_text(gettext("Note Details"))
             .visible(false)
             .build();
-        inspector_button
-            .bind_property("active", panel.inspector(), "reveal-child")
-            .sync_create()
-            .build();
+        // The tools are for the note: with the library on screen there is
+        // nothing for them to act on.
+        {
+            let inspector = panel.inspector().clone();
+            let library_button = library_button.clone();
+            inspector_button.connect_active_notify(move |b| {
+                inspector.set_reveal_child(b.is_active() && !library_button.is_active());
+            });
+        }
         header.pack_end(&inspector_button);
+        // In Scribe Vault the tools are in sight from the start, where there
+        // is room for them next to the sidebar and the note.
+        if crate::settings::edicion() == Edicion::Vault
+            && (settings.window_maximized() || settings.window_width() >= 1100)
+        {
+            inspector_button.set_active(true);
+        }
 
         let menu_button = gtk4::MenuButton::builder()
             .icon_name("open-menu-symbolic")
@@ -1437,12 +1449,18 @@ impl ScribeWindow {
             let panel = panel.clone();
             let backlinks_holder = backlinks_holder.clone();
             let toc_section = toc_section.clone();
+            let inspector_button = inspector_button.clone();
+            let settings = settings.clone();
             move |b| {
                 // What the sidebar says of a note is for when there is one
                 // on screen.
                 backlinks_holder.set_visible(!b.is_active());
                 toc_section.set_visible(!b.is_active());
                 panel.set_browsing(b.is_active());
+                inspector_button.set_visible(!b.is_active() && settings.vault_mode());
+                panel
+                    .inspector()
+                    .set_reveal_child(inspector_button.is_active() && !b.is_active());
                 b.set_visible(b.is_active());
                 content_stack.set_visible_child_name(if b.is_active() {
                     "library"
@@ -2303,7 +2321,7 @@ impl ScribeWindow {
             let inspector_button = inspector_button.clone();
             Rc::new(move || {
                 let encendido = settings.vault_mode();
-                inspector_button.set_visible(encendido);
+                inspector_button.set_visible(encendido && !library_button.is_active());
                 if !encendido {
                     // Without a vault there is no library to be left in.
                     library_button.set_active(false);
@@ -2611,6 +2629,59 @@ impl ScribeWindow {
         // pieces weakly where the window holds the panel, which is all of
         // them but the toast.
         panel.set_hooks(vault::panel::Hooks {
+            edit: {
+                let active_document = active_document.clone();
+                Rc::new(move |edit| {
+                    if let Some(doc) = active_document() {
+                        vault::format::apply(&doc.editor.buffer(), edit);
+                        doc.editor.view().grab_focus();
+                    }
+                })
+            },
+            insert_image: {
+                let active_document = active_document.clone();
+                let window = window.downgrade();
+                Rc::new(move || {
+                    // The document is the one of now: the dialog may be open
+                    // while another tab comes to the front.
+                    let (Some(doc), Some(window)) = (active_document(), window.upgrade()) else {
+                        return;
+                    };
+                    let images = gtk4::FileFilter::new();
+                    images.set_name(Some(&gettext("Images")));
+                    images.add_mime_type("image/*");
+                    let doc = Rc::downgrade(&doc);
+                    gtk4::FileDialog::builder()
+                        .title(gettext("Insert an Image"))
+                        .default_filter(&images)
+                        .build()
+                        .open(Some(&window), gio::Cancellable::NONE, move |chosen| {
+                            if let (Ok(file), Some(doc)) = (chosen, doc.upgrade()) {
+                                doc.editor.insert_image_file(&file);
+                            }
+                        });
+                })
+            },
+            reading: {
+                let settings = settings.clone();
+                Rc::new(move || vault::inspector::Reading {
+                    font: settings.font_family().index(),
+                    size: settings.font_size(),
+                    spacing: settings.line_spacing(),
+                    width: settings.column_width(),
+                })
+            },
+            set_reading: {
+                let settings = settings.clone();
+                let apply_settings = apply_settings.clone();
+                Rc::new(move |r| {
+                    settings.set_font_family(crate::settings::FontFamily::from_index(r.font));
+                    settings.set_font_size(r.size);
+                    settings.set_line_spacing(r.spacing);
+                    settings.set_column_width(r.width);
+                    apply_settings();
+                })
+            },
             open: {
                 let open_path_at = open_path_at.clone();
                 Rc::new(move |path: &Path| open_path_at(&gio::File::for_path(path), 1, 1))

@@ -3255,6 +3255,32 @@ impl Editor {
         }
     }
 
+    /// Put a picture at the cursor, the way a dropped one is put: linked where
+    /// it is if it is next to the note, copied to `images/` if it is not.
+    pub fn insert_image_file(&self, file: &gio::File) {
+        let Some(carpeta) = self.base_dir.borrow().clone() else {
+            emit_toast(
+                &self.on_toast,
+                &gettext("Save the document before dropping images"),
+            );
+            return;
+        };
+        let at = self.buffer.iter_at_offset(self.buffer.cursor_position());
+        soltar_ficheros(
+            Cadena {
+                buffer: self.buffer.clone(),
+                view: self.view.clone(),
+                base_dir: self.base_dir.clone(),
+                on_toast: self.on_toast.clone(),
+                folder_offer: self.folder_offer.clone(),
+                carpeta,
+                objetivo: Some(self.buffer.create_mark(None, &at, false)),
+            },
+            vec![file.clone()],
+            0,
+        );
+    }
+
     /// Directorio del documento, contra el que se resuelven las rutas
     /// relativas de las imágenes. `None` = documento sin fichero: no se
     /// resuelven y se pinta el placeholder. Programa una redecoración.
