@@ -2662,6 +2662,23 @@ impl ScribeWindow {
                         .unwrap_or_default()
                 })
             },
+            web_link: {
+                let active_document = active_document.clone();
+                Rc::new(move || {
+                    let buffer = active_document()?.editor.buffer();
+                    let at = buffer.cursor_position();
+                    let range = buffer
+                        .selection_bounds()
+                        .map_or((at, at), |(a, b)| (a.offset(), b.offset()));
+                    let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), true);
+                    let links = crate::markdown_render::analyze(&text).links;
+                    Some(vault::weblink::here(
+                        &text,
+                        range,
+                        links.into_iter().map(|l| (l.start..l.end, l.dest)),
+                    ))
+                })
+            },
             insert_image: {
                 let active_document = active_document.clone();
                 let window = window.downgrade();

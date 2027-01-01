@@ -44,8 +44,12 @@ pub enum Edit {
     Inline(String),
     /// A link to this note, read as the selected text if there is any.
     LinkTo(String),
-    /// `[selection](|)`.
-    Link,
+    /// This text in the place of the old one, if that is still there.
+    Over {
+        from: i32,
+        old: String,
+        text: String,
+    },
     /// `[[selection]]`, a link to another note of the vault.
     NoteLink,
 }
@@ -474,17 +478,14 @@ pub fn apply(buffer: &impl IsA<gtk4::TextBuffer>, edit: &Edit) {
             let at = len(&text);
             replace(from, end.offset(), &text, (at, at));
         }
-        Edit::Link => {
-            let old = read(&start, &end);
-            let is_address = old.starts_with("https://") || old.starts_with("http://");
-            let (text, at) = if is_address {
-                (format!("[]({old})"), 1)
-            } else if old.is_empty() {
-                ("[]()".to_string(), 1)
-            } else {
-                (format!("[{old}]()"), len(&old) + 3)
-            };
-            replace(start.offset(), end.offset(), &text, (at, at));
+        Edit::Over { from, old, text } => {
+            let to = from + len(old);
+            // The note may have been read again from the disk meanwhile.
+            if read(&buffer.iter_at_offset(*from), &buffer.iter_at_offset(to)) != *old {
+                return;
+            }
+            let at = len(text);
+            replace(*from, to, text, (at, at));
         }
         Edit::NoteLink => {
             let old = read(&start, &end);

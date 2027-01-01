@@ -38,6 +38,8 @@ pub enum Ask {
     /// A link to this note, which is created if there is none.
     LinkedNote(String),
     LinkTo(String),
+    /// A link to a page, or change the one the cursor is in.
+    Link,
     NewNote,
     Reading(Reading),
 }
@@ -301,11 +303,7 @@ fn insert_tab(run: &Run, known: &Known) -> gtk4::Box {
 
     group(&page, &gettext("At the Cursor"));
     for (icon, text, ask) in [
-        (
-            "insert-link-symbolic",
-            gettext("Link"),
-            Ask::Edit(Edit::Link),
-        ),
+        ("insert-link-symbolic", gettext("Link"), Ask::Link),
         (
             "x-office-calendar-symbolic",
             gettext("Today's Date"),

@@ -46,6 +46,7 @@ mod vault_report;
 mod window;
 
 use gtk4::prelude::*;
+use libadwaita::prelude::*;
 use settings::AppSettings;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -229,7 +230,41 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
     buffer.set_text("one two\n");
     select(4, 7);
     press("Link");
-    assert!(text().starts_with("one [two]("), "{}", text());
+    let asked = || {
+        gtk4::Window::list_toplevels()
+            .into_iter()
+            .filter_map(|w| w.downcast::<libadwaita::MessageDialog>().ok())
+            .find(|d| d.is_visible())
+            .expect("the address is asked for")
+    };
+    let field = |title: &str| {
+        find::<libadwaita::EntryRow>(asked().upcast_ref(), &|r| r.title() == title)
+            .expect("a field")
+    };
+    assert_eq!(text(), "one two\n", "nothing is written before the answer");
+    assert_eq!(field("Text").text(), "two");
+    field("Address").set_text("example.com");
+    asked().response("put");
+    pump(&ctx, 400);
+    assert_eq!(text(), "one [two](https://example.com)\n");
+    // The same button changes the link the cursor is in, and takes it away.
+    buffer.place_cursor(&buffer.iter_at_offset(6));
+    press("Link");
+    assert_eq!(field("Address").text(), "https://example.com");
+    field("Text").set_text("three");
+    asked().response("put");
+    pump(&ctx, 400);
+    assert_eq!(text(), "one [three](https://example.com)\n");
+    buffer.place_cursor(&buffer.iter_at_offset(6));
+    press("Link");
+    asked().response("remove");
+    pump(&ctx, 400);
+    assert_eq!(text(), "one three\n");
+    // An address is a link at once, and one that is seen.
+    buffer.set_text("https://example.com\n");
+    select(0, 19);
+    press("Link");
+    assert_eq!(text(), "<https://example.com>\n");
     buffer.set_text("one two\n");
     select(4, 7);
     name.set_text("Second");

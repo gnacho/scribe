@@ -8,4 +8,5 @@ src/guardado.rs
 src/vault_report.rs
 src/vault/icons.rs
 src/vault/inspector.rs
+src/vault/weblink.rs
 src/vault/panel.rs

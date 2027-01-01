@@ -41,6 +41,7 @@ use super::inspector::{self, Ask, Inspector, Known, Reading};
 use super::look::{self, Look};
 use super::registry::{self, Registry};
 use super::tree::{Counts, Favorites, Notebook, Trashed};
+use super::weblink::{self, WebLink};
 use super::{civil_from_unix, FolderStyle, FolderStyles, Vault};
 
 /// What the library is showing.
@@ -90,6 +91,8 @@ pub struct Hooks {
     pub edit: Rc<dyn Fn(&Edit)>,
     /// The text selected in the open document.
     pub selected: Rc<dyn Fn() -> String>,
+    /// The link the cursor is in, or the place for one.
+    pub web_link: Rc<dyn Fn() -> Option<WebLink>>,
     /// Let the user choose a picture for the open document.
     pub insert_image: Rc<dyn Fn()>,
     /// How notes are read, and change it.
@@ -2164,6 +2167,12 @@ impl Panel {
             Ask::Image => (h.insert_image)(),
             Ask::LinkedNote(name) => self.create_linked(&name),
             Ask::LinkTo(target) => (h.edit)(&Edit::LinkTo(target)),
+            Ask::Link => {
+                let window = self.inner.library.root().and_downcast::<gtk4::Window>();
+                if let (Some(window), Some(link)) = (window, (h.web_link)()) {
+                    weblink::ask(&window, link, h.edit.clone());
+                }
+            }
             Ask::NewNote => self.create_note(),
             Ask::Reading(reading) => {
                 (h.set_reading)(reading);

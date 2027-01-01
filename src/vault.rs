@@ -34,6 +34,8 @@ pub mod preview;
 pub mod registry;
 #[path = "vault/tree.rs"]
 pub mod tree;
+#[path = "vault/weblink.rs"]
+pub mod weblink;
 
 use std::collections::HashMap;
 use std::fs;
