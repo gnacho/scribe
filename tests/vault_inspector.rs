@@ -115,6 +115,22 @@ fn entry(root: &gtk4::Widget, hint: &str) -> Option<gtk4::Entry> {
     None
 }
 
+fn find<T: IsA<gtk4::Widget>>(root: &gtk4::Widget, ok: &dyn Fn(&T) -> bool) -> Option<T> {
+    if let Some(w) = root.downcast_ref::<T>() {
+        if ok(w) {
+            return Some(w.clone());
+        }
+    }
+    let mut child = root.first_child();
+    while let Some(c) = child {
+        if let Some(w) = find(&c, ok) {
+            return Some(w);
+        }
+        child = c.next_sibling();
+    }
+    None
+}
+
 #[test]
 #[ignore = "needs a display: dbus-run-session -- xvfb-run -a cargo test --test vault_inspector -- --ignored --test-threads=1"]
 fn the_buttons_of_the_inspector_change_the_open_note() {
@@ -178,7 +194,7 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
     assert_eq!(text(), "one **two**\n");
     press("Bold");
     assert_eq!(text(), "one two\n", "the word is still selected");
-    press("Title");
+    press("Heading 1");
     assert_eq!(text(), "# one two\n");
     buffer.undo();
     assert_eq!(text(), "one two\n", "one press is one undo");
@@ -204,6 +220,66 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
         Some(note.clone()),
         "and the open one stays open"
     );
+
+    // What is selected is not lost: it goes inside.
+    buffer.set_text("one two\n");
+    select(4, 7);
+    press("Code Block");
+    assert_eq!(text(), "one \n\n```\ntwo\n```\n");
+    buffer.set_text("one two\n");
+    select(4, 7);
+    press("Link");
+    assert!(text().starts_with("one [two]("), "{}", text());
+    buffer.set_text("one two\n");
+    select(4, 7);
+    name.set_text("Second");
+    name.emit_activate();
+    pump(&ctx, 500);
+    assert_eq!(text(), "one [[Second|two]]\n", "no second note is made");
+    assert!(!root.join("Work/Second 2.md").exists());
+
+    // ---- the names of the notes while a link is written ----
+    buffer.set_text("see \n");
+    buffer.place_cursor(&buffer.iter_at_offset(4));
+    find::<gtk4::TextView>(&all, &|v| {
+        v.is_mapped() && v.buffer() == *buffer.upcast_ref::<gtk4::TextBuffer>()
+    })
+    .expect("the text")
+    .grab_focus();
+    buffer.insert_at_cursor("[[sec");
+    pump(&ctx, 400);
+    let list = find::<gtk4::ListBox>(&all, &|l| {
+        l.has_css_class("vault-complete") && l.is_mapped()
+    })
+    .expect("the notes are offered");
+    list.emit_by_name::<()>("row-activated", &[&list.row_at_index(0).expect("one")]);
+    pump(&ctx, 400);
+    assert_eq!(text(), "see [[Second]]\n");
+    assert!(!list.is_mapped(), "and the list goes away");
+
+    // ---- every heading there is ----
+    press("Format");
+    buffer.set_text("one\n");
+    for level in 1..=6 {
+        buffer.place_cursor(&buffer.start_iter());
+        press(&format!("Heading {level}"));
+        assert_eq!(text(), format!("{} one\n", "#".repeat(level)));
+    }
+
+    // ---- to another notebook, choosing in the list as a click does ----
+    press("Info");
+    let drop = find::<gtk4::DropDown>(&all, &|d| d.is_mapped()).expect("the notebooks");
+    let rows = find::<gtk4::ListView>(drop.upcast_ref(), &|_| true).expect("its list");
+    drop.emit_by_name::<()>("activate", &[]);
+    pump(&ctx, 500);
+    rows.model().expect("its rows").select_item(0, true);
+    rows.first_child().expect("the first row").activate();
+    // GTK is still using that row: filling the list again from in there was
+    // a crash, though not every time.
+    assert!(note.exists(), "nothing moves until the press is over");
+    pump(&ctx, 600);
+    assert!(root.join("one.md").exists(), "moved to the top");
+    assert!(!note.exists());
 
     // ---- style ----
     press("Style");

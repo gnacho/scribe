@@ -14,6 +14,8 @@
 // The path is spelled out because this file is also compiled from `tests/`
 // through `#[path]`, and there a bare `mod tree;` would be looked up next to
 // this file instead of inside `vault/`.
+#[path = "vault/complete.rs"]
+pub mod complete;
 #[path = "vault/conflict.rs"]
 pub mod conflict;
 #[path = "vault/format.rs"]
@@ -574,15 +576,17 @@ impl Vault {
             .and_then(|m| m.modified())
             .unwrap_or(UNIX_EPOCH);
 
+        let title = frontmatter_title(&text);
+        let preview = preview::markup(&text, title.as_deref().unwrap_or(&stem));
         Some(Note {
             path: path.to_path_buf(),
             rel,
             stem,
-            title: frontmatter_title(&text),
+            title,
             links,
             modified,
             counts: tree::count(&text),
-            preview: preview::markup(&text),
+            preview,
             text: text.to_lowercase().into(),
         })
     }

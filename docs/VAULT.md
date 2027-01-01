@@ -64,6 +64,9 @@ paths because the test binaries include that file through `#[path]`.
   the note in a sheet, with the "Back" button, where the note is and the cover
   of its notebook (`wrap_editor`). The layout follows Helion Notes, with
   code of our own: its license is AGPL-3.0-only and that of Scribe is not.
+- `complete.rs`: the names of the notes offered while a `[[link]]` is written,
+  both in the text and in "New Linked Note". A popover of our own: the
+  completion of GtkSourceView goes by words, and a name has spaces.
 - `inspector.rs`: the buttons on the right, in four tabs (Insert, Format,
   Style, Info) after the ones of Helion Notes. Only what Markdown can hold is
   there: no text color, no alignment, no decorated paragraphs. It is open from

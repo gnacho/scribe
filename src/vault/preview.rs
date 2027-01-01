@@ -104,10 +104,32 @@ impl Out {
     }
 }
 
-/// The first lines of a note, formatted. The heading it begins with is left
-/// out: it is the title of the card already.
-pub fn markup(text: &str) -> String {
-    let source = body(text);
+/// The text after its first line, if that line only says the name of the note
+/// again, as a heading or as plain text: the card has the name on top already.
+fn after_name<'a>(text: &'a str, name: &str) -> &'a str {
+    let text = text.trim_start_matches(['\n', '\r']);
+    let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
+    let said = first
+        .trim()
+        .trim_matches(['#', '*', '_', ' ', '\t', ':'])
+        .to_lowercase();
+    if said.is_empty() || said != name.trim().to_lowercase() {
+        return text;
+    }
+    // A heading may also be a line with a row of signs under it.
+    let (under, after) = rest.split_once('\n').unwrap_or((rest, ""));
+    let under = under.trim();
+    let is_rule = |c: char| under.len() > 1 && under.chars().all(|x| x == c);
+    if is_rule('=') || is_rule('-') {
+        after
+    } else {
+        rest
+    }
+}
+
+/// The first lines of the note called `name`, formatted.
+pub fn markup(text: &str, name: &str) -> String {
+    let source = after_name(body(text), name);
     let mut cut = source.len().min(MAX_SOURCE);
     while !source.is_char_boundary(cut) {
         cut -= 1;
@@ -118,24 +140,13 @@ pub fn markup(text: &str) -> String {
     // Number of the next item of each list, and nothing for the ones with
     // bullets.
     let mut lists: Vec<Option<u64>> = Vec::new();
-    let mut titled = false;
-    let mut in_title = false;
     let mut in_code = false;
     let mut cells = 0;
 
     for event in TextMergeStream::new(Parser::new_ext(&source[..cut], options)) {
-        if in_title {
-            in_title = !matches!(event, Event::End(pulldown_cmark::TagEnd::Heading(_)));
-            continue;
-        }
         match event {
             Event::Start(tag) => match tag {
                 Tag::Heading { level, .. } => {
-                    if !titled && out.chars == 0 {
-                        titled = true;
-                        in_title = true;
-                        continue;
-                    }
                     out.line();
                     let size = match level {
                         HeadingLevel::H1 => "130%",
@@ -258,7 +269,7 @@ mod tests {
 
     /// Lo que se vería, y de paso que Pango lo acepta.
     fn visible(source: &str) -> String {
-        let m = markup(source);
+        let m = markup(source, "Título");
         let (_, text, _) =
             gtk4::pango::parse_markup(&m, '\0').unwrap_or_else(|e| panic!("{e}: {m}"));
         text.to_string()
@@ -266,7 +277,7 @@ mod tests {
 
     #[test]
     fn se_lee_formateado_y_sin_marcas() {
-        let m = markup("# Título\n\nUna **negrita**, _cursiva_ y `código`.\n\n## Parte\n\n- uno\n- [ ] dos\n- [x] tres\n");
+        let m = markup("# Título\n\nUna **negrita**, _cursiva_ y `código`.\n\n## Parte\n\n- uno\n- [ ] dos\n- [x] tres\n", "Título");
         assert!(m.contains("<b>negrita</b>"), "{m}");
         assert!(m.contains("<i>cursiva</i>"), "{m}");
         assert!(m.contains("<tt>código</tt>"), "{m}");
@@ -294,8 +305,18 @@ mod tests {
     }
 
     #[test]
+    fn el_nombre_no_se_repite_y_otro_encabezado_se_queda() {
+        assert_eq!(visible("título\n\nHola"), "Hola");
+        assert_eq!(visible("\n## Título \nHola"), "Hola");
+        assert_eq!(visible("Título\n===\n\nHola"), "Hola");
+        assert_eq!(visible("Título"), "");
+        assert_eq!(visible("# Otra cosa\n\nHola"), "Otra cosa\nHola");
+        assert_eq!(visible("Título y más\n"), "Título y más");
+    }
+
+    #[test]
     fn el_frontmatter_no_sale() {
-        assert_eq!(visible("---\ntitle: X\n---\n# X\n\nHola\n"), "Hola");
+        assert_eq!(visible("---\ntitle: X\n---\n# Título\n\nHola\n"), "Hola");
         assert_eq!(body("---\nsin cerrar\n"), "---\nsin cerrar\n");
     }
 

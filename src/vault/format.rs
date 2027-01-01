@@ -38,8 +38,12 @@ pub enum Edit {
         start: usize,
         end: usize,
     },
-    /// Text in the line being written.
+    /// The selected text inside a block of code, or an empty one.
+    Code,
+    /// Text in the line being written, after what is selected.
     Inline(String),
+    /// A link to this note, read as the selected text if there is any.
+    LinkTo(String),
     /// `[selection](|)`.
     Link,
     /// `[[selection]]`, a link to another note of the vault.
@@ -275,12 +279,42 @@ pub fn table(heading: &str) -> Edit {
 }
 
 /// A block of code with the cursor inside.
-pub fn code_block() -> Edit {
+fn empty_code() -> Edit {
     Edit::Block {
         text: "```\n\n```".to_string(),
         start: 4,
         end: 4,
     }
+}
+
+/// `selected` in a block of code, given what is before and after it in its
+/// lines. Returns the text and where the code is in it, in characters.
+pub fn fence(before: &str, selected: &str, after: &str) -> (String, usize, usize) {
+    let count = |s: &str| s.chars().count();
+    let code = selected.trim_matches('\n');
+    // Code with fences inside needs a longer one around it.
+    let (mut most, mut run) = (0, 0);
+    for c in code.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        most = most.max(run);
+    }
+    let sign = "`".repeat((most + 1).max(3));
+    let lead = selected.len() - selected.trim_start_matches('\n').len();
+    let trail = selected.len() - selected.trim_end_matches('\n').len();
+    let mut head = "\n".repeat(lead);
+    if lead == 0 && !before.trim().is_empty() {
+        head.push_str("\n\n");
+    }
+    let mut tail = "\n".repeat(trail);
+    if trail == 0 && !after.trim().is_empty() {
+        tail.push_str("\n\n");
+    }
+    let start = count(&head) + sign.len() + 1;
+    (
+        format!("{head}{sign}\n{code}\n{sign}{tail}"),
+        start,
+        start + count(code),
+    )
 }
 
 /// A line across the page, with the cursor after it.
@@ -404,9 +438,41 @@ pub fn apply(buffer: &impl IsA<gtk4::TextBuffer>, edit: &Edit) {
                 (shift + *from as i32, shift + *to as i32),
             );
         }
+        Edit::Code => {
+            let old = read(&start, &end);
+            if old.trim().is_empty() {
+                apply(buffer, &empty_code());
+                return;
+            }
+            let (text, from, to) = fence(&read(&line_start, &start), &old, &read(&end, &line_end));
+            replace(
+                start.offset(),
+                end.offset(),
+                &text,
+                (from as i32, to as i32),
+            );
+        }
         Edit::Inline(text) => {
             let at = len(text);
-            replace(start.offset(), end.offset(), text, (at, at));
+            replace(end.offset(), end.offset(), text, (at, at));
+        }
+        Edit::LinkTo(note) => {
+            let old = read(&start, &end);
+            let text = if old.trim().is_empty() || old.contains(['\n', ']', '|']) {
+                format!("[[{note}]]")
+            } else if old.trim().eq_ignore_ascii_case(note) {
+                format!("[[{}]]", old.trim())
+            } else {
+                format!("[[{note}|{old}]]")
+            };
+            // What does not fit in a link stays, and the link goes after it.
+            let from = if old.contains(['\n', ']', '|']) {
+                end.offset()
+            } else {
+                start.offset()
+            };
+            let at = len(&text);
+            replace(from, end.offset(), &text, (at, at));
         }
         Edit::Link => {
             let old = read(&start, &end);
@@ -422,7 +488,8 @@ pub fn apply(buffer: &impl IsA<gtk4::TextBuffer>, edit: &Edit) {
         }
         Edit::NoteLink => {
             let old = read(&start, &end);
-            let at = if old.is_empty() { 2 } else { len(&old) + 4 };
+            // Inside, so that the notes with a name like that are offered.
+            let at = len(&old) + 2;
             replace(
                 start.offset(),
                 end.offset(),
@@ -484,6 +551,20 @@ mod tests {
         assert_eq!(marked("", "día ", "más", "*"), "*día* más");
         assert_eq!(marked("", "", "", "~~"), "~~~~");
         assert_eq!(marked("~~", "", "~~", "~~"), "");
+    }
+
+    #[test]
+    fn what_is_selected_goes_inside_the_code() {
+        let code = |b: &str, s: &str, a: &str| {
+            let (text, from, to) = fence(b, s, a);
+            let inside: String = text.chars().skip(from).take(to - from).collect();
+            assert_eq!(inside, s.trim_matches('\n'));
+            text
+        };
+        assert_eq!(code("", "ñ = 1\nb", ""), "```\nñ = 1\nb\n```");
+        assert_eq!(code("", "a\n", ""), "```\na\n```\n");
+        assert_eq!(code("usa ", "ls", " así"), "\n\n```\nls\n```\n\n");
+        assert_eq!(code("", "```\nx\n```", ""), "````\n```\nx\n```\n````");
     }
 
     #[test]

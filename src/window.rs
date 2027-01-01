@@ -1964,6 +1964,7 @@ impl ScribeWindow {
             let toast = toast.clone();
             let update_find_count = update_find_count.clone();
             let maybe_reload = maybe_reload.clone();
+            let panel = panel.clone();
             Rc::new(move |body: String, file: Option<gio::File>| {
                 // Solo puede fallar con la ventana destruyendose, cuando
                 // nadie deberia crear documentos.
@@ -2046,6 +2047,12 @@ impl ScribeWindow {
                         sincronizando.set(false);
                     });
                 }
+
+                // The notes of the vault, while the name of one is written.
+                vault::complete::attach(editor.view(), {
+                    let panel = panel.clone();
+                    move || panel.link_choices()
+                });
 
                 let display_name = match &file {
                     Some(f) => nombre_de(f),
@@ -2636,6 +2643,18 @@ impl ScribeWindow {
                         vault::format::apply(&doc.editor.buffer(), edit);
                         doc.editor.view().grab_focus();
                     }
+                })
+            },
+            selected: {
+                let active_document = active_document.clone();
+                Rc::new(move || {
+                    active_document()
+                        .and_then(|doc| {
+                            let buffer = doc.editor.buffer();
+                            let (a, b) = buffer.selection_bounds()?;
+                            Some(buffer.text(&a, &b, true).to_string())
+                        })
+                        .unwrap_or_default()
                 })
             },
             insert_image: {

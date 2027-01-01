@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 20:20+0100\n"
+"POT-Creation-Date: 2027-01-01 20:53+0100\n"
 "PO-Revision-Date: 2026-12-31 12:00+0100\n"
 "Last-Translator: Scribe contributors\n"
 "Language-Team: none\n"
@@ -48,7 +48,7 @@ msgstr ""
 msgid "Sort Notes by Last Edited"
 msgstr ""
 
-#: src/window.rs:252 src/window.rs:843 src/window.rs:4107
+#: src/window.rs:252 src/window.rs:843 src/window.rs:4126
 msgid "_Save"
 msgstr "_Uložit"
 
@@ -114,8 +114,8 @@ msgstr "Soubor byl smazán z disku; uložte ho, a vytvoří se znovu"
 msgid "Could not reload: {e}"
 msgstr "Nelze znovu načíst: {e}"
 
-#: src/window.rs:646 src/window.rs:701 src/window.rs:1354 src/window.rs:2052
-#: src/window.rs:2867 src/vault/panel.rs:2243
+#: src/window.rs:646 src/window.rs:701 src/window.rs:1354 src/window.rs:2059
+#: src/window.rs:2886 src/vault/panel.rs:2315
 msgid "Untitled"
 msgstr "Bez názvu"
 
@@ -127,39 +127,39 @@ msgstr "Koncept"
 msgid "Unsaved draft"
 msgstr "Neuložený koncept"
 
-#: src/window.rs:836 src/window.rs:4100
+#: src/window.rs:836 src/window.rs:4119
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "Uložit změny v „{name}“?"
 
-#: src/window.rs:838 src/window.rs:4102
+#: src/window.rs:838 src/window.rs:4121
 msgid "If you close without saving, you will lose what you have written."
 msgstr "Pokud zavřete bez uložení, přijdete o to, co jste napsali."
 
-#: src/window.rs:841 src/window.rs:1790 src/window.rs:4105
-#: src/vault/panel.rs:2368 src/vault/panel.rs:2405
+#: src/window.rs:841 src/window.rs:1790 src/window.rs:4124
+#: src/vault/panel.rs:2440 src/vault/panel.rs:2477
 msgid "_Cancel"
 msgstr "_Zrušit"
 
-#: src/window.rs:842 src/window.rs:4106
+#: src/window.rs:842 src/window.rs:4125
 msgid "_Discard"
 msgstr "_Zahodit"
 
-#: src/window.rs:879 src/window.rs:922 src/window.rs:4147 src/window.rs:4188
+#: src/window.rs:879 src/window.rs:922 src/window.rs:4166 src/window.rs:4207
 msgid "The document changed while saving: save again to write the latest text"
 msgstr ""
 "Dokument se během ukládání změnil: uložte znovu, a zapíše se nejnovější text"
 
-#: src/window.rs:893 src/window.rs:937 src/window.rs:4161 src/window.rs:4199
+#: src/window.rs:893 src/window.rs:937 src/window.rs:4180 src/window.rs:4218
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "Nelze uložit: {e}"
 
-#: src/window.rs:995 src/vault/inspector.rs:262
+#: src/window.rs:995 src/vault/inspector.rs:324
 msgid "Documents"
 msgstr "Dokumenty"
 
-#: src/window.rs:1028 src/window.rs:2330
+#: src/window.rs:1028 src/window.rs:2337
 msgid "Filter recents…"
 msgstr "Filtrovat nedávné…"
 
@@ -301,65 +301,65 @@ msgstr "Nenalezeno"
 msgid "No results"
 msgstr "Žádné výsledky"
 
-#: src/window.rs:2277
+#: src/window.rs:2284
 #, rust-format
 msgid "Could not open: {e}"
 msgstr "Nelze otevřít: {e}"
 
-#: src/window.rs:2337
+#: src/window.rs:2344
 msgid "Search your notes"
 msgstr ""
 
-#: src/window.rs:2418 src/window.rs:3134 src/vault/panel.rs:2205
-#: src/vault/panel.rs:2251
+#: src/window.rs:2425 src/window.rs:3153 src/vault/panel.rs:2244
+#: src/vault/panel.rs:2323
 msgid "The note could not be created"
 msgstr ""
 
-#: src/window.rs:2515
+#: src/window.rs:2522
 msgid "No notes link here"
 msgstr ""
 
-#: src/window.rs:2651 src/vault/panel.rs:2717
+#: src/window.rs:2670 src/vault/panel.rs:2789
 #, fuzzy
 #| msgid "Image size"
 msgid "Images"
 msgstr "Velikost obrázku"
 
-#: src/window.rs:2655
+#: src/window.rs:2674
 #, fuzzy
 msgid "Insert an Image"
 msgstr "Vyberte šablonu stylů"
 
-#: src/window.rs:3142
+#: src/window.rs:3161
 msgid "Open a folder as a vault first"
 msgstr ""
 
-#: src/window.rs:3281
+#: src/window.rs:3300
 msgid "Code fences closed"
 msgstr "Bloky kódu uzavřeny"
 
-#: src/window.rs:3283
+#: src/window.rs:3302
 msgid "No unclosed fences"
 msgstr "Žádné neuzavřené bloky kódu"
 
-#: src/window.rs:3456
+#: src/window.rs:3475
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr "Otevřený soubor je jen pro čtení. Vyberte, kam uložit kopii."
 
-#: src/window.rs:3509
+#: src/window.rs:3528
 msgid "That file is already open in another tab"
 msgstr "Tento soubor je již otevřen v jiné kartě"
 
-#: src/window.rs:3706
+#: src/window.rs:3725
 msgid "A vault has to be a folder on this computer"
 msgstr ""
 
-#: src/window.rs:3795
+#: src/window.rs:3814
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr "Nahrazeno výskytů: {n}"
 
-#: src/window.rs:4334
+#: src/window.rs:4353
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "Nelze automaticky uložit: {e}"
@@ -494,7 +494,7 @@ msgstr "Barva textu a pozadí dokumentu"
 msgid "The text theme sets it"
 msgstr "Nastavuje ho motiv textu"
 
-#: src/preferences.rs:171 src/vault/inspector.rs:276
+#: src/preferences.rs:171 src/vault/inspector.rs:350
 msgid "Text"
 msgstr "Text"
 
@@ -900,636 +900,630 @@ msgstr[2] ""
 msgid "Line {n}"
 msgstr "Řádkování"
 
-#: src/vault/inspector.rs:173
+#: src/vault/inspector.rs:186
 msgid "Inside This Note"
 msgstr ""
 
-#: src/vault/inspector.rs:175
+#: src/vault/inspector.rs:188
 #, fuzzy
 #| msgid "Table of contents"
 msgid "Name of the note"
 msgstr "Obsah"
 
-#: src/vault/inspector.rs:182
+#: src/vault/inspector.rs:245
 #, fuzzy
 msgid "New Linked Note…"
 msgstr "Nový dokument"
 
-#: src/vault/inspector.rs:204
+#: src/vault/inspector.rs:266
 msgid "Link to a Note"
 msgstr ""
 
-#: src/vault/inspector.rs:213
+#: src/vault/inspector.rs:275
 msgid "Blocks"
 msgstr ""
 
-#: src/vault/inspector.rs:217
+#: src/vault/inspector.rs:279
 msgid "Table"
 msgstr ""
 
-#: src/vault/inspector.rs:218
+#: src/vault/inspector.rs:280
 #, fuzzy
 #| msgid "Column width"
 msgid "Column"
 msgstr "Šířka sloupce"
 
-#: src/vault/inspector.rs:222
+#: src/vault/inspector.rs:284
 msgid "Code Block"
 msgstr ""
 
-#: src/vault/inspector.rs:225
+#: src/vault/inspector.rs:287
 #, fuzzy
 #| msgid "Image size"
 msgid "Image…"
 msgstr "Velikost obrázku"
 
-#: src/vault/inspector.rs:230
+#: src/vault/inspector.rs:292
 msgid "Lists"
 msgstr ""
 
-#: src/vault/inspector.rs:233
+#: src/vault/inspector.rs:295
 msgid "Bullets"
 msgstr ""
 
-#: src/vault/inspector.rs:234
+#: src/vault/inspector.rs:296
 msgid "Numbers"
 msgstr ""
 
-#: src/vault/inspector.rs:235 src/vault/panel.rs:1600 src/vault/panel.rs:1766
+#: src/vault/inspector.rs:297 src/vault/panel.rs:1641 src/vault/panel.rs:1807
 msgid "Tasks"
 msgstr ""
 
-#: src/vault/inspector.rs:240
+#: src/vault/inspector.rs:302
 msgid "At the Cursor"
 msgstr ""
 
-#: src/vault/inspector.rs:244
+#: src/vault/inspector.rs:306
 msgid "Link"
 msgstr ""
 
-#: src/vault/inspector.rs:249
+#: src/vault/inspector.rs:311
 msgid "Today's Date"
 msgstr ""
 
-#: src/vault/inspector.rs:255
+#: src/vault/inspector.rs:317
 msgid "Divider"
 msgstr ""
 
-#: src/vault/inspector.rs:267 src/vault/panel.rs:551
+#: src/vault/inspector.rs:329 src/vault/panel.rs:563
 #, fuzzy
 msgid "New Note"
 msgstr "Nový dokument"
 
-#: src/vault/inspector.rs:278
+#: src/vault/inspector.rs:338
 #, fuzzy
-#| msgid "Untitled"
-msgid "Title"
-msgstr "Bez názvu"
+#| msgid "Reading Mode"
+msgid "Headings"
+msgstr "Režim čtení"
 
-#: src/vault/inspector.rs:278
-#, fuzzy
-#| msgid "Untitled"
-msgid "Subtitle"
-msgstr "Bez názvu"
+#: src/vault/inspector.rs:345
+#, fuzzy, rust-format
+#| msgid "Reading Mode"
+msgid "Heading {}"
+msgstr "Režim čtení"
 
-#: src/vault/inspector.rs:288
-msgid "Body"
-msgstr ""
-
-#: src/vault/inspector.rs:293
-msgid "Plain Text"
-msgstr ""
-
-#: src/vault/inspector.rs:299 src/shortcuts.ui:125
+#: src/vault/inspector.rs:353 src/shortcuts.ui:125
 msgid "Bold"
 msgstr "Tučné"
 
-#: src/vault/inspector.rs:300 src/shortcuts.ui:131
+#: src/vault/inspector.rs:354 src/shortcuts.ui:131
 msgid "Italic"
 msgstr "Kurzíva"
 
-#: src/vault/inspector.rs:301
+#: src/vault/inspector.rs:355
 msgid "Strikethrough"
 msgstr ""
 
-#: src/vault/inspector.rs:302 src/shortcuts.ui:137
+#: src/vault/inspector.rs:356 src/shortcuts.ui:137
 msgid "Code"
 msgstr "Kód"
 
-#: src/vault/inspector.rs:308 src/vault/inspector.rs:310
+#: src/vault/inspector.rs:362 src/vault/inspector.rs:364
 msgid "Task"
 msgstr ""
 
-#: src/vault/inspector.rs:308 src/vault/panel.rs:664
+#: src/vault/inspector.rs:362 src/vault/panel.rs:676
 msgid "List"
 msgstr ""
 
-#: src/vault/inspector.rs:311
+#: src/vault/inspector.rs:365
 msgid "Bulleted List"
 msgstr ""
 
-#: src/vault/inspector.rs:312
+#: src/vault/inspector.rs:366
 msgid "Numbered List"
 msgstr ""
 
-#: src/vault/inspector.rs:323
+#: src/vault/inspector.rs:377
 msgid "Paragraph"
 msgstr ""
 
-#: src/vault/inspector.rs:325
-#, fuzzy
-#| msgid "Reading Mode"
-msgid "Heading"
-msgstr "Režim čtení"
+#: src/vault/inspector.rs:379
+msgid "Body"
+msgstr ""
 
-#: src/vault/inspector.rs:325
+#: src/vault/inspector.rs:379
 msgid "Quote"
 msgstr ""
 
-#: src/vault/inspector.rs:339
+#: src/vault/inspector.rs:384
+msgid "Plain Text"
+msgstr ""
+
+#: src/vault/inspector.rs:393
 msgid "Move the List Item Out"
 msgstr ""
 
-#: src/vault/inspector.rs:346
+#: src/vault/inspector.rs:400
 msgid "Move the List Item In"
 msgstr ""
 
-#: src/vault/inspector.rs:368
+#: src/vault/inspector.rs:423
 #, fuzzy
 #| msgid "Font size"
 msgid "Font"
 msgstr "Velikost písma"
 
-#: src/vault/inspector.rs:375
+#: src/vault/inspector.rs:430
 #, fuzzy
 #| msgid "Text theme"
 msgid "Text Size"
 msgstr "Motiv textu"
 
-#: src/vault/inspector.rs:386
+#: src/vault/inspector.rs:441
 msgid "Smaller Text"
 msgstr ""
 
-#: src/vault/inspector.rs:388
+#: src/vault/inspector.rs:443
 #, fuzzy
 #| msgid "Large"
 msgid "Larger Text"
 msgstr "Velký"
 
-#: src/vault/inspector.rs:406
+#: src/vault/inspector.rs:461
 #, fuzzy
 #| msgid "Line spacing"
 msgid "Line Spacing"
 msgstr "Řádkování"
 
-#: src/vault/inspector.rs:408
+#: src/vault/inspector.rs:463
 #, fuzzy
 #| msgid "Light"
 msgid "Tight"
 msgstr "Světlé"
 
-#: src/vault/inspector.rs:408 src/vault/inspector.rs:415
+#: src/vault/inspector.rs:463 src/vault/inspector.rs:470
 #, fuzzy
 #| msgid "Format"
 msgid "Normal"
 msgstr "Formát"
 
-#: src/vault/inspector.rs:408
+#: src/vault/inspector.rs:463
 msgid "Loose"
 msgstr ""
 
-#: src/vault/inspector.rs:413
+#: src/vault/inspector.rs:468
 #, fuzzy
 #| msgid "Page size"
 msgid "Page Width"
 msgstr "Velikost stránky"
 
-#: src/vault/inspector.rs:415
+#: src/vault/inspector.rs:470
 msgid "Narrow"
 msgstr ""
 
-#: src/vault/inspector.rs:415
+#: src/vault/inspector.rs:470
 msgid "Wide"
 msgstr ""
 
-#: src/vault/inspector.rs:423
+#: src/vault/inspector.rs:478
 msgid "Font, size, spacing and width apply to every note."
 msgstr ""
 
-#: src/vault/inspector.rs:477
+#: src/vault/inspector.rs:534
 msgid "Insert"
 msgstr ""
 
-#: src/vault/inspector.rs:478 src/shortcuts.ui:122
+#: src/vault/inspector.rs:537 src/shortcuts.ui:122
 msgid "Format"
 msgstr "Formát"
 
-#: src/vault/inspector.rs:479
+#: src/vault/inspector.rs:538
 #, fuzzy
 #| msgid "Stylesheet"
 msgid "Style"
 msgstr "Šablona stylů"
 
-#: src/vault/inspector.rs:480
+#: src/vault/inspector.rs:539
 msgid "Info"
 msgstr ""
 
-#: src/vault/panel.rs:411
+#: src/vault/panel.rs:417
 msgid "1 word"
 msgstr ""
 
-#: src/vault/panel.rs:412
+#: src/vault/panel.rs:418
 #, rust-format
 msgid "{} words"
 msgstr ""
 
-#: src/vault/panel.rs:418
+#: src/vault/panel.rs:424
 msgid "1 note"
 msgstr ""
 
-#: src/vault/panel.rs:419
+#: src/vault/panel.rs:425
 #, rust-format
 msgid "{} notes"
 msgstr ""
 
-#: src/vault/panel.rs:523
+#: src/vault/panel.rs:535
 msgid "No Vault"
 msgstr ""
 
-#: src/vault/panel.rs:536 src/vault/panel.rs:1627
+#: src/vault/panel.rs:548 src/vault/panel.rs:1668
 msgid "Add a Folder as Vault…"
 msgstr ""
 
-#: src/vault/panel.rs:545
+#: src/vault/panel.rs:557
 #, fuzzy
 msgid "Switch Vault"
 msgstr "Přepnout kartu"
 
-#: src/vault/panel.rs:579
+#: src/vault/panel.rs:591
 msgid "No notebooks yet"
 msgstr ""
 
-#: src/vault/panel.rs:587
+#: src/vault/panel.rs:599
 msgid "New Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:593
+#: src/vault/panel.rs:605
 msgid "Notebook name"
 msgstr ""
 
-#: src/vault/panel.rs:606 src/vault/panel.rs:1596 src/vault/panel.rs:1765
+#: src/vault/panel.rs:618 src/vault/panel.rs:1637 src/vault/panel.rs:1806
 msgid "Notebooks"
 msgstr ""
 
-#: src/vault/panel.rs:640
+#: src/vault/panel.rs:652
 msgid "Empty Trash"
 msgstr ""
 
-#: src/vault/panel.rs:647
+#: src/vault/panel.rs:659
 msgid "Customize the Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:653
+#: src/vault/panel.rs:665
 msgid "Sort by Last Edited"
 msgstr ""
 
-#: src/vault/panel.rs:659
+#: src/vault/panel.rs:671
 msgid "Cards"
 msgstr ""
 
-#: src/vault/panel.rs:729
+#: src/vault/panel.rs:741
 msgid "Back"
 msgstr ""
 
-#: src/vault/panel.rs:732
+#: src/vault/panel.rs:744
 msgid "Back to the Library"
 msgstr ""
 
-#: src/vault/panel.rs:778
+#: src/vault/panel.rs:790
 msgid "Favorite"
 msgstr ""
 
-#: src/vault/panel.rs:786
+#: src/vault/panel.rs:798
 msgid "Duplicate Note"
 msgstr ""
 
-#: src/vault/panel.rs:787
+#: src/vault/panel.rs:799
 msgid "Move to Trash"
 msgstr ""
 
-#: src/vault/panel.rs:812
+#: src/vault/panel.rs:824
 msgid "Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:814
+#: src/vault/panel.rs:826
 msgid "Statistics"
 msgstr ""
 
-#: src/vault/panel.rs:816
+#: src/vault/panel.rs:828
 msgid "Actions"
 msgstr ""
 
-#: src/vault/panel.rs:825
+#: src/vault/panel.rs:837
 msgid "Open a note of the vault to see its details"
 msgstr ""
 
-#: src/vault/panel.rs:1057
+#: src/vault/panel.rs:1090
 #, rust-format
 msgid "Inside {}"
 msgstr ""
 
-#: src/vault/panel.rs:1058
+#: src/vault/panel.rs:1091
 msgid "At the top of the vault"
 msgstr ""
 
-#: src/vault/panel.rs:1478
+#: src/vault/panel.rs:1519
 #, fuzzy
 msgid "Choose a Vault"
 msgstr "Vyberte šablonu stylů"
 
-#: src/vault/panel.rs:1501
+#: src/vault/panel.rs:1542
 #, fuzzy
 msgid "Customize the Vault"
 msgstr "Vyberte šablonu stylů"
 
-#: src/vault/panel.rs:1523
+#: src/vault/panel.rs:1564
 msgid "Take off this list (the folder stays)"
 msgstr ""
 
-#: src/vault/panel.rs:1566 src/vault/panel.rs:1761 src/vault/panel.rs:2000
+#: src/vault/panel.rs:1607 src/vault/panel.rs:1802 src/vault/panel.rs:2042
 msgid "All Notes"
 msgstr ""
 
-#: src/vault/panel.rs:1572 src/vault/panel.rs:1762
+#: src/vault/panel.rs:1613 src/vault/panel.rs:1803
 msgid "Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1582 src/vault/panel.rs:1763
+#: src/vault/panel.rs:1623 src/vault/panel.rs:1804
 msgid "Conflicts"
 msgstr ""
 
-#: src/vault/panel.rs:1593 src/vault/panel.rs:1764
+#: src/vault/panel.rs:1634 src/vault/panel.rs:1805
 msgid "Trash"
 msgstr ""
 
-#: src/vault/panel.rs:1626
+#: src/vault/panel.rs:1667
 #, fuzzy
 msgid "New Vault"
 msgstr "Přepnout kartu"
 
-#: src/vault/panel.rs:1722
+#: src/vault/panel.rs:1763
 #, fuzzy
 msgid "Notes"
 msgstr "Nový dokument"
 
-#: src/vault/panel.rs:1724
+#: src/vault/panel.rs:1765
 msgid "Index"
 msgstr ""
 
-#: src/vault/panel.rs:1803
+#: src/vault/panel.rs:1844
 msgid "1 notebook"
 msgstr ""
 
-#: src/vault/panel.rs:1804
+#: src/vault/panel.rs:1845
 #, rust-format
 msgid "{} notebooks"
 msgstr ""
 
-#: src/vault/panel.rs:1811
+#: src/vault/panel.rs:1852
 msgid "No Vault Open"
 msgstr ""
 
-#: src/vault/panel.rs:1813
+#: src/vault/panel.rs:1854
 msgid ""
 "A vault is a folder of Markdown notes. Add one from the switcher on the left."
 msgstr ""
 
-#: src/vault/panel.rs:1819
+#: src/vault/panel.rs:1860
 #, fuzzy
 msgid "No Results"
 msgstr "Žádné výsledky"
 
-#: src/vault/panel.rs:1820
+#: src/vault/panel.rs:1861
 msgid "No note here matches the search."
 msgstr ""
 
-#: src/vault/panel.rs:1826
+#: src/vault/panel.rs:1867
 msgid "The Trash Is Empty"
 msgstr ""
 
-#: src/vault/panel.rs:1831
+#: src/vault/panel.rs:1872
 msgid "No Favorites Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1832
+#: src/vault/panel.rs:1873
 msgid "Mark a note with the star on its card."
 msgstr ""
 
-#: src/vault/panel.rs:1836
+#: src/vault/panel.rs:1877
 msgid "No Notebooks Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1837
+#: src/vault/panel.rs:1878
 msgid "A notebook is a folder inside the vault."
 msgstr ""
 
-#: src/vault/panel.rs:1841
+#: src/vault/panel.rs:1882
 msgid "No Tasks Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1842
+#: src/vault/panel.rs:1883
 msgid "The notes with a checkbox in them are shown here."
 msgstr ""
 
-#: src/vault/panel.rs:1846
+#: src/vault/panel.rs:1887
 msgid "No Notes Here Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1847
+#: src/vault/panel.rs:1888
 msgid "“New Note” starts one in this notebook."
 msgstr ""
 
-#: src/vault/panel.rs:1886
+#: src/vault/panel.rs:1935
 msgid "Remove from Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1888
+#: src/vault/panel.rs:1937
 msgid "Add to Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1923 src/vault/panel.rs:2045
+#: src/vault/panel.rs:1965 src/vault/panel.rs:2087
 #, rust-format
 msgid "{} to do"
 msgstr ""
 
-#: src/vault/panel.rs:1924 src/vault/panel.rs:2046
+#: src/vault/panel.rs:1966 src/vault/panel.rs:2088
 #, rust-format
 msgid "{} done"
 msgstr ""
 
-#: src/vault/panel.rs:1962
+#: src/vault/panel.rs:2004
 msgid "Put Back"
 msgstr ""
 
-#: src/vault/panel.rs:1976
+#: src/vault/panel.rs:2018
 msgid "The note could not be put back"
 msgstr ""
 
-#: src/vault/panel.rs:2044
+#: src/vault/panel.rs:2086
 #, rust-format
 msgid "{} characters"
 msgstr ""
 
-#: src/vault/panel.rs:2047
+#: src/vault/panel.rs:2089
 #, rust-format
 msgid "Last change: {}"
 msgstr ""
 
-#: src/vault/panel.rs:2062
+#: src/vault/panel.rs:2104
 msgid "Top of the vault"
 msgstr ""
 
-#: src/vault/panel.rs:2088
+#: src/vault/panel.rs:2130
 #, rust-format
 msgid "Look of “{}”"
 msgstr ""
 
-#: src/vault/panel.rs:2100
+#: src/vault/panel.rs:2142
 #, fuzzy
 #| msgid "Custom"
 msgid "Customize…"
 msgstr "Vlastní"
 
-#: src/vault/panel.rs:2220
+#: src/vault/panel.rs:2292
 #, rust-format
 msgid "{} (copy)"
 msgstr ""
 
-#: src/vault/panel.rs:2231
+#: src/vault/panel.rs:2303
 msgid "The note could not be copied"
 msgstr ""
 
-#: src/vault/panel.rs:2265
+#: src/vault/panel.rs:2337
 msgid "The notebook could not be created"
 msgstr ""
 
-#: src/vault/panel.rs:2296
+#: src/vault/panel.rs:2368
 msgid "The favorite could not be saved"
 msgstr ""
 
-#: src/vault/panel.rs:2330 src/vault/panel.rs:2349
+#: src/vault/panel.rs:2402 src/vault/panel.rs:2421
 msgid "The note could not be moved"
 msgstr ""
 
-#: src/vault/panel.rs:2340
+#: src/vault/panel.rs:2412
 #, fuzzy
 msgid "Save the note before moving it to the trash"
 msgstr "Před přetažením obrázků dokument uložte"
 
-#: src/vault/panel.rs:2345
+#: src/vault/panel.rs:2417
 msgid "Moved to the trash"
 msgstr ""
 
-#: src/vault/panel.rs:2362
+#: src/vault/panel.rs:2434
 msgid "Empty the Trash?"
 msgstr ""
 
-#: src/vault/panel.rs:2364
+#: src/vault/panel.rs:2436
 #, rust-format
 msgid "Files that will go to the trash of the system: {}."
 msgstr ""
 
-#: src/vault/panel.rs:2369
+#: src/vault/panel.rs:2441
 msgid "_Empty Trash"
 msgstr ""
 
-#: src/vault/panel.rs:2398
+#: src/vault/panel.rs:2470
 msgid "Delete for Good?"
 msgstr ""
 
-#: src/vault/panel.rs:2401
+#: src/vault/panel.rs:2473
 #, rust-format
 msgid ""
 "Files that could not go to the trash of the system: {}. Deleting them cannot "
 "be undone."
 msgstr ""
 
-#: src/vault/panel.rs:2406
+#: src/vault/panel.rs:2478
 msgid "_Delete for Good"
 msgstr ""
 
-#: src/vault/panel.rs:2418
+#: src/vault/panel.rs:2490
 msgid "The trash could not be emptied"
 msgstr ""
 
-#: src/vault/panel.rs:2462
+#: src/vault/panel.rs:2534
 msgid "The look could not be saved"
 msgstr ""
 
-#: src/vault/panel.rs:2499
+#: src/vault/panel.rs:2571
 msgid "Icon"
 msgstr ""
 
-#: src/vault/panel.rs:2500
+#: src/vault/panel.rs:2572
 #, fuzzy
 #| msgid "Letter"
 msgid "First Letter"
 msgstr "Letter"
 
-#: src/vault/panel.rs:2501
+#: src/vault/panel.rs:2573
 msgid "Initials"
 msgstr ""
 
-#: src/vault/panel.rs:2502
+#: src/vault/panel.rs:2574
 msgid "Initials (camelCase)"
 msgstr ""
 
-#: src/vault/panel.rs:2503
+#: src/vault/panel.rs:2575
 msgid "Initials (snake_case)"
 msgstr ""
 
-#: src/vault/panel.rs:2504
+#: src/vault/panel.rs:2576
 msgid "Your Own Image"
 msgstr ""
 
-#: src/vault/panel.rs:2508
+#: src/vault/panel.rs:2580
 #, fuzzy
 #| msgid "Show on focus"
 msgid "Shown As"
 msgstr "Zobrazovat při fokusu"
 
-#: src/vault/panel.rs:2512
+#: src/vault/panel.rs:2584
 msgid "Choose…"
 msgstr ""
 
-#: src/vault/panel.rs:2516
+#: src/vault/panel.rs:2588
 #, fuzzy
 #| msgid "Image size"
 msgid "Image"
 msgstr "Velikost obrázku"
 
-#: src/vault/panel.rs:2517
+#: src/vault/panel.rs:2589
 msgid "A small copy is kept in the vault"
 msgstr ""
 
-#: src/vault/panel.rs:2525
+#: src/vault/panel.rs:2597
 msgid "Another Color"
 msgstr ""
 
-#: src/vault/panel.rs:2544
+#: src/vault/panel.rs:2616
 msgid "Back to the Default"
 msgstr ""
 
-#: src/vault/panel.rs:2722
+#: src/vault/panel.rs:2794
 #, fuzzy
 msgid "Choose an Image"
 msgstr "Vyberte šablonu stylů"
 
-#: src/vault/panel.rs:2736
+#: src/vault/panel.rs:2808
 msgid "The image could not be used"
 msgstr ""
 
-#: src/vault/panel.rs:2755
+#: src/vault/panel.rs:2827
 #, rust-format
 msgid "Customize “{}”"
 msgstr ""
@@ -1633,6 +1627,16 @@ msgstr "Přiblížit nebo oddálit"
 #: src/shortcuts.ui:226
 msgid "Preferences"
 msgstr "Předvolby"
+
+#, fuzzy
+#~| msgid "Untitled"
+#~ msgid "Title"
+#~ msgstr "Bez názvu"
+
+#, fuzzy
+#~| msgid "Untitled"
+#~ msgid "Subtitle"
+#~ msgstr "Bez názvu"
 
 #, fuzzy
 #~ msgid "Filter notes and recents…"

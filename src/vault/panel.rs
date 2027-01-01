@@ -28,13 +28,15 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use super::complete::{self, Choice};
 use super::conflict::conflict_original;
 use super::format::Edit;
-use super::inspector::{self, Ask, Inspector, Reading};
+use super::inspector::{self, Ask, Inspector, Known, Reading};
 use super::look::{self, Look};
 use super::registry::{self, Registry};
 use super::tree::{Counts, Favorites, Notebook, Trashed};
@@ -85,6 +87,8 @@ pub struct Hooks {
     pub toast: Rc<dyn Fn(&str)>,
     /// Change the text of the open document.
     pub edit: Rc<dyn Fn(&Edit)>,
+    /// The text selected in the open document.
+    pub selected: Rc<dyn Fn() -> String>,
     /// Let the user choose a picture for the open document.
     pub insert_image: Rc<dyn Fn()>,
     /// How notes are read, and change it.
@@ -239,6 +243,8 @@ const CSS: &str = "
 .vault-library-title { font-weight: 800; font-size: 1.35em; }
 .vault-swatch { min-width: 22px; min-height: 22px; border-radius: 99px; padding: 0; }
 .vault-count { font-size: 0.85em; }
+.vault-complete { background: none; }
+.vault-complete row { border-radius: 8px; padding: 6px 10px; }
 .vault-inspector { background-color: @window_bg_color; }
 .vault-inspector button { border-radius: 9px; }
 .vault-tabs button { padding: 4px 6px; font-size: 0.91em; font-weight: 500; }
@@ -418,6 +424,12 @@ fn notes_text(notes: usize) -> String {
         1 => gettext("1 note"),
         n => gettext("{} notes").replace("{}", &n.to_string()),
     }
+}
+
+fn stem_of(path: &Path) -> String {
+    path.file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_default()
 }
 
 /// The beginning of the note, as tall as the card has room for. What does not
@@ -832,6 +844,26 @@ impl Panel {
         // here once it does.
         let myself: Rc<RefCell<std::rc::Weak<Inner>>> = Rc::default();
         let tools = {
+            let known = Known {
+                notes: {
+                    let myself = myself.clone();
+                    Rc::new(move |text: &str| {
+                        let inner = myself.borrow().upgrade();
+                        inner.map_or(Vec::new(), |inner| {
+                            complete::matches(&Panel { inner }.link_choices(), text)
+                        })
+                    })
+                },
+                selected: {
+                    let myself = myself.clone();
+                    Rc::new(move || {
+                        let inner = myself.borrow().upgrade();
+                        inner
+                            .and_then(|inner| Panel { inner }.hooks())
+                            .map_or(String::new(), |h| (h.selected)())
+                    })
+                },
+            };
             let myself = myself.clone();
             Inspector::new(
                 move |ask| {
@@ -840,6 +872,7 @@ impl Panel {
                         Panel { inner }.answer(ask);
                     }
                 },
+                known,
                 &look_box,
                 &info_stack,
             )
@@ -1129,7 +1162,15 @@ impl Panel {
                     .cloned();
                 let path = p.inner.active_note.borrow().clone();
                 if let (Some(dest), Some(path)) = (dest, path) {
-                    p.move_note(&path, &dest);
+                    // Not from inside the choice: moving the note fills this
+                    // list again, and GTK is still using the row that was
+                    // pressed. It died there.
+                    let weak = Rc::downgrade(&p.inner);
+                    gtk4::glib::idle_add_local_once(move || {
+                        if let Some(inner) = weak.upgrade() {
+                            Panel { inner }.move_note(&path, &dest);
+                        }
+                    });
                 }
             }));
         *myself.borrow_mut() = Rc::downgrade(&panel.inner);
@@ -1871,9 +1912,17 @@ impl Panel {
             &[],
         );
         icon.set_margin_start(12);
-        icon.set_hexpand(true);
-        icon.set_halign(gtk4::Align::Start);
+        icon.set_margin_end(8);
         band.append(&icon);
+        // A label asks for the width of its whole text unless it is told how
+        // many characters are enough, and a card that asks for the width of
+        // its excerpt is a card per row.
+        let title = label(&card.title, &["vault-card-title"]);
+        title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        title.set_max_width_chars(16);
+        title.set_hexpand(true);
+        title.set_tooltip_text(Some(&card.title));
+        band.append(&title);
 
         let is_fav = snap.favorites.contains(&card.rel);
         let star = gtk4::Button::builder()
@@ -1904,13 +1953,6 @@ impl Panel {
 
         let body = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
         body.add_css_class("vault-card-body");
-        // A label asks for the width of its whole text unless it is told how
-        // many characters are enough, and a card that asks for the width of
-        // its excerpt is a card per row.
-        let title = label(&card.title, &["vault-card-title"]);
-        title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        title.set_max_width_chars(22);
-        body.append(&title);
         let place = if card.notebook.is_empty() {
             String::new()
         } else {
@@ -2160,6 +2202,7 @@ impl Panel {
             Ask::Edit(edit) => (h.edit)(&edit),
             Ask::Image => (h.insert_image)(),
             Ask::LinkedNote(name) => self.create_linked(&name),
+            Ask::LinkTo(target) => (h.edit)(&Edit::LinkTo(target)),
             Ask::NewNote => self.create_note(),
             Ask::Reading(reading) => {
                 (h.set_reading)(reading);
@@ -2178,32 +2221,61 @@ impl Panel {
         let notebook = active
             .and_then(|path| self.notebook_of(&path))
             .unwrap_or_default();
+        // If it is there already, it is that one that is meant.
+        let there = self
+            .link_choices()
+            .into_iter()
+            .find(|c| c.name.to_lowercase() == name.to_lowercase());
+        if let Some(there) = there {
+            (h.edit)(&Edit::LinkTo(there.target));
+            return;
+        }
         match disk.create_note_under(&notebook, name) {
             Ok(path) => {
-                let stem = |p: &Path| {
-                    p.file_stem()
-                        .map(|s| s.to_string_lossy().to_string())
-                        .unwrap_or_default()
-                };
-                let short = stem(&path);
-                // The short name is enough unless another note has it too.
-                let taken = self
-                    .inner
-                    .snapshot
-                    .borrow()
-                    .cards
-                    .iter()
-                    .any(|c| c.path != path && stem(&c.path).eq_ignore_ascii_case(&short));
-                let link = if taken && !notebook.is_empty() {
-                    format!("{notebook}/{short}")
-                } else {
-                    short
-                };
-                (h.edit)(&Edit::Inline(format!("[[{link}]]")));
                 self.rescan();
+                let target = self
+                    .link_choices_with_path()
+                    .into_iter()
+                    .find(|(at, _)| *at == path)
+                    .map(|(_, c)| c.target)
+                    .unwrap_or_else(|| stem_of(&path));
+                (h.edit)(&Edit::LinkTo(target));
             }
             Err(e) => self.toast(&failed(&gettext("The note could not be created"), &e)),
         }
+    }
+
+    /// The notes of the vault and what a link to each has to say: the name of
+    /// its file, and the whole path only if another note has the same name.
+    fn link_choices_with_path(&self) -> Vec<(PathBuf, Choice)> {
+        let snap = self.inner.snapshot.borrow();
+        let mut times: HashMap<String, usize> = HashMap::new();
+        for card in &snap.cards {
+            *times.entry(stem_of(&card.path).to_lowercase()).or_default() += 1;
+        }
+        snap.cards
+            .iter()
+            .map(|card| {
+                let stem = stem_of(&card.path);
+                let only = times.get(&stem.to_lowercase()) == Some(&1);
+                (
+                    card.path.clone(),
+                    Choice {
+                        name: card.title.clone(),
+                        target: if only { stem } else { card.rel.clone() },
+                        place: card.notebook.clone(),
+                    },
+                )
+            })
+            .collect()
+    }
+
+    /// What can be linked to. Nothing with no vault.
+    pub fn link_choices(&self) -> Vec<Choice> {
+        self.link_choices_with_path()
+            .into_iter()
+            .map(|(_, c)| c)
+            .collect()
     }
 
     /// A copy of a note in the same notebook, open to be changed. It is the

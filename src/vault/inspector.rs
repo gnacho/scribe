@@ -12,9 +12,10 @@
 use gettextrs::gettext;
 use gtk4::pango::EllipsizeMode;
 use gtk4::prelude::*;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use super::complete::{self, Choice};
 use super::format::{self, Edit, Kind};
 
 /// How the editor shows any note: these are the preferences of the
@@ -34,8 +35,9 @@ pub enum Ask {
     Edit(Edit),
     /// Choose a picture and put it at the cursor.
     Image,
-    /// Create a note with this name and leave a link to it at the cursor.
+    /// A link to this note, which is created if there is none.
     LinkedNote(String),
+    LinkTo(String),
     NewNote,
     Reading(Reading),
 }
@@ -56,6 +58,17 @@ pub struct Inspector {
 }
 
 type Run = Rc<dyn Fn(Ask)>;
+
+type Search = Rc<dyn Fn(&str) -> Vec<Choice>>;
+
+/// What the inspector has to know of the note and the vault.
+#[derive(Clone)]
+pub struct Known {
+    /// The notes that go with this text.
+    pub notes: Search,
+    /// The text that is selected.
+    pub selected: Rc<dyn Fn() -> String>,
+}
 
 fn column() -> gtk4::Box {
     gtk4::Box::builder()
@@ -167,7 +180,7 @@ fn line(kind: Kind) -> Ask {
     Ask::Edit(Edit::Line(kind))
 }
 
-fn insert_tab(run: &Run) -> gtk4::Box {
+fn insert_tab(run: &Run, known: &Known) -> gtk4::Box {
     let page = column();
 
     group(&page, &gettext("Inside This Note"));
@@ -175,7 +188,57 @@ fn insert_tab(run: &Run) -> gtk4::Box {
         .placeholder_text(gettext("Name of the note"))
         .width_chars(24)
         .build();
-    let popover = gtk4::Popover::builder().child(&name).build();
+    let list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .css_classes(["vault-complete"])
+        .visible(false)
+        .build();
+    let inside = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+    inside.append(&name);
+    inside.append(&list);
+    let popover = gtk4::Popover::builder()
+        .child(&inside)
+        .width_request(280)
+        .build();
+    // The notes there are already: linking to one is not creating another.
+    let shown: Rc<RefCell<Vec<Choice>>> = Rc::default();
+    name.connect_changed({
+        let (notes, shown, list) = (known.notes.clone(), shown.clone(), list.clone());
+        move |entry| {
+            let text = entry.text();
+            let found = if text.trim().is_empty() {
+                Vec::new()
+            } else {
+                notes(&text)
+            };
+            complete::fill(&list, &found);
+            list.set_visible(!found.is_empty());
+            *shown.borrow_mut() = found;
+        }
+    });
+    list.connect_row_activated({
+        let run = run.clone();
+        let popover = popover.downgrade();
+        move |_, row| {
+            let choice = shown.borrow().get(row.index() as usize).cloned();
+            if let Some(popover) = popover.upgrade() {
+                popover.popdown();
+            }
+            if let Some(choice) = choice {
+                run(Ask::LinkTo(choice.target));
+            }
+        }
+    });
+    popover.connect_show({
+        let (name, selected) = (name.clone(), known.selected.clone());
+        move |_| {
+            let text = selected();
+            let text = text.trim();
+            name.set_text(if text.contains('\n') { "" } else { text });
+            name.select_region(0, -1);
+            name.grab_focus();
+        }
+    });
     let linked = gtk4::MenuButton::builder()
         .child(&wide_face(
             "document-new-symbolic",
@@ -192,7 +255,6 @@ fn insert_tab(run: &Run) -> gtk4::Box {
             if text.is_empty() {
                 return;
             }
-            entry.set_text("");
             if let Some(popover) = popover.upgrade() {
                 popover.popdown();
             }
@@ -220,7 +282,7 @@ fn insert_tab(run: &Run) -> gtk4::Box {
         (
             "text-x-generic-symbolic",
             gettext("Code Block"),
-            Ask::Edit(format::code_block()),
+            Ask::Edit(Edit::Code),
         ),
         ("image-x-generic-symbolic", gettext("Image…"), Ask::Image),
     ] {
@@ -273,27 +335,19 @@ fn insert_tab(run: &Run) -> gtk4::Box {
 fn format_tab(run: &Run) -> gtk4::Box {
     let page = column();
 
-    group(&page, &gettext("Text"));
+    group(&page, &gettext("Headings"));
     let row = strip(&page);
-    let (title, subtitle) = (gettext("Title"), gettext("Subtitle"));
-    let bold = |t: &str| format!("<b>{}</b>", escape(t));
-    tool(&row, run, &bold(&title), &title, line(Kind::Heading(1)));
-    tool(
-        &row,
-        run,
-        &bold(&subtitle),
-        &subtitle,
-        line(Kind::Heading(2)),
-    );
-    let body = gettext("Body");
-    tool(
-        &row,
-        run,
-        &escape(&body),
-        &gettext("Plain Text"),
-        line(Kind::Body),
-    );
+    for level in 1..=6u8 {
+        tool(
+            &row,
+            run,
+            &format!("<b>H{level}</b>"),
+            &gettext("Heading {}").replace("{}", &level.to_string()),
+            line(Kind::Heading(level)),
+        );
+    }
 
+    group(&page, &gettext("Text"));
     let row = strip(&page);
     for (markup, hint, mark) in [
         ("<b>B</b>", gettext("Bold"), "**"),
@@ -322,13 +376,13 @@ fn format_tab(run: &Run) -> gtk4::Box {
 
     group(&page, &gettext("Paragraph"));
     let row = strip(&page);
-    let (heading, quote) = (gettext("Heading"), gettext("Quote"));
+    let (body, quote) = (gettext("Body"), gettext("Quote"));
     tool(
         &row,
         run,
-        &escape(&heading),
-        &heading,
-        line(Kind::Heading(3)),
+        &escape(&body),
+        &gettext("Plain Text"),
+        line(Kind::Body),
     );
     tool(&row, run, &escape(&quote), &quote, line(Kind::Quote));
     let row = strip(&page);
@@ -355,6 +409,7 @@ impl Inspector {
     /// the panel knows.
     pub fn new(
         run: impl Fn(Ask) + 'static,
+        known: Known,
         look: &impl IsA<gtk4::Widget>,
         info: &impl IsA<gtk4::Widget>,
     ) -> Inspector {
@@ -474,7 +529,11 @@ impl Inspector {
             .css_classes(["vault-tabs"])
             .build();
         let pages: [(&str, String, gtk4::Widget); 4] = [
-            ("insert", gettext("Insert"), insert_tab(&run).upcast()),
+            (
+                "insert",
+                gettext("Insert"),
+                insert_tab(&run, &known).upcast(),
+            ),
             ("format", gettext("Format"), format_tab(&run).upcast()),
             ("style", gettext("Style"), style.upcast()),
             ("info", gettext("Info"), info.clone().upcast()),
