@@ -35,7 +35,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use super::conflict::conflict_original;
 use super::look::{self, Look};
 use super::registry::{self, Registry};
-use super::tree::{Favorites, Notebook, Trashed};
+use super::tree::{Counts, Favorites, Notebook, Trashed};
 use super::{civil_from_unix, FolderStyle, FolderStyles, Vault};
 
 /// What the library is showing.
@@ -48,6 +48,10 @@ pub enum Scope {
     /// The "conflicted copy" files a sync left behind.
     Conflicts,
     Trash,
+    /// The notebooks themselves, a card each.
+    Notebooks,
+    /// The notes with a task in them.
+    Tasks,
     /// A notebook and the notebooks inside it, by relative path.
     Notebook(String),
 }
@@ -84,8 +88,9 @@ struct Card {
     rel: String,
     title: String,
     notebook: String,
-    words: usize,
-    excerpt: String,
+    counts: Counts,
+    preview: String,
+    text: std::sync::Arc<str>,
     modified: SystemTime,
 }
 
@@ -110,6 +115,38 @@ struct Snapshot {
     filter: String,
     /// Last edited first, or by name.
     recent: bool,
+}
+
+impl Snapshot {
+    /// The notes of a view that match the search, in the order they are shown.
+    fn shown(&self, scope: &Scope) -> Vec<&Card> {
+        let mut cards: Vec<&Card> = self
+            .cards
+            .iter()
+            .filter(|c| match scope {
+                Scope::All => true,
+                Scope::Favorites => self.favorites.contains(&c.rel),
+                Scope::Conflicts => conflict_original(&c.rel).is_some(),
+                Scope::Tasks => c.counts.todo + c.counts.done > 0,
+                Scope::Notebook(rel) => super::tree::is_under(&c.notebook, rel),
+                Scope::Trash | Scope::Notebooks => false,
+            })
+            .filter(|c| self.matches(&c.title, &c.rel) || c.text.contains(&self.filter))
+            .collect();
+        // The note you are looking for is usually the last one you touched,
+        // which is why that is the order to begin with.
+        cards.sort_by_key(|c| c.rel.to_lowercase());
+        if self.recent {
+            cards.sort_by_key(|c| std::cmp::Reverse(c.modified));
+        }
+        cards
+    }
+
+    fn matches(&self, title: &str, rel: &str) -> bool {
+        self.filter.is_empty()
+            || title.to_lowercase().contains(&self.filter)
+            || rel.to_lowercase().contains(&self.filter)
+    }
 }
 
 /// Icons offered for a notebook, all of the Adwaita theme. Only the ones the
@@ -165,8 +202,22 @@ const COLORS: &[&str] = &[
 ];
 
 const CSS: &str = "
-.vault-new-note { border-radius: 9px; padding: 8px 12px; font-weight: 700; }
-.vault-switcher { border-radius: 9px; padding: 6px 10px; font-weight: 700; }
+.vault-brand { font-size: 1.35em; font-weight: 800; }
+.vault-rail { padding: 0 13px 14px 13px; }
+.vault-new-note { border-radius: 9px; padding: 9px 11px; font-weight: 700; }
+.vault-new-note:hover { background-image: image(alpha(white, 0.14)); }
+.vault-switcher > button { border-radius: 9px; padding: 5px 10px; font-weight: 700; }
+.vault-rail entry { border-radius: 10px; min-height: 34px; margin: 9px 0; }
+.vault-rail list { background: none; padding: 0; }
+.vault-rail list > row {
+  margin: 0 0 3px 0;
+  padding: 0 9px;
+  min-height: 33px;
+  border-radius: 8px;
+}
+.vault-rail list.vault-views > row { min-height: 38px; }
+.vault-rail expander-widget { margin-left: 0; }
+.vault-section { font-size: 0.95em; font-weight: 700; opacity: 0.63; }
 .vault-card { border-radius: 14px; padding: 0; }
 .vault-card-band { min-height: 46px; border-radius: 13px 13px 0 0; }
 .vault-card-band button { color: inherit; }
@@ -177,6 +228,11 @@ const CSS: &str = "
 .vault-library-title { font-weight: 800; font-size: 1.35em; }
 .vault-swatch { min-width: 22px; min-height: 22px; border-radius: 99px; padding: 0; }
 .vault-count { font-size: 0.85em; }
+.vault-library { background-color: @window_bg_color; }
+.vault-library .vault-card { background-color: @popover_bg_color; }
+.vault-preview { line-height: 1.3; }
+.vault-library flowboxchild { padding: 3px; border-radius: 17px; }
+.vault-fade { background-image: linear-gradient(to bottom, alpha(@popover_bg_color, 0), @popover_bg_color); }
 .vault-canvas { background-color: mix(@window_bg_color, @window_fg_color, 0.045); }
 .vault-note-bar { padding: 10px 18px 0 18px; }
 .vault-note-bar button { font-weight: 700; }
@@ -220,6 +276,11 @@ struct Inner {
     vaults_list: gtk4::ListBox,
 
     nav_list: gtk4::ListBox,
+    tree_box: gtk4::Box,
+    notes_box: gtk4::Box,
+    notes_title: gtk4::Label,
+    notes_list: gtk4::ListBox,
+    rail: RefCell<Option<gtk4::Box>>,
     tree_list: gtk4::ListBox,
     tree_empty: gtk4::Label,
 
@@ -246,6 +307,9 @@ struct Inner {
     nav_scopes: RefCell<Vec<Scope>>,
     tree_rels: RefCell<Vec<String>>,
     flow_paths: RefCell<Vec<PathBuf>>,
+    notes_paths: RefCell<Vec<PathBuf>>,
+    /// The library is on screen, and not a note.
+    browsing: Cell<bool>,
     move_rels: RefCell<Vec<String>>,
     snapshot: RefCell<Snapshot>,
     active_note: RefCell<Option<PathBuf>>,
@@ -305,9 +369,8 @@ fn label(text: &str, classes: &[&str]) -> gtk4::Label {
 }
 
 fn section_title(text: &str) -> gtk4::Label {
-    let l = label(text, &["heading", "dim-label"]);
-    l.set_margin_start(12);
-    l.set_margin_top(14);
+    let l = label(text, &["vault-section"]);
+    l.set_margin_top(12);
     l.set_margin_bottom(4);
     l
 }
@@ -317,6 +380,86 @@ fn words_text(words: usize) -> String {
         1 => gettext("1 word"),
         n => gettext("{} words").replace("{}", &n.to_string()),
     }
+}
+
+fn notes_text(notes: usize) -> String {
+    match notes {
+        1 => gettext("1 note"),
+        n => gettext("{} notes").replace("{}", &n.to_string()),
+    }
+}
+
+/// The beginning of the note, as tall as the card has room for. What does not
+/// fit fades out: a line cut through the middle looks like a mistake.
+fn preview_of(card: &Card) -> gtk4::Widget {
+    let text = gtk4::Label::builder()
+        .use_markup(true)
+        .label(&card.preview)
+        .css_classes(vec!["vault-preview".to_string()])
+        .wrap(true)
+        .wrap_mode(gtk4::pango::WrapMode::WordChar)
+        .xalign(0.0)
+        .yalign(0.0)
+        .valign(gtk4::Align::Start)
+        .build();
+    let fade = gtk4::Box::builder()
+        .height_request(26)
+        .valign(gtk4::Align::End)
+        .css_classes(vec!["vault-fade".to_string()])
+        .build();
+    // Over an empty box, because what is laid over does not count for the
+    // size: every card is as tall as the rest, whatever its note says.
+    let frame = gtk4::Overlay::builder()
+        .child(&gtk4::Box::new(gtk4::Orientation::Vertical, 0))
+        .overflow(gtk4::Overflow::Hidden)
+        .height_request(136)
+        .vexpand(true)
+        .margin_top(6)
+        .can_target(false)
+        .build();
+    frame.add_overlay(&text);
+    frame.add_overlay(&fade);
+    frame.upcast()
+}
+
+fn notebook_card(nb: &Notebook, snap: &Snapshot) -> gtk4::Widget {
+    let band = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    band.add_css_class("vault-card-band");
+    band.add_css_class(&css_class("vault-band", &nb.rel));
+    let icon = look::badge(
+        &snap.styles.inherited(&nb.rel).icon,
+        &nb.name,
+        snap.root.as_deref().unwrap_or(Path::new("")),
+        48,
+        &[],
+    );
+    icon.set_margin_start(14);
+    icon.set_margin_top(18);
+    icon.set_margin_bottom(18);
+    band.append(&icon);
+    let body = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
+    body.add_css_class("vault-card-body");
+    let title = label(&nb.name, &["vault-card-title"]);
+    title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    title.set_max_width_chars(22);
+    body.append(&title);
+    let place = nb.rel.rsplit_once('/').map_or(String::new(), |(above, _)| {
+        format!("{}  ·  ", above.replace('/', " › "))
+    });
+    let meta = label(
+        &format!("{place}{}", notes_text(nb.total)),
+        &["dim-label", "caption"],
+    );
+    meta.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
+    meta.set_max_width_chars(26);
+    body.append(&meta);
+    let outer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    outer.add_css_class("card");
+    outer.add_css_class("vault-card");
+    outer.set_size_request(226, -1);
+    outer.append(&band);
+    outer.append(&body);
+    outer.upcast()
 }
 
 fn failed(what: &str, e: &dyn std::fmt::Display) -> String {
@@ -377,19 +520,13 @@ impl Panel {
         new_content.append(&gtk4::Label::new(Some(&gettext("New Note"))));
         let new_note = gtk4::Button::builder()
             .child(&new_content)
-            .css_classes(vec![
-                "suggested-action".to_string(),
-                "vault-new-note".to_string(),
-            ])
+            .css_classes(vec!["vault-new-note".to_string()])
             .build();
 
         let head = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Vertical)
-            .spacing(8)
-            .margin_start(12)
-            .margin_end(12)
-            .margin_top(4)
-            .margin_bottom(2)
+            .spacing(9)
+            .margin_top(6)
             .visible(false)
             .build();
         head.append(&switcher);
@@ -398,7 +535,10 @@ impl Panel {
         // ------------------------------- nav ------------------------------
         let nav_list = gtk4::ListBox::builder()
             .selection_mode(gtk4::SelectionMode::Single)
-            .css_classes(vec!["navigation-sidebar".to_string()])
+            .css_classes(vec![
+                "navigation-sidebar".to_string(),
+                "vault-views".to_string(),
+            ])
             .build();
         let tree_list = gtk4::ListBox::builder()
             .selection_mode(gtk4::SelectionMode::Single)
@@ -407,7 +547,7 @@ impl Panel {
         let tree_empty = gtk4::Label::builder()
             .label(gettext("No notebooks yet"))
             .xalign(0.0)
-            .margin_start(20)
+            .margin_start(9)
             .margin_top(4)
             .css_classes(vec!["dim-label".to_string()])
             .build();
@@ -417,7 +557,6 @@ impl Panel {
             .css_classes(vec!["flat".to_string()])
             .halign(gtk4::Align::End)
             .hexpand(true)
-            .margin_end(6)
             .build();
         let notebook_entry = gtk4::Entry::builder()
             .placeholder_text(gettext("Notebook name"))
@@ -440,10 +579,24 @@ impl Panel {
             .orientation(gtk4::Orientation::Vertical)
             .visible(false)
             .build();
+        // Under the views, what there is to choose from where one is: in the
+        // library, the notebooks and the notes it shows; with a note open,
+        // the notes around it.
+        let tree_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        tree_box.append(&tree_header);
+        tree_box.append(&tree_list);
+        tree_box.append(&tree_empty);
+        let notes_title = section_title("");
+        let notes_list = gtk4::ListBox::builder()
+            .selection_mode(gtk4::SelectionMode::Single)
+            .css_classes(vec!["navigation-sidebar".to_string()])
+            .build();
+        let notes_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        notes_box.append(&notes_title);
+        notes_box.append(&notes_list);
         nav.append(&nav_list);
-        nav.append(&tree_header);
-        nav.append(&tree_list);
-        nav.append(&tree_empty);
+        nav.append(&tree_box);
+        nav.append(&notes_box);
 
         // ----------------------------- library ----------------------------
         let lib_title = label("", &["vault-library-title"]);
@@ -530,7 +683,7 @@ impl Panel {
         );
         lib_stack.add_named(&lib_empty, Some("empty"));
         let library = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        library.add_css_class("view");
+        library.add_css_class("vault-library");
         library.append(&lib_header);
         library.append(&lib_stack);
 
@@ -692,6 +845,11 @@ impl Panel {
                 switcher,
                 vaults_list,
                 nav_list,
+                tree_box,
+                notes_box,
+                notes_title,
+                notes_list,
+                rail: RefCell::new(None),
                 tree_list,
                 tree_empty,
                 lib_title,
@@ -714,6 +872,8 @@ impl Panel {
                 nav_scopes: RefCell::new(Vec::new()),
                 tree_rels: RefCell::new(Vec::new()),
                 flow_paths: RefCell::new(Vec::new()),
+                notes_paths: RefCell::new(Vec::new()),
+                browsing: Cell::new(false),
                 move_rels: RefCell::new(Vec::new()),
                 snapshot: RefCell::new(Snapshot::default()),
                 active_note: RefCell::new(None),
@@ -800,8 +960,26 @@ impl Panel {
                     .borrow()
                     .get(row.index() as usize)
                     .cloned();
-                if let Some(scope) = scope {
-                    p.set_scope(scope);
+                match (scope, p.hooks()) {
+                    (Some(scope), _) => p.set_scope(scope),
+                    // The last row is not a view: it adds a vault.
+                    (None, Some(h)) => (h.add_vault)(),
+                    _ => {}
+                }
+            }));
+        panel
+            .inner
+            .notes_list
+            .connect_row_activated(with_panel!(|p, _l, row| {
+                let path = p
+                    .inner
+                    .notes_paths
+                    .borrow()
+                    .get(row.index() as usize)
+                    .cloned();
+                if let (Some(path), Some(h)) = (path, p.hooks()) {
+                    (h.open)(&path);
+                    (h.show_library)(false);
                 }
             }));
         panel
@@ -857,7 +1035,12 @@ impl Panel {
                     .borrow()
                     .get(child.index() as usize)
                     .cloned();
-                let in_trash = *p.inner.scope.borrow() == Scope::Trash;
+                let scope = p.scope();
+                if let (Scope::Notebooks, Some(rel)) = (&scope, &path) {
+                    p.set_scope(Scope::Notebook(rel.to_string_lossy().to_string()));
+                    return;
+                }
+                let in_trash = scope == Scope::Trash;
                 // What is in the trash is not opened: it is put back first.
                 if let (Some(path), Some(h), false) = (path, p.hooks(), in_trash) {
                     (h.open)(&path);
@@ -931,9 +1114,33 @@ impl Panel {
         self.inner.page.clone()
     }
 
+    /// The box of the sidebar everything of this panel is in, with what the
+    /// window puts there itself. It takes the look of the vault with it.
+    pub fn set_rail(&self, rail: &gtk4::Box) {
+        *self.inner.rail.borrow_mut() = Some(rail.clone());
+    }
+
+    /// The window went from the note to the library or back.
+    pub fn set_browsing(&self, on: bool) {
+        self.inner.browsing.set(on);
+        match self.hooks().filter(|_| on) {
+            // What was written since it was last seen is in the index, and
+            // the cards show it from there.
+            Some(h) => (h.repaint)(),
+            None => self.paint_nav(),
+        }
+    }
+
     fn show_sheet(&self, on: bool) {
         let inner = &self.inner;
         inner.note_bar.set_visible(on);
+        if let Some(rail) = &*inner.rail.borrow() {
+            if on {
+                rail.add_css_class("vault-rail");
+            } else {
+                rail.remove_css_class("vault-rail");
+            }
+        }
         if on {
             inner.page.add_css_class("vault-canvas");
             inner.sheet.add_css_class("vault-sheet");
@@ -1034,11 +1241,27 @@ impl Panel {
         })
     }
 
+    /// The notes listed in the sidebar and the one marked as open.
+    #[allow(dead_code)]
+    pub fn sidebar_notes(&self) -> (Vec<PathBuf>, Option<PathBuf>) {
+        let inner = &self.inner;
+        let paths = inner.notes_paths.borrow().clone();
+        let open = inner
+            .notes_list
+            .selected_row()
+            .and_then(|r| paths.get(r.index() as usize).cloned());
+        (paths, open)
+    }
+
     pub fn set_scope(&self, scope: Scope) {
         *self.inner.scope.borrow_mut() = scope;
         if let Some(h) = self.hooks() {
-            (h.repaint)();
-            (h.show_library)(true);
+            // Showing it paints it.
+            if self.inner.browsing.get() {
+                (h.repaint)();
+            } else {
+                (h.show_library)(true);
+            }
         }
     }
 
@@ -1064,8 +1287,9 @@ impl Panel {
                             rel: n.rel.clone(),
                             title: n.display_name().to_string(),
                             notebook: n.notebook().to_string(),
-                            words: n.words,
-                            excerpt: n.excerpt.clone(),
+                            counts: n.counts,
+                            preview: n.preview.clone(),
+                            text: n.text.clone(),
                             modified: n.modified,
                         })
                         .collect(),
@@ -1109,6 +1333,7 @@ impl Panel {
     /// The note being edited changed (another tab, a save).
     pub fn set_active_note(&self, path: Option<&Path>) {
         *self.inner.active_note.borrow_mut() = path.map(Path::to_path_buf);
+        self.paint_notes();
         self.paint_inspector();
     }
 
@@ -1160,6 +1385,13 @@ impl Panel {
         for entry in &reg.entries {
             rule(&vault_key(&entry.root), &entry.color);
         }
+        // The sidebar takes the color of the vault, so that one vault is not
+        // taken for another.
+        css.push_str(&format!(
+            ".vault-new-note {{ background-color: {own}; color: {}; }}
+.vault-rail list > row:selected {{ background-color: alpha({own}, 0.2); color: inherit; font-weight: 600; }}\n",
+            look::ink_on(own)
+        ));
         for color in COLORS {
             css.push_str(&format!(
                 ".{} {{ background-color: {color}; }}\n",
@@ -1252,6 +1484,7 @@ impl Panel {
         inner.painting.set(true);
         let snap = inner.snapshot.borrow();
         let scope = inner.scope.borrow().clone();
+        let browsing = inner.browsing.get();
 
         while let Some(child) = inner.nav_list.first_child() {
             inner.nav_list.remove(&child);
@@ -1261,23 +1494,20 @@ impl Panel {
             .iter()
             .filter(|c| conflict_original(&c.rel).is_some())
             .count();
-        let favorites = snap
-            .cards
-            .iter()
-            .filter(|c| snap.favorites.contains(&c.rel))
-            .count();
+        // No figures, but for the conflicts: how many notes there are is said
+        // over the cards.
         let mut rows: Vec<(Scope, &str, String, usize)> = vec![
             (
                 Scope::All,
-                "view-grid-symbolic",
+                "view-app-grid-symbolic",
                 gettext("All Notes"),
-                snap.cards.len(),
+                0,
             ),
             (
                 Scope::Favorites,
                 "starred-symbolic",
                 gettext("Favorites"),
-                favorites,
+                0,
             ),
         ];
         // The row exists only while there is something to settle: a view
@@ -1298,7 +1528,14 @@ impl Panel {
                 "user-trash-full-symbolic"
             },
             gettext("Trash"),
-            snap.trashed.len(),
+            0,
+        ));
+        rows.push((Scope::Notebooks, "folder-symbolic", gettext("Notebooks"), 0));
+        rows.push((
+            Scope::Tasks,
+            "checkbox-checked-symbolic",
+            gettext("Tasks"),
+            0,
         ));
         let mut scopes = Vec::new();
         for (row_scope, icon, text, count) in rows {
@@ -1315,13 +1552,21 @@ impl Panel {
                 row.append(&label(&count.to_string(), &["dim-label", "vault-count"]));
             }
             inner.nav_list.append(&row);
-            if row_scope == scope {
+            if row_scope == scope && browsing {
                 let last = inner.nav_list.row_at_index(scopes.len() as i32);
                 inner.nav_list.select_row(last.as_ref());
             }
             scopes.push(row_scope);
         }
-        if matches!(scope, Scope::Notebook(_)) {
+        let add = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
+        add.append(&gtk4::Image::from_icon_name("list-add-symbolic"));
+        add.append(&label(&gettext("New Vault"), &[]));
+        add.set_tooltip_text(Some(&gettext("Add a Folder as Vault…")));
+        inner.nav_list.append(&add);
+        if let Some(row) = inner.nav_list.row_at_index(scopes.len() as i32) {
+            row.set_selectable(false);
+        }
+        if matches!(scope, Scope::Notebook(_)) || !browsing {
             inner.nav_list.unselect_all();
         }
         *inner.nav_scopes.borrow_mut() = scopes;
@@ -1375,7 +1620,69 @@ impl Panel {
         }
         inner.tree_empty.set_visible(rels.is_empty());
         *inner.tree_rels.borrow_mut() = rels;
+        inner.tree_box.set_visible(browsing);
         inner.painting.set(false);
+        drop(snap);
+        self.paint_notes();
+    }
+
+    /// The list of notes of the sidebar: with the library on screen, the ones
+    /// it shows; with a note, the ones of its notebook.
+    fn paint_notes(&self) {
+        let inner = &self.inner;
+        let snap = inner.snapshot.borrow();
+        let active = inner.active_note.borrow();
+        let browsing = inner.browsing.get();
+        let scope = inner.scope.borrow();
+        let shown: Vec<&Card> = if browsing {
+            match *scope {
+                // What these show are not notes that can be opened.
+                Scope::Trash | Scope::Notebooks => Vec::new(),
+                _ => snap.shown(&scope),
+            }
+        } else {
+            let notebook = snap
+                .cards
+                .iter()
+                .find(|c| Some(&c.path) == active.as_ref())
+                .map(|c| &c.notebook);
+            let mut around: Vec<&Card> = snap
+                .cards
+                .iter()
+                .filter(|c| Some(&c.notebook) == notebook)
+                .collect();
+            around.sort_by_key(|c| c.rel.to_lowercase());
+            around
+        };
+        inner.notes_box.set_visible(!shown.is_empty());
+        inner.notes_title.set_label(&if browsing {
+            gettext("Notes")
+        } else {
+            gettext("Index")
+        });
+        while let Some(child) = inner.notes_list.first_child() {
+            inner.notes_list.remove(&child);
+        }
+        for (i, card) in shown.iter().enumerate() {
+            let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
+            row.append(&gtk4::Image::from_icon_name(
+                if snap.favorites.contains(&card.rel) {
+                    "starred-symbolic"
+                } else {
+                    "text-x-generic-symbolic"
+                },
+            ));
+            let text = label(&card.title, &[]);
+            text.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            row.append(&text);
+            row.set_tooltip_text(Some(&card.rel));
+            inner.notes_list.append(&row);
+            if !browsing && Some(&card.path) == active.as_ref() {
+                let last = inner.notes_list.row_at_index(i as i32);
+                inner.notes_list.select_row(last.as_ref());
+            }
+        }
+        *inner.notes_paths.borrow_mut() = shown.iter().map(|c| c.path.clone()).collect();
     }
 
     fn paint_library(&self) {
@@ -1392,6 +1699,8 @@ impl Panel {
             Scope::Favorites => gettext("Favorites"),
             Scope::Conflicts => gettext("Conflicts"),
             Scope::Trash => gettext("Trash"),
+            Scope::Notebooks => gettext("Notebooks"),
+            Scope::Tasks => gettext("Tasks"),
             Scope::Notebook(rel) => rel.replace('/', " › "),
         };
         inner.lib_title.set_label(&title);
@@ -1403,46 +1712,34 @@ impl Panel {
             .lib_look
             .set_visible(matches!(scope, Scope::Notebook(_)));
 
-        let matches = |title: &str, rel: &str| {
-            snap.filter.is_empty()
-                || title.to_lowercase().contains(&snap.filter)
-                || rel.to_lowercase().contains(&snap.filter)
-        };
-
         if scope == Scope::Trash {
-            for t in snap.trashed.iter().filter(|t| matches(&t.rel, &t.rel)) {
+            for t in snap.trashed.iter().filter(|t| snap.matches(&t.rel, &t.rel)) {
                 inner.flow.append(&self.trash_card(t));
                 paths.push(t.path.clone());
             }
-        } else {
-            let mut cards: Vec<&Card> = snap
-                .cards
+        } else if scope == Scope::Notebooks {
+            for nb in snap
+                .notebooks
                 .iter()
-                .filter(|c| match &scope {
-                    Scope::All => true,
-                    Scope::Favorites => snap.favorites.contains(&c.rel),
-                    Scope::Conflicts => conflict_original(&c.rel).is_some(),
-                    Scope::Notebook(rel) => super::tree::is_under(&c.notebook, rel),
-                    Scope::Trash => false,
-                })
-                .filter(|c| matches(&c.title, &c.rel))
-                .collect();
-            // The note you are looking for is usually the last one you
-            // touched, which is why that is the order to begin with.
-            cards.sort_by_key(|c| c.rel.to_lowercase());
-            if snap.recent {
-                cards.sort_by_key(|c| std::cmp::Reverse(c.modified));
+                .filter(|n| snap.matches(&n.name, &n.rel))
+            {
+                inner.flow.append(&notebook_card(nb, &snap));
+                paths.push(PathBuf::from(&nb.rel));
             }
-            for card in cards {
-                inner.flow.append(&self.note_card(card, &snap));
+        } else {
+            for card in snap.shown(&scope) {
+                inner
+                    .flow
+                    .append(&self.note_card(card, &snap, scope == Scope::Tasks));
                 paths.push(card.path.clone());
             }
         }
 
         let count = paths.len();
-        inner.lib_subtitle.set_label(&match count {
-            1 => gettext("1 note"),
-            n => gettext("{} notes").replace("{}", &n.to_string()),
+        inner.lib_subtitle.set_label(&match (&scope, count) {
+            (Scope::Notebooks, 1) => gettext("1 notebook"),
+            (Scope::Notebooks, n) => gettext("{} notebooks").replace("{}", &n.to_string()),
+            (_, n) => notes_text(n),
         });
         if count == 0 {
             let (icon, title, description) = if snap.root.is_none() {
@@ -1471,6 +1768,16 @@ impl Panel {
                         gettext("No Favorites Yet"),
                         gettext("Mark a note with the star on its card."),
                     ),
+                    Scope::Notebooks => (
+                        "folder-symbolic",
+                        gettext("No Notebooks Yet"),
+                        gettext("A notebook is a folder inside the vault."),
+                    ),
+                    Scope::Tasks => (
+                        "checkbox-checked-symbolic",
+                        gettext("No Tasks Yet"),
+                        gettext("The notes with a checkbox in them are shown here."),
+                    ),
                     _ => (
                         "accessories-text-editor-symbolic",
                         gettext("No Notes Here Yet"),
@@ -1488,7 +1795,7 @@ impl Panel {
         *inner.flow_paths.borrow_mut() = paths;
     }
 
-    fn note_card(&self, card: &Card, snap: &Snapshot) -> gtk4::Widget {
+    fn note_card(&self, card: &Card, snap: &Snapshot, tasks: bool) -> gtk4::Widget {
         let style = snap.styles.inherited(&card.notebook);
         let band = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
         band.add_css_class("vault-card-band");
@@ -1547,30 +1854,26 @@ impl Panel {
             format!("{}  ·  ", card.notebook.replace('/', " › "))
         };
         let meta = label(
-            &format!("{place}{}", words_text(card.words)),
+            &if tasks {
+                format!(
+                    "{}  ·  {}",
+                    gettext("{} to do").replace("{}", &card.counts.todo.to_string()),
+                    gettext("{} done").replace("{}", &card.counts.done.to_string())
+                )
+            } else {
+                format!("{place}{}", words_text(card.counts.words))
+            },
             &["dim-label", "caption"],
         );
         meta.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
         meta.set_max_width_chars(26);
         body.append(&meta);
-        let excerpt = label(&card.excerpt, &[]);
-        excerpt.set_wrap(true);
-        // At its own width, and not at the card's, the text would be broken
-        // into lines as short as they can be.
-        excerpt.set_halign(gtk4::Align::Fill);
-        excerpt.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
-        excerpt.set_lines(3);
-        excerpt.set_max_width_chars(26);
-        excerpt.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        excerpt.set_yalign(0.0);
-        excerpt.set_vexpand(true);
-        excerpt.set_margin_top(4);
-        body.append(&excerpt);
+        body.append(&preview_of(card));
 
         let outer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         outer.add_css_class("card");
         outer.add_css_class("vault-card");
-        outer.set_size_request(210, 168);
+        outer.set_size_request(226, 244);
         outer.append(&band);
         outer.append(&body);
         outer.upcast()
@@ -1669,7 +1972,7 @@ impl Panel {
         inner.info_where.set_label(&format!("{}.md", card.rel));
         inner.info_meta.set_label(&format!(
             "{}  ·  {}",
-            words_text(card.words),
+            words_text(card.counts.words),
             day_of(card.modified)
         ));
         let is_fav = snap.favorites.contains(&card.rel);

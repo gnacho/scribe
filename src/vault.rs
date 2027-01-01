@@ -20,6 +20,8 @@ pub mod conflict;
 pub mod look;
 #[path = "vault/panel.rs"]
 pub mod panel;
+#[path = "vault/preview.rs"]
+pub mod preview;
 #[path = "vault/registry.rs"]
 pub mod registry;
 #[path = "vault/tree.rs"]
@@ -118,10 +120,12 @@ pub struct Note {
     pub links: Vec<LinkRef>,
     /// Last modification, used by the Recent list.
     pub modified: SystemTime,
-    /// Words in the body, for the library cards.
-    pub words: usize,
-    /// First lines of prose, for the library cards.
-    pub excerpt: String,
+    /// Words and tasks in the body, for the library cards.
+    pub counts: tree::Counts,
+    /// First lines as they are read, in Pango markup, for the library cards.
+    pub preview: String,
+    /// The whole text in lower case, which is what searching looks at.
+    pub text: std::sync::Arc<str>,
 }
 
 impl Note {
@@ -566,7 +570,6 @@ impl Vault {
             .and_then(|m| m.modified())
             .unwrap_or(UNIX_EPOCH);
 
-        let (words, excerpt) = tree::summarise(&text);
         Some(Note {
             path: path.to_path_buf(),
             rel,
@@ -574,8 +577,9 @@ impl Vault {
             title: frontmatter_title(&text),
             links,
             modified,
-            words,
-            excerpt,
+            counts: tree::count(&text),
+            preview: preview::markup(&text),
+            text: text.to_lowercase().into(),
         })
     }
 

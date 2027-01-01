@@ -101,7 +101,7 @@ fn sidebar_filter(w: &gtk4::Widget) -> Option<gtk4::SearchEntry> {
     if let Ok(entry) = w.clone().downcast::<gtk4::SearchEntry>() {
         if entry
             .placeholder_text()
-            .is_some_and(|p| p == "Filter notes and recents…")
+            .is_some_and(|p| p == "Search your notes")
         {
             return Some(entry);
         }

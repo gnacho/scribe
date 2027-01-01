@@ -46,6 +46,9 @@ paths because the test binaries include that file through `#[path]`.
 - `registry.rs`: the vaults of this user and which one is open, in
   `$XDG_CONFIG_HOME/scribe-vault/vaults.tsv`. Name, folder, icon and
   color per vault.
+- `preview.rs`: the beginning of a note as Pango markup, for the cards. It is
+  made when the note is indexed, and is a label: an editor per card would be
+  too much.
 - `look.rs`: what a notebook or a vault is drawn with. The choices are those
   of Folio: an icon of the theme, the first letter, initials (words,
   camelCase, snake_case) or an image, of which a small copy is kept in
@@ -53,10 +56,14 @@ paths because the test binaries include that file through `#[path]`.
   and `vaults.tsv`, where whatever is not an icon name starts with `@`.
 - `conflict.rs`: recognises the "conflicted copy" files of a syncing program.
 - `panel.rs`: the only module that draws. Switcher and "New Note" on top of
-  the sidebar, views and notebook tree under the search entry, the library of
-  cards in place of the editor, and the inspector on the right. It also puts
+  the sidebar, the views under the search entry (all, favorites, trash, notebooks,
+  tasks) and then what there is to choose from: in the library, the notebook
+  tree and the notes it shows; with a note open, the notes of its notebook,
+  its headings and its backlinks. The search looks inside the text too. The
+  library of cards in place of the editor, and the inspector on the right. It also puts
   the note in a sheet, with the "Back" button, where the note is and the cover
-  of its notebook (`wrap_editor`). The layout follows Helion Notes.
+  of its notebook (`wrap_editor`). The layout follows Helion Notes, with
+  code of our own: its license is AGPL-3.0-only and that of Scribe is not.
 
 The window places those widgets, hands the index to `Panel::refresh`
 from `paint_vault`, and answers through `panel::Hooks`.

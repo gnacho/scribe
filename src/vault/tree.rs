@@ -37,85 +37,48 @@ pub struct Notebook {
     pub total: usize,
 }
 
-/// Words and first lines of prose of a note, for the library cards.
-///
-/// The frontmatter, the first heading (it is already the title of the card)
-/// and code fences are left out: a card that starts with `---` or with a
-/// shell command says nothing about the note.
-pub fn summarise(text: &str) -> (usize, String) {
-    const MAX: usize = 140;
-    let mut words = 0usize;
-    let mut excerpt = String::new();
-    let mut in_front = false;
-    let mut in_fence = false;
-    let mut title_seen = false;
+/// What is counted of a note for its card.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub words: usize,
+    /// Tasks still to do and tasks done.
+    pub todo: usize,
+    pub done: usize,
+}
 
-    for (i, raw) in text.lines().enumerate() {
+/// Words and tasks of a note. What is inside a code fence counts as words
+/// and not as tasks: it is an example of one.
+pub fn count(text: &str) -> Counts {
+    let mut counts = Counts::default();
+    let mut in_fence = false;
+    for raw in super::preview::body(text).lines() {
         let line = raw.trim();
-        if i == 0 && line == "---" {
-            in_front = true;
-            continue;
-        }
-        if in_front {
-            if line == "---" || line == "..." {
-                in_front = false;
-            }
-            continue;
-        }
         if line.starts_with("```") || line.starts_with("~~~") {
             in_fence = !in_fence;
             continue;
         }
-        if line.is_empty() {
-            continue;
-        }
-        words += line
+        counts.words += line
             .split_whitespace()
             .filter(|w| w.chars().any(char::is_alphanumeric))
             .count();
         if in_fence {
             continue;
         }
-        if line.starts_with('#') && !title_seen {
-            title_seen = true;
-            continue;
-        }
-        if excerpt.chars().count() >= MAX {
-            continue;
-        }
-        let plain = plain_line(line);
-        if plain.is_empty() {
-            continue;
-        }
-        if !excerpt.is_empty() {
-            excerpt.push(' ');
-        }
-        excerpt.push_str(&plain);
-    }
-
-    if excerpt.chars().count() > MAX {
-        excerpt = excerpt.chars().take(MAX).collect::<String>();
-        excerpt = excerpt.trim_end().to_string();
-        excerpt.push('…');
-    }
-    (words, excerpt)
-}
-
-/// A line without the marks that only mean something to the renderer.
-fn plain_line(line: &str) -> String {
-    let line = line
-        .trim_start_matches(['#', '>', ' '])
-        .trim_start_matches("- [ ] ")
-        .trim_start_matches("- [x] ")
-        .trim_start_matches("- ")
-        .trim_start_matches("* ");
-    let mut out = String::with_capacity(line.len());
-    for c in line.chars() {
-        if !matches!(c, '*' | '_' | '`' | '[' | ']') {
-            out.push(c);
+        let item = line.trim_start_matches(['>', ' ']);
+        let item = item
+            .strip_prefix(['-', '*', '+'])
+            .or_else(|| {
+                item.trim_start_matches(|c: char| c.is_ascii_digit())
+                    .strip_prefix(['.', ')'])
+            })
+            .map(str::trim_start);
+        match item {
+            Some(i) if i.starts_with("[ ] ") => counts.todo += 1,
+            Some(i) if i.starts_with("[x] ") || i.starts_with("[X] ") => counts.done += 1,
+            _ => {}
         }
     }
-    out.trim().to_string()
+    counts
 }
 
 /// `rel` is `prefix` or lives under it. The empty prefix is the whole vault.
@@ -686,24 +649,13 @@ mod tests {
     }
 
     #[test]
-    fn el_resumen_salta_el_frontmatter_el_titulo_y_el_codigo() {
-        let texto = "---\ntitle: Viaje\n---\n# Bitácora de viaje\n\nReservar el **primer día** para la costa.\n\n```sh\nrm -rf /\n```\n\n- [ ] Confirmar el ferry\n";
-        let (palabras, extracto) = summarise(texto);
-        assert_eq!(
-            extracto,
-            "Reservar el primer día para la costa. Confirmar el ferry"
-        );
-        // Cuenta el título y el código, que son texto de la nota, pero no el
-        // frontmatter ni las marcas sueltas.
-        assert_eq!(palabras, 3 + 7 + 2 + 3);
-    }
-
-    #[test]
-    fn el_resumen_se_corta_sin_partir_un_caracter() {
-        let texto = "ñ".repeat(400);
-        let (_, extracto) = summarise(&texto);
-        assert_eq!(extracto.chars().count(), 141);
-        assert!(extracto.ends_with('…'));
+    fn se_cuentan_palabras_y_tareas_pero_no_las_de_un_ejemplo() {
+        let texto = "---\ntitle: Viaje\n---\n# Bitácora de viaje\n\nReservar el **primer día**.\n\n```md\n- [ ] ejemplo\n```\n\n- [ ] Confirmar el ferry\n  1. [x] Mapas\n> - [X] Cámara\n";
+        let c = count(texto);
+        assert_eq!((c.todo, c.done), (1, 2));
+        // El título y el código son texto de la nota; el frontmatter y las
+        // marcas sueltas, no. La «x» y el número de una lista sí tienen letra.
+        assert_eq!(c.words, 3 + 4 + 1 + 3 + 3 + 2);
     }
 
     #[test]

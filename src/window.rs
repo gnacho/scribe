@@ -986,28 +986,50 @@ impl ScribeWindow {
         let sincronizando = Rc::new(Cell::new(false));
 
         // ============================ BARRA LATERAL ============================
+        let es_vault = crate::settings::edicion() == Edicion::Vault;
         let sidebar_header = adw::HeaderBar::builder()
             .title_widget(&adw::WindowTitle::new(
-                &match crate::settings::edicion() {
-                    Edicion::Vault => "Scribe Vault".to_string(),
-                    _ => gettext("Documents"),
+                &if es_vault {
+                    String::new()
+                } else {
+                    gettext("Documents")
                 },
                 "",
             ))
             .show_end_title_buttons(false)
             .css_classes(vec!["flat".to_string()])
             .build();
+        if es_vault {
+            // The name of the application at the start, with its icon.
+            let brand = gtk4::Box::new(gtk4::Orientation::Horizontal, 9);
+            brand.set_margin_start(7);
+            brand.append(
+                &gtk4::Image::builder()
+                    .icon_name("io.github.gnacho.Scribe")
+                    .pixel_size(30)
+                    .build(),
+            );
+            brand.append(
+                &gtk4::Label::builder()
+                    .label("Scribe Vault")
+                    .css_classes(vec!["vault-brand".to_string()])
+                    .build(),
+            );
+            sidebar_header.pack_start(&brand);
+        }
 
         // Nombre propio y distinto del de la barra de búsqueda del documento:
         // los dos son `GtkSearchEntry`, así que cuando este se llamaba
         // `search_entry` el otro lo tapaba y el filtro no filtraba nada,
         // mientras que buscar en el documento recortaba los recientes (#275).
+        // The sidebar of Scribe Vault has its own margins, in its CSS.
+        let side = if es_vault { 0 } else { 12 };
         let sidebar_filter = gtk4::SearchEntry::builder()
             .placeholder_text(gettext("Filter recents…"))
             .margin_top(6)
             .margin_bottom(6)
-            .margin_start(12)
-            .margin_end(12)
+            .margin_start(side)
+            .margin_end(side)
             .build();
 
         let recents_list = gtk4::ListBox::builder()
@@ -1036,7 +1058,7 @@ impl ScribeWindow {
                     .label_widget(&title)
                     .child(child)
                     .expanded(!settings.sidebar_collapsed().iter().any(|s| s == id))
-                    .margin_start(12)
+                    .margin_start(side)
                     .margin_top(12)
                     .margin_bottom(2)
                     .build();
@@ -1074,20 +1096,37 @@ impl ScribeWindow {
         sidebar_content.append(panel.head());
         sidebar_content.append(&sidebar_filter);
         sidebar_content.append(panel.nav());
-        sidebar_content.append(&backlinks_section);
-        sidebar_content.append(&section(
+        panel.set_rail(&sidebar_content);
+        let recents_section = section(
             &gettext("Recents"),
             "recents",
             &recents_list.clone().upcast(),
-        ));
-        sidebar_content.append(&section(
-            &gettext("Contents"),
+        );
+        let toc_section = section(
+            &if es_vault {
+                gettext("On This Page")
+            } else {
+                gettext("Contents")
+            },
             "contents",
             &toc_list.clone().upcast(),
-        ));
+        );
+        // Apart from the section, which hides itself when it has nothing to do
+        // with the document.
+        let backlinks_holder = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        backlinks_holder.append(&backlinks_section);
+        if es_vault {
+            // The headings are of the note, and go next to it.
+            sidebar_content.append(&toc_section);
+            sidebar_content.append(&backlinks_holder);
+        } else {
+            sidebar_content.append(&backlinks_holder);
+            sidebar_content.append(&recents_section);
+            sidebar_content.append(&toc_section);
+        }
 
         let sidebar_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        sidebar_box.set_width_request(280);
+        sidebar_box.set_width_request(if es_vault { 244 } else { 280 });
         sidebar_box.add_css_class("sidebar");
         sidebar_box.append(&sidebar_header);
         sidebar_box.append(
@@ -1395,7 +1434,15 @@ impl ScribeWindow {
         content_stack.add_named(panel.library(), Some("library"));
         library_button.connect_toggled({
             let content_stack = content_stack.clone();
+            let panel = panel.clone();
+            let backlinks_holder = backlinks_holder.clone();
+            let toc_section = toc_section.clone();
             move |b| {
+                // What the sidebar says of a note is for when there is one
+                // on screen.
+                backlinks_holder.set_visible(!b.is_active());
+                toc_section.set_visible(!b.is_active());
+                panel.set_browsing(b.is_active());
                 b.set_visible(b.is_active());
                 content_stack.set_visible_child_name(if b.is_active() {
                     "library"
@@ -2269,7 +2316,7 @@ impl ScribeWindow {
                 // Con el vault encendido la entrada filtra las dos listas, y
                 // el texto lo dice: prometer solo los recientes mientras se
                 // recortan las notas confunde.
-                sidebar_filter.set_placeholder_text(Some(&gettext("Filter notes and recents…")));
+                sidebar_filter.set_placeholder_text(Some(&gettext("Search your notes")));
                 panel.refresh(
                     vault_index.borrow().as_ref(),
                     &sidebar_filter.text(),

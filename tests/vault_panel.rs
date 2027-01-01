@@ -102,7 +102,7 @@ fn sidebar_filter(w: &gtk4::Widget) -> Option<gtk4::SearchEntry> {
     if let Ok(entry) = w.clone().downcast::<gtk4::SearchEntry>() {
         if entry
             .placeholder_text()
-            .is_some_and(|p| p == "Filter notes and recents…")
+            .is_some_and(|p| p == "Search your notes")
         {
             return Some(entry);
         }
@@ -138,7 +138,11 @@ fn el_arbol_de_cuadernos_decide_lo_que_ensena_la_biblioteca() {
     // Las tres notas de siempre, más un cuaderno con otro dentro.
     let root = make_vault();
     std::fs::create_dir_all(root.join("Work/Projects")).unwrap();
-    std::fs::write(root.join("Work/agenda.md"), "# Agenda\n\nLunes y martes.\n").unwrap();
+    std::fs::write(
+        root.join("Work/agenda.md"),
+        "# Agenda\n\nLunes y martes.\n\n- [ ] Llamar\n- [x] Pagar\n",
+    )
+    .unwrap();
     std::fs::write(
         root.join("Work/Projects/alpha.md"),
         "# Alpha\n\nEl primer proyecto.\n",
@@ -212,6 +216,49 @@ fn el_arbol_de_cuadernos_decide_lo_que_ensena_la_biblioteca() {
     assert_eq!(panel.card_titles(), vec!["alpha"]);
     filtro.set_text("");
     pump(&ctx, 500);
+
+    // También lo que dice la nota, y no solo cómo se llama.
+    filtro.set_text("primer proyecto");
+    pump(&ctx, 500);
+    assert_eq!(panel.card_titles(), vec!["alpha"]);
+    filtro.set_text("");
+    pump(&ctx, 500);
+
+    // ---- cuadernos y tareas son vistas de la biblioteca ----
+    panel.set_scope(Scope::Notebooks);
+    pump(&ctx, 200);
+    assert_eq!(
+        panel.card_titles(),
+        vec!["projects", "Work", "Work/Projects"],
+        "una tarjeta por cuaderno, en el orden del árbol"
+    );
+    assert!(
+        panel.sidebar_notes().0.is_empty(),
+        "ahí no hay notas que listar"
+    );
+    panel.set_scope(Scope::Tasks);
+    pump(&ctx, 200);
+    assert_eq!(
+        panel.card_titles(),
+        vec!["agenda"],
+        "las que tienen casillas"
+    );
+
+    // ---- la barra lista lo que se ve; con una nota, las de su cuaderno ----
+    assert_eq!(
+        panel.sidebar_notes(),
+        (vec![root.join("Work/agenda.md")], None)
+    );
+    win.open_path(&root.join("notes.md"));
+    pump(&ctx, 600);
+    assert_eq!(
+        panel.sidebar_notes(),
+        (
+            vec![root.join("index.md"), root.join("notes.md")],
+            Some(root.join("notes.md"))
+        ),
+        "las de la raíz, con la abierta marcada"
+    );
 
     // ---- la papelera empieza vacía, y favoritos también ----
     panel.set_scope(Scope::Trash);
