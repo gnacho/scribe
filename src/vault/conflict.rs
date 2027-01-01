@@ -1,11 +1,11 @@
-//! The "conflicted copy" files that the OpenCloud desktop client leaves behind.
+//! The "conflicted copy" files that a program syncing the folder leaves behind.
 //!
-//! The application does not sync. A vault is a folder, and the client that
-//! already syncs that folder does it better. What is left to do here is to
+//! The application does not sync: a vault is a folder, and whoever keeps it on
+//! several machines has a program for that. What is left to do here is to
 //! recognise the version that lost when a note was edited on two machines, so
 //! that the panel can list it instead of letting it pass for one more note.
 
-/// The mark the OpenCloud client puts in the name of the version that lost.
+/// The mark such a program puts in the name of the version that lost.
 const CONFLICT_MARK: &str = " (conflicted copy ";
 
 /// If `rel` (a note's path without extension, or a file name) is a conflicted

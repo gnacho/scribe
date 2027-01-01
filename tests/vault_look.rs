@@ -1,7 +1,7 @@
-//! El aviso de beta del vault (#288): se enseña la primera vez que se
-//! enciende el modo, por cualquiera de sus dos caminos, y no vuelve.
+//! What Scribe Vault looks like around a note: the sheet, the way back, and
+//! the icon of each notebook. And that every icon on screen exists.
 //!
-//! Run: dbus-run-session -- xvfb-run -a cargo test --test vault_beta \
+//! Run: dbus-run-session -- xvfb-run -a cargo test --test vault_look \
 //!          -- --ignored --test-threads=1
 
 #![allow(dead_code)]
@@ -51,6 +51,8 @@ use settings::AppSettings;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
+use vault::look::{self, Look};
+use vault::panel::Target;
 use window::ScribeWindow;
 
 fn pump(ctx: &gtk4::glib::MainContext, ms: u64) {
@@ -66,12 +68,12 @@ fn pump(ctx: &gtk4::glib::MainContext, ms: u64) {
 fn schema_has_vault_keys() -> bool {
     gtk4::gio::SettingsSchemaSource::default()
         .and_then(|source| source.lookup("io.github.gnacho.Scribe", true))
-        .is_some_and(|schema| schema.has_key("vault-mode") && schema.has_key("vault-beta-seen"))
+        .is_some_and(|schema| schema.has_key("vault-mode"))
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
-        "scribe-beta-{tag}-{}-{}",
+        "scribe-look-{tag}-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -82,30 +84,30 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-fn activar(win: &ScribeWindow, accion: &str) {
-    gtk4::prelude::ActionGroupExt::activate_action(&win.window, accion, None);
-}
-
-/// El diálogo abierto, si lo hay: el único toplevel visible que no es la
-/// ventana principal.
-fn dialogo(principal: &libadwaita::ApplicationWindow) -> Option<gtk4::Window> {
-    let principal = principal.clone().upcast::<gtk4::Window>();
-    gtk4::Window::list_toplevels()
-        .into_iter()
-        .filter_map(|w| w.downcast::<gtk4::Window>().ok())
-        .find(|w| w.is_visible() && w.as_ptr() != principal.as_ptr())
-}
-
-/// ¿Hay escrita en alguna parte del árbol una etiqueta con este texto?
-fn hay_etiqueta(raiz: &gtk4::Widget, texto: &str) -> bool {
-    if let Some(l) = raiz.downcast_ref::<gtk4::Label>() {
-        if l.label() == texto {
-            return true;
+/// El botón con este texto de ayuda, si se ve.
+fn boton(raiz: &gtk4::Widget, ayuda: &str) -> Option<gtk4::Button> {
+    if let Some(b) = raiz.downcast_ref::<gtk4::Button>() {
+        if b.tooltip_text().is_some_and(|t| t == ayuda) && b.is_mapped() {
+            return Some(b.clone());
         }
     }
     let mut hijo = raiz.first_child();
     while let Some(c) = hijo {
-        if hay_etiqueta(&c, texto) {
+        if let Some(b) = boton(&c, ayuda) {
+            return Some(b);
+        }
+        hijo = c.next_sibling();
+    }
+    None
+}
+
+fn con_clase(raiz: &gtk4::Widget, clase: &str) -> bool {
+    if raiz.has_css_class(clase) && raiz.is_mapped() {
+        return true;
+    }
+    let mut hijo = raiz.first_child();
+    while let Some(c) = hijo {
+        if con_clase(&c, clase) {
             return true;
         }
         hijo = c.next_sibling();
@@ -137,15 +139,15 @@ fn iconos(raiz: &gtk4::Widget, out: &mut Vec<String>) {
 }
 
 #[test]
-#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test vault_beta -- --ignored --test-threads=1"]
-fn el_aviso_de_beta_se_ensena_una_vez_y_la_marca_se_queda() {
+#[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test vault_look -- --ignored --test-threads=1"]
+fn la_nota_va_en_su_hoja_se_puede_volver_y_cada_cuaderno_lleva_su_icono() {
     std::env::set_var("GSETTINGS_BACKEND", "memory");
 
     gtk4::init().expect("GTK necesita un display; ejecuta bajo xvfb-run");
     libadwaita::init().expect("libadwaita init");
 
     let app = libadwaita::Application::builder()
-        .application_id("io.github.gnacho.Scribe.BetaTest")
+        .application_id("io.github.gnacho.Scribe.LookTest")
         .build();
     app.register(gtk4::gio::Cancellable::NONE)
         .expect("registrar la app de test; ejecuta bajo dbus-run-session");
@@ -159,11 +161,12 @@ fn el_aviso_de_beta_se_ensena_una_vez_y_la_marca_se_queda() {
     }
 
     let root = temp_dir("vault");
-    std::fs::write(root.join("una.md"), "# Una\n").expect("escribir la nota");
+    std::fs::create_dir_all(root.join("mis_viajes")).expect("crear el cuaderno");
+    let nota = root.join("mis_viajes/una.md");
+    std::fs::write(&nota, "# Una\n").expect("escribir la nota");
 
     let settings = Rc::new(AppSettings::new());
     settings.set_vault_mode(false);
-    settings.set_vault_beta_seen(false);
     settings.set_vault_uri(&gtk4::gio::File::for_path(&root).uri());
     if settings.vault_uri().is_empty() {
         eprintln!("sin esquema GSettings: los ajustes no se guardan, no se prueba");
@@ -176,58 +179,88 @@ fn el_aviso_de_beta_se_ensena_una_vez_y_la_marca_se_queda() {
     let ctx = gtk4::glib::MainContext::default();
     pump(&ctx, 300);
 
+    let raiz: gtk4::Widget = win.window.clone().upcast();
+
+    // ---- sin vault no hay hoja: es el Scribe de siempre ----
+    assert!(!con_clase(&raiz, "vault-sheet") && !con_clase(&raiz, "vault-cover"));
+    assert!(boton(&raiz, "Back to the Library").is_none());
+
+    // ---- la nota abierta va en su hoja, y Volver lleva a la biblioteca ----
+    settings.set_vault_mode(true);
+    win.refresh_vault();
+    win.open_path(&nota);
+    pump(&ctx, 700);
+    assert!(con_clase(&raiz, "vault-sheet"), "la nota va en una hoja");
     assert!(
-        dialogo(&win.window).is_none(),
-        "el aviso es de encender el modo, no de abrir la ventana"
+        con_clase(&raiz, "vault-cover"),
+        "con la portada del cuaderno"
+    );
+    assert!(!win.library_shown());
+    let volver = boton(&raiz, "Back to the Library").expect("hay un botón de volver");
+    volver.emit_clicked();
+    pump(&ctx, 400);
+    assert!(win.library_shown(), "volver enseña la biblioteca");
+    boton(&raiz, "Return to the Open Document")
+        .expect("y desde ella se vuelve al documento")
+        .emit_clicked();
+    pump(&ctx, 400);
+    assert!(!win.library_shown());
+
+    // ---- cada cuaderno se dibuja como se elija ----
+    let panel = win.vault_panel().clone();
+    let cuaderno = Target::Notebook("mis_viajes".to_string());
+    let poner = |look: Look| {
+        panel.set_look(
+            &cuaderno,
+            Some(vault::FolderStyle {
+                icon: look.store(),
+                color: "#9141ac".to_string(),
+            }),
+        );
+        pump(&ctx, 200);
+        win.vault_rows()[0].1.clone().unwrap_or_default()
+    };
+    assert_eq!(poner(Look::Snake), "@snake");
+
+    let dibujo = root.join("dibujo.svg");
+    std::fs::write(
+        &dibujo,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300"><rect width="900" height="900" fill="#c00"/></svg>"##,
+    )
+    .expect("escribir el dibujo");
+    // El SVG depende de un cargador que no está en todos los sistemas.
+    if let Ok(propia) = look::import_image(&root, &dibujo) {
+        std::fs::remove_file(&dibujo).expect("quitar el original");
+        let guardado = poner(propia);
+        let fichero = guardado.strip_prefix("@file:").expect("es una imagen");
+        assert!(
+            look::images_dir(&root).join(fichero).exists(),
+            "la imagen se queda en el vault aunque el original se vaya"
+        );
+        let copia = gtk4::gdk::Texture::from_filename(look::images_dir(&root).join(fichero))
+            .expect("la copia se lee");
+        assert_eq!(
+            (copia.width(), copia.height()),
+            (128, 128),
+            "un dibujo apaisado se recorta al cuadrado, no queda en una franja"
+        );
+    }
+    assert!(
+        look::import_image(&root, &nota).is_err(),
+        "una nota no es una imagen"
     );
 
-    // ---- primera vez: avisa ----
-    activar(&win, "toggle-vault");
-    pump(&ctx, 900);
-    let dlg = dialogo(&win.window).expect("la primera vez que se enciende, avisa");
-    let heading = dlg
-        .clone()
-        .downcast::<libadwaita::MessageDialog>()
-        .map(|d| {
-            libadwaita::prelude::MessageDialogExt::heading(&d)
-                .unwrap_or_default()
-                .to_string()
-        })
-        .unwrap_or_default();
-    assert!(
-        heading.contains("beta"),
-        "y el aviso dice de qué avisa. Visto: {heading:?}"
-    );
-    assert!(
-        settings.vault_beta_seen(),
-        "se da por visto al enseñarlo, no al responder: cerrarlo con Escape \
-         también es haberlo visto, y volver a sacarlo sería un incordio"
-    );
-    dlg.close();
-    pump(&ctx, 300);
+    panel.set_look(&cuaderno, None);
+    pump(&ctx, 200);
+    assert_eq!(win.vault_rows()[0].1.as_deref(), Some("folder-symbolic"));
 
-    // ---- la marca de la sección se queda ----
-    // El aviso se va en cuanto se cierra; quien encendió el modo hace semanas
-    // necesita algo que siga diciéndolo.
-    assert!(
-        hay_etiqueta(&win.window.clone().upcast(), "Beta"),
-        "la sección del vault lleva su marca mientras el modo esté encendido"
-    );
-
-    // ---- segunda vez: ya no ----
-    activar(&win, "toggle-vault");
+    // El diálogo se abre con lo que hay y abrirlo no cambia nada.
+    panel.edit_look(cuaderno.clone());
     pump(&ctx, 500);
-    assert!(!settings.vault_mode(), "la orden apaga el modo");
-    activar(&win, "toggle-vault");
-    pump(&ctx, 900);
-    assert!(
-        dialogo(&win.window).is_none(),
-        "un aviso que vuelve cada vez se aprende a cerrar sin leerlo"
-    );
+    assert_eq!(win.vault_rows()[0].1.as_deref(), Some("folder-symbolic"));
 
     // ---- y los iconos que se ven existen ----
-    // Con el modo encendido la barra lateral enseña las órdenes del vault,
-    // que es donde se coló el nombre que no existía.
+    // También los del diálogo, que sigue abierto.
     settings.set_vault_mode(true);
     win.refresh_vault();
     pump(&ctx, 500);

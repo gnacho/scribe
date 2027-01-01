@@ -549,14 +549,6 @@ impl AppSettings {
             Edicion::Suelta => self.vault_mode_guardado(),
         }
     }
-    // Aviso de beta (#288): se enseña una vez y no vuelve.
-    prop!(
-        vault_beta_seen,
-        set_vault_beta_seen,
-        "vault-beta-seen",
-        bool,
-        false
-    );
     prop!(vault_uri, set_vault_uri, "vault-uri", String, "");
     prop!(show_preview, set_show_preview, "show-preview", bool, false);
     prop!(font_size, set_font_size, "font-size", i32, 16);
@@ -742,9 +734,10 @@ impl AppSettings {
     }
 
     /// Orden de la lista de notas del vault: por nombre o por última
-    /// edición. Un valor desconocido se lee como «por nombre» (#282).
+    /// edición, que es como empieza: la nota que buscas suele ser la última
+    /// que tocaste. Un valor desconocido se lee como «por nombre» (#282).
     pub fn vault_sort_recent(&self) -> bool {
-        self.get(false, |s| s.string("vault-sort") == "recent")
+        self.get(true, |s| s.string("vault-sort") == "recent")
     }
 
     pub fn set_vault_sort_recent(&self, recent: bool) {

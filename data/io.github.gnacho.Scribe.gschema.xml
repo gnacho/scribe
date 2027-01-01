@@ -172,7 +172,7 @@
          reads as "name", so a value written by a future version does not
          leave the list in a state this one cannot explain (#282). -->
     <key name="vault-sort" type="s">
-      <default>'name'</default>
+      <default>'recent'</default>
       <summary>Order of the note list</summary>
     </key>
 
@@ -181,13 +181,6 @@
     <key name="vault-mode" type="b">
       <default>false</default>
       <summary>Show the vault in the sidebar</summary>
-    </key>
-    <!-- Beta notice (#288). The mode is young and reads a whole folder, so
-         it says so once, the first time it is switched on. A key and not a
-         session flag: a notice that comes back every launch is a nag. -->
-    <key name="vault-beta-seen" type="b">
-      <default>false</default>
-      <summary>Whether the vault beta notice has been shown</summary>
     </key>
     <!-- A URI, like recent-files since #250, and empty when no vault has
          been chosen. The index walks the folder with std::fs, so a vault

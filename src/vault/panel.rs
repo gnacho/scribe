@@ -33,6 +33,7 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::conflict::conflict_original;
+use super::look::{self, Look};
 use super::registry::{self, Registry};
 use super::tree::{Favorites, Notebook, Trashed};
 use super::{civil_from_unix, FolderStyle, FolderStyles, Vault};
@@ -88,6 +89,15 @@ struct Card {
     modified: SystemTime,
 }
 
+/// What the look being edited belongs to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    /// A notebook of the open vault, by relative path.
+    Notebook(String),
+    /// A vault of the list, by folder.
+    Vault(PathBuf),
+}
+
 /// The copy of the index the panel works from between two refreshes.
 #[derive(Debug, Default)]
 struct Snapshot {
@@ -98,10 +108,13 @@ struct Snapshot {
     trashed: Vec<Trashed>,
     favorites: Favorites,
     filter: String,
+    /// Last edited first, or by name.
+    recent: bool,
 }
 
-/// Icons offered for a notebook. All of them are in the Adwaita theme: a name
-/// that is not there is drawn as a broken image.
+/// Icons offered for a notebook, all of the Adwaita theme. Only the ones the
+/// theme in use has are shown: a name that is not there is drawn as a broken
+/// image.
 const ICONS: &[&str] = &[
     "folder-symbolic",
     "folder-documents-symbolic",
@@ -109,16 +122,40 @@ const ICONS: &[&str] = &[
     "user-home-symbolic",
     "x-office-calendar-symbolic",
     "accessories-text-editor-symbolic",
+    "accessories-dictionary-symbolic",
+    "accessories-calculator-symbolic",
     "applications-science-symbolic",
     "applications-engineering-symbolic",
     "applications-graphics-symbolic",
     "applications-games-symbolic",
+    "applications-system-symbolic",
+    "utilities-terminal-symbolic",
+    "computer-symbolic",
+    "phone-symbolic",
+    "camera-photo-symbolic",
     "folder-pictures-symbolic",
     "folder-music-symbolic",
     "folder-videos-symbolic",
     "folder-download-symbolic",
+    "audio-headphones-symbolic",
     "emblem-favorite-symbolic",
+    "starred-symbolic",
+    "emblem-important-symbolic",
     "emblem-shared-symbolic",
+    "system-users-symbolic",
+    "avatar-default-symbolic",
+    "mail-unread-symbolic",
+    "mark-location-symbolic",
+    "web-browser-symbolic",
+    "weather-clear-symbolic",
+    "emoji-food-symbolic",
+    "emoji-nature-symbolic",
+    "emoji-travel-symbolic",
+    "emoji-activities-symbolic",
+    "emoji-objects-symbolic",
+    "security-high-symbolic",
+    "package-x-generic-symbolic",
+    "alarm-symbolic",
 ];
 
 /// The GNOME palette, one step of each hue. Light enough to read on the dark
@@ -131,13 +168,36 @@ const CSS: &str = "
 .vault-new-note { border-radius: 9px; padding: 8px 12px; font-weight: 700; }
 .vault-switcher { border-radius: 9px; padding: 6px 10px; font-weight: 700; }
 .vault-card { border-radius: 14px; padding: 0; }
-.vault-card-band { min-height: 46px; border-radius: 13px 13px 0 0; color: white; }
-.vault-card-band button { color: white; }
+.vault-card-band { min-height: 46px; border-radius: 13px 13px 0 0; }
+.vault-card-band button { color: inherit; }
+.vault-badge { border-radius: 24%; font-weight: 800; }
+.vault-card-band .vault-badge { background: none; }
 .vault-card-body { padding: 12px 14px 14px 14px; }
 .vault-card-title { font-weight: 800; font-size: 1.1em; }
 .vault-library-title { font-weight: 800; font-size: 1.35em; }
 .vault-swatch { min-width: 22px; min-height: 22px; border-radius: 99px; padding: 0; }
 .vault-count { font-size: 0.85em; }
+.vault-canvas { background-color: mix(@window_bg_color, @window_fg_color, 0.045); }
+.vault-note-bar { padding: 10px 18px 0 18px; }
+.vault-note-bar button { font-weight: 700; }
+.vault-sheet {
+  margin: 10px 18px 18px 18px;
+  border-radius: 16px;
+  background-color: @view_bg_color;
+  border: 1px solid alpha(@window_fg_color, 0.10);
+  box-shadow: 0 2px 10px alpha(black, 0.10);
+}
+.vault-cover {
+  margin: 16px 16px 0 16px;
+  padding: 0 18px;
+  min-height: 76px;
+  border-radius: 12px;
+  background-image:
+    radial-gradient(circle at 88% 20%, alpha(white, 0.22) 0, alpha(white, 0.22) 46px, transparent 47px),
+    radial-gradient(circle at 74% 120%, alpha(white, 0.14) 0, alpha(white, 0.14) 74px, transparent 75px),
+    linear-gradient(115deg, alpha(black, 0.16), transparent 65%);
+}
+.vault-cover .vault-badge { background: alpha(white, 0.24); }
 ";
 
 struct Inner {
@@ -146,7 +206,15 @@ struct Inner {
     library: gtk4::Box,
     inspector: gtk4::Revealer,
 
-    switcher_icon: gtk4::Image,
+    page: gtk4::Box,
+    note_bar: gtk4::Box,
+    sheet: gtk4::Box,
+    cover: gtk4::Box,
+    crumb_notebook: gtk4::Button,
+    crumb_sep: gtk4::Label,
+    crumb_title: gtk4::Label,
+
+    switcher_icon: gtk4::Box,
     switcher_label: gtk4::Label,
     switcher: gtk4::MenuButton,
     vaults_list: gtk4::ListBox,
@@ -161,6 +229,7 @@ struct Inner {
     lib_empty: adw::StatusPage,
     flow: gtk4::FlowBox,
     empty_trash: gtk4::Button,
+    lib_look: gtk4::Button,
 
     info_stack: gtk4::Stack,
     info_title: gtk4::Label,
@@ -204,6 +273,23 @@ fn css_class(prefix: &str, key: &str) -> String {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     key.hash(&mut h);
     format!("{prefix}-{:x}", h.finish())
+}
+
+/// Key of the color of a vault, which no notebook can have: a relative path
+/// does not start with a slash.
+fn vault_key(root: &Path) -> String {
+    format!("/vault/{}", root.to_string_lossy())
+}
+
+fn clear(parent: &gtk4::Box) {
+    while let Some(child) = parent.first_child() {
+        parent.remove(&child);
+    }
+}
+
+fn vault_badge(entry: &registry::Entry, side: i32) -> gtk4::Widget {
+    let color = css_class("vault-band", &vault_key(&entry.root));
+    look::badge(&entry.icon, &entry.name, &entry.root, side, &[&color])
 }
 
 fn label(text: &str, classes: &[&str]) -> gtk4::Label {
@@ -258,7 +344,7 @@ impl Panel {
     /// vaults lives; without one the list is kept in memory only.
     pub fn new(registry_path: Option<PathBuf>) -> Panel {
         // ------------------------------ head ------------------------------
-        let switcher_icon = gtk4::Image::from_icon_name(registry::DEFAULT_ICON);
+        let switcher_icon = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
         let switcher_label = gtk4::Label::builder()
             .label(gettext("No Vault"))
             .hexpand(true)
@@ -372,6 +458,18 @@ impl Panel {
             .valign(gtk4::Align::Center)
             .visible(false)
             .build();
+        let lib_look = gtk4::Button::builder()
+            .icon_name("applications-graphics-symbolic")
+            .tooltip_text(gettext("Customize the Notebook"))
+            .valign(gtk4::Align::Center)
+            .visible(false)
+            .build();
+        let sort = gtk4::ToggleButton::builder()
+            .icon_name("view-sort-descending-symbolic")
+            .tooltip_text(gettext("Sort by Last Edited"))
+            .action_name("win.vault-sort-recent")
+            .valign(gtk4::Align::Center)
+            .build();
         let as_grid = gtk4::ToggleButton::builder()
             .icon_name("view-grid-symbolic")
             .tooltip_text(gettext("Cards"))
@@ -399,6 +497,8 @@ impl Panel {
             .build();
         lib_header.append(&titles);
         lib_header.append(&empty_trash);
+        lib_header.append(&lib_look);
+        lib_header.append(&sort);
         lib_header.append(&view_mode);
 
         let flow = gtk4::FlowBox::builder()
@@ -433,6 +533,52 @@ impl Panel {
         library.add_css_class("view");
         library.append(&lib_header);
         library.append(&lib_stack);
+
+        // ------------------------------- note -----------------------------
+        // The note is a sheet of paper on a darker table, as in Helion: what
+        // is written is set apart from what surrounds it. Over it, the way
+        // back to the library and where the note is.
+        let back = gtk4::Button::builder()
+            .child(
+                &adw::ButtonContent::builder()
+                    .icon_name("go-previous-symbolic")
+                    .label(gettext("Back"))
+                    .build(),
+            )
+            .tooltip_text(gettext("Back to the Library"))
+            .build();
+        let crumb_notebook = gtk4::Button::builder()
+            .css_classes(vec!["flat".to_string()])
+            .build();
+        let crumb_sep = gtk4::Label::builder()
+            .label("/")
+            .css_classes(vec!["dim-label".to_string()])
+            .build();
+        let crumb_title = gtk4::Label::builder()
+            .ellipsize(gtk4::pango::EllipsizeMode::End)
+            .margin_start(6)
+            .css_classes(vec!["heading".to_string()])
+            .build();
+        let note_bar = gtk4::Box::builder()
+            .orientation(gtk4::Orientation::Horizontal)
+            .spacing(4)
+            .css_classes(vec!["vault-note-bar".to_string()])
+            .visible(false)
+            .build();
+        back.set_margin_end(8);
+        note_bar.append(&back);
+        note_bar.append(&crumb_notebook);
+        note_bar.append(&crumb_sep);
+        note_bar.append(&crumb_title);
+        let cover = gtk4::Box::builder().visible(false).build();
+        let sheet = gtk4::Box::builder()
+            .orientation(gtk4::Orientation::Vertical)
+            .vexpand(true)
+            .build();
+        sheet.append(&cover);
+        let page = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        page.append(&note_bar);
+        page.append(&sheet);
 
         // ---------------------------- inspector ---------------------------
         let info_title = label("", &["title-3"]);
@@ -534,6 +680,13 @@ impl Panel {
                 nav,
                 library,
                 inspector,
+                page,
+                note_bar,
+                sheet,
+                cover,
+                crumb_notebook,
+                crumb_sep,
+                crumb_title,
                 switcher_icon,
                 switcher_label,
                 switcher,
@@ -547,6 +700,7 @@ impl Panel {
                 lib_empty,
                 flow,
                 empty_trash,
+                lib_look,
                 info_stack,
                 info_title,
                 info_where,
@@ -589,6 +743,29 @@ impl Panel {
             }};
         }
 
+        back.connect_clicked(with_panel!(|p, _b| {
+            if let Some(h) = p.hooks() {
+                (h.show_library)(true);
+            }
+        }));
+        panel
+            .inner
+            .crumb_notebook
+            .connect_clicked(with_panel!(|p, _b| {
+                let path = p.inner.active_note.borrow().clone();
+                if let Some(notebook) = path.and_then(|path| p.notebook_of(&path)) {
+                    p.set_scope(if notebook.is_empty() {
+                        Scope::All
+                    } else {
+                        Scope::Notebook(notebook)
+                    });
+                }
+            }));
+        panel.inner.lib_look.connect_clicked(with_panel!(|p, _b| {
+            if let Scope::Notebook(rel) = p.scope() {
+                p.edit_look(Target::Notebook(rel));
+            }
+        }));
         new_note.connect_clicked(with_panel!(|p, _b| { p.create_note() }));
         add_vault.connect_clicked(with_panel!(|p, _b| {
             p.inner.switcher.popdown();
@@ -747,6 +924,28 @@ impl Panel {
     pub fn inspector(&self) -> &gtk4::Revealer {
         &self.inner.inspector
     }
+    /// Put the editor in its sheet. The boxes are there for everybody, and
+    /// look like nothing until there is a vault: see `show_sheet`.
+    pub fn wrap_editor(&self, editor: &impl IsA<gtk4::Widget>) -> gtk4::Box {
+        self.inner.sheet.append(editor);
+        self.inner.page.clone()
+    }
+
+    fn show_sheet(&self, on: bool) {
+        let inner = &self.inner;
+        inner.note_bar.set_visible(on);
+        if on {
+            inner.page.add_css_class("vault-canvas");
+            inner.sheet.add_css_class("vault-sheet");
+            inner.sheet.set_overflow(gtk4::Overflow::Hidden);
+        } else {
+            inner.page.remove_css_class("vault-canvas");
+            inner.sheet.remove_css_class("vault-sheet");
+            inner.sheet.set_overflow(gtk4::Overflow::Visible);
+            inner.cover.set_visible(false);
+        }
+    }
+
     pub fn set_hooks(&self, hooks: Hooks) {
         *self.inner.hooks.borrow_mut() = Some(Rc::new(hooks));
     }
@@ -777,6 +976,26 @@ impl Panel {
                     .find(|c| &c.path == path)
                     .map(|c| c.title.clone())
                     .unwrap_or_else(|| path.to_string_lossy().to_string())
+            })
+            .collect()
+    }
+
+    /// Title of each card and what its notebook is drawn with, in order; a
+    /// note at the top of the vault is in no notebook. For the tests.
+    pub fn card_rows(&self) -> Vec<(String, Option<String>)> {
+        let titles = self.card_titles();
+        let snap = self.inner.snapshot.borrow();
+        let paths = self.inner.flow_paths.borrow();
+        paths
+            .iter()
+            .zip(titles)
+            .map(|(path, title)| {
+                let look = snap
+                    .cards
+                    .iter()
+                    .find(|c| &c.path == path && !c.notebook.is_empty())
+                    .map(|c| snap.styles.inherited(&c.notebook).icon);
+                (title, look)
             })
             .collect()
     }
@@ -827,9 +1046,10 @@ impl Panel {
 
     /// Take the index as it is now and repaint everything. `None` is "no
     /// vault": no folder has been chosen, or it could not be read.
-    pub fn refresh(&self, index: Option<&Vault>, filter: &str) {
+    pub fn refresh(&self, index: Option<&Vault>, filter: &str, recent: bool) {
         let inner = &self.inner;
         inner.head.set_visible(true);
+        self.show_sheet(true);
         inner.nav.set_visible(index.is_some());
         {
             let mut snap = inner.snapshot.borrow_mut();
@@ -854,6 +1074,7 @@ impl Panel {
                     trashed: index.trashed(),
                     favorites: Favorites::load(&index.root),
                     filter: filter.trim().to_lowercase(),
+                    recent,
                 },
                 None => Snapshot::default(),
             };
@@ -877,8 +1098,10 @@ impl Panel {
     /// Hide everything: the vault is off.
     pub fn hide(&self) {
         self.inner.head.set_visible(false);
+        self.show_sheet(false);
         self.inner.nav.set_visible(false);
         *self.inner.snapshot.borrow_mut() = Snapshot::default();
+        self.paint_library();
         self.inner.monitors.borrow_mut().clear();
         self.inner.monitored.borrow_mut().clear();
     }
@@ -919,21 +1142,23 @@ impl Panel {
         let mut css = String::new();
         let mut rule = |key: &str, color: &str| {
             css.push_str(&format!(
-                ".{} {{ color: {color}; }}\n.{} {{ background-color: alpha({color}, 0.82); }}\n",
-                css_class("vault-ink", key),
+                ".{} {{ background-color: {color}; color: {}; }}\n",
                 css_class("vault-band", key),
+                look::ink_on(color),
             ));
         };
-        rule("", registry::DEFAULT_COLOR);
+        let reg = self.inner.registry.borrow();
+        // A note in no notebook has the color of its vault.
+        let own = reg
+            .current()
+            .filter(|e| snap.root.as_ref() == Some(&e.root))
+            .map_or(registry::DEFAULT_COLOR, |e| e.color.as_str());
+        rule("", own);
         for nb in &snap.notebooks {
             rule(&nb.rel, &snap.styles.inherited(&nb.rel).color_or_accent());
         }
-        for entry in &self.inner.registry.borrow().entries {
-            css.push_str(&format!(
-                ".{} {{ color: {}; }}\n",
-                css_class("vault-id", &entry.root.to_string_lossy()),
-                entry.color
-            ));
+        for entry in &reg.entries {
+            rule(&vault_key(&entry.root), &entry.color);
         }
         for color in COLORS {
             css.push_str(&format!(
@@ -951,16 +1176,15 @@ impl Panel {
         match reg.current().filter(|_| open) {
             Some(entry) => {
                 inner.switcher_label.set_label(&entry.name);
-                inner.switcher_icon.set_icon_name(Some(&entry.icon));
-                inner
-                    .switcher_icon
-                    .set_css_classes(&[&css_class("vault-id", &entry.root.to_string_lossy())]);
+                clear(&inner.switcher_icon);
+                inner.switcher_icon.append(&vault_badge(entry, 22));
             }
             None => {
                 inner.switcher_label.set_label(&gettext("Choose a Vault"));
+                clear(&inner.switcher_icon);
                 inner
                     .switcher_icon
-                    .set_icon_name(Some(registry::DEFAULT_ICON));
+                    .append(&gtk4::Image::from_icon_name(registry::DEFAULT_ICON));
             }
         }
         while let Some(child) = inner.vaults_list.first_child() {
@@ -968,9 +1192,7 @@ impl Panel {
         }
         for (i, entry) in reg.entries.iter().enumerate() {
             let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-            let icon = gtk4::Image::from_icon_name(&entry.icon);
-            icon.add_css_class(&css_class("vault-id", &entry.root.to_string_lossy()));
-            row.append(&icon);
+            row.append(&vault_badge(entry, 26));
             let texts = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
             texts.set_hexpand(true);
             texts.append(&label(&entry.name, &[]));
@@ -979,6 +1201,22 @@ impl Panel {
             place.set_max_width_chars(28);
             texts.append(&place);
             row.append(&texts);
+            let edit = gtk4::Button::builder()
+                .icon_name("applications-graphics-symbolic")
+                .tooltip_text(gettext("Customize the Vault"))
+                .css_classes(vec!["flat".to_string(), "circular".to_string()])
+                .valign(gtk4::Align::Center)
+                .build();
+            edit.connect_clicked({
+                let weak = Rc::downgrade(&self.inner);
+                let root = entry.root.clone();
+                move |_| {
+                    let Some(inner) = weak.upgrade() else { return };
+                    inner.switcher.popdown();
+                    Panel { inner }.edit_look(Target::Vault(root.clone()));
+                }
+            });
+            row.append(&edit);
             if i == reg.active && open {
                 row.append(&gtk4::Image::from_icon_name("object-select-symbolic"));
             } else {
@@ -1091,14 +1329,19 @@ impl Panel {
         while let Some(child) = inner.tree_list.first_child() {
             inner.tree_list.remove(&child);
         }
+        let root = snap.root.clone().unwrap_or_default();
         let mut rels = Vec::new();
         for nb in &snap.notebooks {
             let style = snap.styles.inherited(&nb.rel);
             let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
             row.set_margin_start(16 * nb.depth as i32);
-            let image = gtk4::Image::from_icon_name(&style.icon);
-            image.add_css_class(&css_class("vault-ink", &nb.rel));
-            row.append(&image);
+            row.append(&look::badge(
+                &style.icon,
+                &nb.name,
+                &root,
+                22,
+                &[&css_class("vault-band", &nb.rel)],
+            ));
             let text = label(&nb.name, &[]);
             text.set_hexpand(true);
             text.set_ellipsize(gtk4::pango::EllipsizeMode::End);
@@ -1108,6 +1351,19 @@ impl Panel {
             }
             row.set_tooltip_text(Some(&nb.rel));
             inner.tree_list.append(&row);
+            // The second button, where a menu is looked for, and the
+            // keyboard has the button of the library header.
+            if let Some(row) = inner.tree_list.row_at_index(rels.len() as i32) {
+                let click = gtk4::GestureClick::builder().button(3).build();
+                let weak = Rc::downgrade(&self.inner);
+                let rel = nb.rel.clone();
+                click.connect_pressed(move |_, _, _, _| {
+                    if let Some(inner) = weak.upgrade() {
+                        Panel { inner }.edit_look(Target::Notebook(rel.clone()));
+                    }
+                });
+                row.add_controller(click);
+            }
             if scope == Scope::Notebook(nb.rel.clone()) {
                 let last = inner.tree_list.row_at_index(rels.len() as i32);
                 inner.tree_list.select_row(last.as_ref());
@@ -1143,6 +1399,10 @@ impl Panel {
             .empty_trash
             .set_visible(scope == Scope::Trash && !snap.trashed.is_empty());
 
+        inner
+            .lib_look
+            .set_visible(matches!(scope, Scope::Notebook(_)));
+
         let matches = |title: &str, rel: &str| {
             snap.filter.is_empty()
                 || title.to_lowercase().contains(&snap.filter)
@@ -1168,12 +1428,11 @@ impl Panel {
                 .filter(|c| matches(&c.title, &c.rel))
                 .collect();
             // The note you are looking for is usually the last one you
-            // touched.
-            cards.sort_by(|a, b| {
-                b.modified
-                    .cmp(&a.modified)
-                    .then_with(|| a.rel.to_lowercase().cmp(&b.rel.to_lowercase()))
-            });
+            // touched, which is why that is the order to begin with.
+            cards.sort_by_key(|c| c.rel.to_lowercase());
+            if snap.recent {
+                cards.sort_by_key(|c| std::cmp::Reverse(c.modified));
+            }
             for card in cards {
                 inner.flow.append(&self.note_card(card, &snap));
                 paths.push(card.path.clone());
@@ -1234,8 +1493,14 @@ impl Panel {
         let band = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
         band.add_css_class("vault-card-band");
         band.add_css_class(&css_class("vault-band", &card.notebook));
-        let icon = gtk4::Image::from_icon_name(&style.icon);
-        icon.set_margin_start(14);
+        let icon = look::badge(
+            &style.icon,
+            card.notebook.rsplit('/').next().unwrap_or(""),
+            snap.root.as_deref().unwrap_or(Path::new("")),
+            26,
+            &[],
+        );
+        icon.set_margin_start(12);
         icon.set_hexpand(true);
         icon.set_halign(gtk4::Align::Start);
         band.append(&icon);
@@ -1290,6 +1555,9 @@ impl Panel {
         body.append(&meta);
         let excerpt = label(&card.excerpt, &[]);
         excerpt.set_wrap(true);
+        // At its own width, and not at the card's, the text would be broken
+        // into lines as short as they can be.
+        excerpt.set_halign(gtk4::Align::Fill);
         excerpt.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
         excerpt.set_lines(3);
         excerpt.set_max_width_chars(26);
@@ -1352,6 +1620,36 @@ impl Panel {
         outer.upcast()
     }
 
+    /// What is around the sheet: where the note is and the color and the icon
+    /// of its notebook. A document that is not a note of this vault has only
+    /// the way back.
+    fn paint_note_bar(&self, card: Option<&Card>, snap: &Snapshot) {
+        let inner = &self.inner;
+        inner.crumb_notebook.set_visible(card.is_some());
+        inner.crumb_sep.set_visible(card.is_some());
+        inner.crumb_title.set_visible(card.is_some());
+        inner.cover.set_visible(card.is_some());
+        let Some(card) = card else { return };
+        let place = if card.notebook.is_empty() {
+            gettext("All Notes")
+        } else {
+            card.notebook.replace('/', " / ")
+        };
+        inner.crumb_notebook.set_label(&place);
+        inner.crumb_title.set_label(&card.title);
+        inner
+            .cover
+            .set_css_classes(&["vault-cover", &css_class("vault-band", &card.notebook)]);
+        clear(&inner.cover);
+        inner.cover.append(&look::badge(
+            &snap.styles.inherited(&card.notebook).icon,
+            card.notebook.rsplit('/').next().unwrap_or(""),
+            snap.root.as_deref().unwrap_or(Path::new("")),
+            44,
+            &[],
+        ));
+    }
+
     fn paint_inspector(&self) {
         let inner = &self.inner;
         inner.painting.set(true);
@@ -1360,6 +1658,7 @@ impl Panel {
         let card = active
             .as_ref()
             .and_then(|path| snap.cards.iter().find(|c| &c.path == path));
+        self.paint_note_bar(card, &snap);
         let Some(card) = card else {
             inner.info_stack.set_visible_child_name("none");
             inner.painting.set(false);
@@ -1414,52 +1713,24 @@ impl Panel {
                     .replace("{}", card.notebook.rsplit('/').next().unwrap_or("")),
             );
             let current = snap.styles.inherited(&card.notebook);
-            let icons = gtk4::FlowBox::builder()
-                .selection_mode(gtk4::SelectionMode::None)
-                .max_children_per_line(6)
-                .min_children_per_line(6)
-                .build();
-            for icon in ICONS {
-                let b = gtk4::Button::builder().icon_name(*icon).build();
-                if *icon == current.icon {
-                    b.add_css_class("suggested-action");
-                } else {
-                    b.add_css_class("flat");
+            let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
+            content.append(&look::badge(
+                &current.icon,
+                card.notebook.rsplit('/').next().unwrap_or(""),
+                snap.root.as_deref().unwrap_or(Path::new("")),
+                26,
+                &[&css_class("vault-band", &card.notebook)],
+            ));
+            content.append(&gtk4::Label::new(Some(&gettext("Customize…"))));
+            let edit = gtk4::Button::builder().child(&content).build();
+            let weak = Rc::downgrade(&self.inner);
+            let notebook = card.notebook.clone();
+            edit.connect_clicked(move |_| {
+                if let Some(inner) = weak.upgrade() {
+                    Panel { inner }.edit_look(Target::Notebook(notebook.clone()));
                 }
-                let weak = Rc::downgrade(&self.inner);
-                let notebook = card.notebook.clone();
-                let color = current.color.clone();
-                b.connect_clicked(move |_| {
-                    if let Some(inner) = weak.upgrade() {
-                        Panel { inner }.style_notebook(&notebook, icon, &color);
-                    }
-                });
-                icons.append(&b);
-            }
-            inner.style_box.append(&icons);
-            let colors = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-            for color in COLORS {
-                let b = gtk4::Button::builder()
-                    .css_classes(vec![
-                        "vault-swatch".to_string(),
-                        css_class("vault-swatch", color),
-                    ])
-                    .tooltip_text(*color)
-                    .build();
-                if color.eq_ignore_ascii_case(&current.color) {
-                    b.set_child(Some(&gtk4::Image::from_icon_name("object-select-symbolic")));
-                }
-                let weak = Rc::downgrade(&self.inner);
-                let notebook = card.notebook.clone();
-                let icon = current.icon.clone();
-                b.connect_clicked(move |_| {
-                    if let Some(inner) = weak.upgrade() {
-                        Panel { inner }.style_notebook(&notebook, &icon, color);
-                    }
-                });
-                colors.append(&b);
-            }
-            inner.style_box.append(&colors);
+            });
+            inner.style_box.append(&edit);
         }
         inner.painting.set(false);
     }
@@ -1517,6 +1788,16 @@ impl Panel {
             .iter()
             .find(|c| c.path == path)
             .map(|c| c.rel.clone())
+    }
+
+    fn notebook_of(&self, path: &Path) -> Option<String> {
+        self.inner
+            .snapshot
+            .borrow()
+            .cards
+            .iter()
+            .find(|c| c.path == path)
+            .map(|c| c.notebook.clone())
     }
 
     fn toggle_favorite(&self, path: &Path) {
@@ -1585,18 +1866,17 @@ impl Panel {
 
     fn empty_trash(&self) {
         let Some(disk) = self.disk() else { return };
-        let count = self.inner.snapshot.borrow().trashed.len();
         let Some(window) = self.inner.library.root().and_downcast::<gtk4::Window>() else {
             return;
         };
-        // The one thing in the vault that cannot be undone, so it asks, and
-        // says how many.
+        // It says what goes, which is not only notes: whatever another
+        // program left in the folder goes too.
         let dialog = adw::MessageDialog::new(
             Some(&window),
             Some(&gettext("Empty the Trash?")),
             Some(
-                &gettext("{} notes will be deleted for good. This cannot be undone.")
-                    .replace("{}", &count.to_string()),
+                &gettext("Files that will go to the trash of the system: {}.")
+                    .replace("{}", &disk.trash_file_count().to_string()),
             ),
         );
         dialog.add_response("cancel", &gettext("_Cancel"));
@@ -1611,6 +1891,43 @@ impl Panel {
             }
             let Some(inner) = weak.upgrade() else { return };
             let p = Panel { inner };
+            let sent = disk.empty_trash_into(|path| {
+                gio::File::for_path(path)
+                    .trash(gio::Cancellable::NONE)
+                    .map_err(|e| std::io::Error::other(e.message().to_string()))
+            });
+            p.rescan();
+            if let Err(e) = sent {
+                p.delete_trash(&window, disk, &e.to_string());
+            }
+        });
+    }
+
+    /// Some disks have no trash (a network folder, a USB stick). Deleting is
+    /// then the only way to empty ours, and that cannot be undone, so it is
+    /// asked apart and never done as a consequence of the first answer.
+    fn delete_trash(&self, window: &gtk4::Window, disk: Vault, reason: &str) {
+        let dialog = adw::MessageDialog::new(
+            Some(window),
+            Some(&gettext("Delete for Good?")),
+            Some(&format!(
+                "{}\n\n{reason}",
+                gettext("Files that could not go to the trash of the system: {}. Deleting them cannot be undone.")
+                    .replace("{}", &disk.trash_file_count().to_string())
+            )),
+        );
+        dialog.add_response("cancel", &gettext("_Cancel"));
+        dialog.add_response("delete", &gettext("_Delete for Good"));
+        dialog.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
+        dialog.set_default_response(Some("cancel"));
+        dialog.set_close_response("cancel");
+        let weak = Rc::downgrade(&self.inner);
+        dialog.choose(gio::Cancellable::NONE, move |response| {
+            if response != "delete" {
+                return;
+            }
+            let Some(inner) = weak.upgrade() else { return };
+            let p = Panel { inner };
             if let Err(e) = disk.empty_trash() {
                 p.toast(&failed(&gettext("The trash could not be emptied"), &e));
             }
@@ -1618,28 +1935,351 @@ impl Panel {
         });
     }
 
-    fn style_notebook(&self, notebook: &str, icon: &str, color: &str) {
-        let Some(root) = self.root() else {
+    // -------------------------------- look -------------------------------
+
+    /// What something is called and drawn with now, and the vault its own
+    /// pictures are in.
+    fn look_of(&self, target: &Target) -> Option<(String, PathBuf, FolderStyle)> {
+        match target {
+            Target::Notebook(rel) => {
+                let root = self.root()?;
+                let mut style = self.inner.snapshot.borrow().styles.inherited(rel);
+                style.color = style.color_or_accent();
+                let name = rel.rsplit('/').next().unwrap_or(rel).to_string();
+                Some((name, root, style))
+            }
+            Target::Vault(root) => {
+                let reg = self.inner.registry.borrow();
+                let entry = reg.entries.get(reg.position(root)?)?;
+                let style = FolderStyle {
+                    icon: entry.icon.clone(),
+                    color: entry.color.clone(),
+                };
+                Some((entry.name.clone(), root.clone(), style))
+            }
+        }
+    }
+
+    /// Write a look down and repaint. `None` goes back to the one it had
+    /// before anybody chose.
+    pub fn set_look(&self, target: &Target, style: Option<FolderStyle>) {
+        match target {
+            Target::Notebook(rel) => {
+                let Some(root) = self.root() else { return };
+                let mut styles = FolderStyles::load(&root);
+                match style {
+                    Some(style) => styles.set(rel, style),
+                    None => styles.unset(rel),
+                }
+                match styles.save(&root) {
+                    Ok(()) => self.rescan(),
+                    Err(e) => self.toast(&failed(&gettext("The look could not be saved"), &e)),
+                }
+            }
+            Target::Vault(root) => {
+                let style = style.unwrap_or(FolderStyle {
+                    icon: registry::DEFAULT_ICON.to_string(),
+                    color: registry::DEFAULT_COLOR.to_string(),
+                });
+                {
+                    let mut reg = self.inner.registry.borrow_mut();
+                    let Some(i) = reg.position(root) else { return };
+                    reg.entries[i].icon = style.icon;
+                    reg.entries[i].color = style.color;
+                }
+                self.save_registry();
+                self.paint_css();
+                self.paint_switcher();
+            }
+        }
+    }
+
+    /// The dialog where a notebook or a vault gets its icon and its color.
+    /// Each choice is applied as it is made, so what is being decided is seen
+    /// in the sidebar and not only here.
+    pub fn edit_look(&self, target: Target) {
+        let Some((name, root, style)) = self.look_of(&target) else {
             return;
         };
-        let mut styles = FolderStyles::load(&root);
-        styles.set(
-            notebook,
-            FolderStyle {
-                icon: icon.to_string(),
-                color: color.to_string(),
-            },
-        );
-        match styles.save(&root) {
-            Ok(()) => self.rescan(),
-            Err(e) => self.toast(&failed(&gettext("The look could not be saved"), &e)),
+        let color_key = match &target {
+            Target::Notebook(rel) => rel.clone(),
+            Target::Vault(root) => vault_key(root),
+        };
+        let current = Rc::new(RefCell::new(style));
+        let filling = Rc::new(Cell::new(false));
+
+        let preview = gtk4::Box::builder().halign(gtk4::Align::Center).build();
+        let kinds = [
+            gettext("Icon"),
+            gettext("First Letter"),
+            gettext("Initials"),
+            gettext("Initials (camelCase)"),
+            gettext("Initials (snake_case)"),
+            gettext("Your Own Image"),
+        ];
+        let kinds: Vec<&str> = kinds.iter().map(String::as_str).collect();
+        let kind = adw::ComboRow::builder()
+            .title(gettext("Shown As"))
+            .model(&gtk4::StringList::new(&kinds))
+            .build();
+        let pick = gtk4::Button::builder()
+            .label(gettext("Choose…"))
+            .valign(gtk4::Align::Center)
+            .build();
+        let pick_row = adw::ActionRow::builder()
+            .title(gettext("Image"))
+            .subtitle(gettext("A small copy is kept in the vault"))
+            .build();
+        pick_row.add_suffix(&pick);
+        let color_button = gtk4::ColorDialogButton::new(Some(
+            gtk4::ColorDialog::builder().with_alpha(false).build(),
+        ));
+        color_button.set_valign(gtk4::Align::Center);
+        let color_row = adw::ActionRow::builder()
+            .title(gettext("Another Color"))
+            .build();
+        color_row.add_suffix(&color_button);
+
+        let icons = gtk4::FlowBox::builder()
+            .selection_mode(gtk4::SelectionMode::None)
+            .homogeneous(true)
+            .min_children_per_line(6)
+            .max_children_per_line(8)
+            .build();
+        let swatches = gtk4::Box::builder()
+            .spacing(10)
+            .halign(gtk4::Align::Center)
+            .build();
+        let group = adw::PreferencesGroup::new();
+        group.add(&kind);
+        group.add(&pick_row);
+        let color_group = adw::PreferencesGroup::new();
+        color_group.add(&color_row);
+        let reset = flat_button(gettext("Back to the Default"));
+        reset.set_halign(gtk4::Align::Center);
+
+        let body = gtk4::Box::builder()
+            .orientation(gtk4::Orientation::Vertical)
+            .spacing(16)
+            .margin_start(18)
+            .margin_end(18)
+            .margin_top(6)
+            .margin_bottom(18)
+            .build();
+        body.append(&preview);
+        body.append(&group);
+        body.append(&icons);
+        body.append(&swatches);
+        body.append(&color_group);
+        body.append(&reset);
+
+        let theme = gtk4::IconTheme::for_display(&self.inner.library.display());
+        let mut icon_buttons: Vec<(&'static str, gtk4::Button)> = Vec::new();
+        for icon in ICONS.iter().filter(|i| theme.has_icon(i)) {
+            let b = gtk4::Button::builder()
+                .icon_name(*icon)
+                .css_classes(vec!["flat".to_string()])
+                .build();
+            icons.append(&b);
+            icon_buttons.push((icon, b));
         }
+        let mut color_buttons: Vec<(&'static str, gtk4::Button)> = Vec::new();
+        for color in COLORS {
+            let b = gtk4::Button::builder()
+                .css_classes(vec![
+                    "vault-swatch".to_string(),
+                    css_class("vault-swatch", color),
+                ])
+                .tooltip_text(*color)
+                .build();
+            swatches.append(&b);
+            color_buttons.push((color, b));
+        }
+
+        // Everything in the dialog is set from `current`, in one place.
+        let show: Rc<dyn Fn()> = {
+            let (current, filling) = (current.clone(), filling.clone());
+            let (preview, kind) = (preview.clone(), kind.clone());
+            let (icons, pick_row) = (icons.clone(), pick_row.clone());
+            let (icon_buttons, color_buttons) = (icon_buttons.clone(), color_buttons.clone());
+            let color_button = color_button.clone();
+            let (name, root) = (name.clone(), root.clone());
+            Rc::new(move || {
+                let style = current.borrow().clone();
+                filling.set(true);
+                clear(&preview);
+                preview.append(&look::badge(
+                    &style.icon,
+                    &name,
+                    &root,
+                    72,
+                    &[&css_class("vault-band", &color_key)],
+                ));
+                let at = match Look::parse(&style.icon) {
+                    Some(Look::First) => 1,
+                    Some(Look::Initials) => 2,
+                    Some(Look::Camel) => 3,
+                    Some(Look::Snake) => 4,
+                    Some(Look::Image(_)) => 5,
+                    _ => 0,
+                };
+                kind.set_selected(at);
+                icons.set_visible(at == 0);
+                pick_row.set_visible(at == 5);
+                for (icon, b) in &icon_buttons {
+                    b.set_css_classes(&[if *icon == style.icon {
+                        "suggested-action"
+                    } else {
+                        "flat"
+                    }]);
+                }
+                for (color, b) in &color_buttons {
+                    b.set_child(
+                        color
+                            .eq_ignore_ascii_case(&style.color)
+                            .then(|| gtk4::Image::from_icon_name("object-select-symbolic"))
+                            .as_ref(),
+                    );
+                }
+                if let Ok(rgba) = gtk4::gdk::RGBA::parse(&style.color) {
+                    color_button.set_rgba(&rgba);
+                }
+                filling.set(false);
+            })
+        };
+        let apply: Rc<dyn Fn(Option<FolderStyle>)> = {
+            let weak = Rc::downgrade(&self.inner);
+            let (current, show) = (current.clone(), show.clone());
+            Rc::new(move |style| {
+                let Some(inner) = weak.upgrade() else { return };
+                let p = Panel { inner };
+                p.set_look(&target, style);
+                if let Some((_, _, style)) = p.look_of(&target) {
+                    *current.borrow_mut() = style;
+                }
+                show();
+            })
+        };
+        let with_look: Rc<dyn Fn(Look)> = {
+            let (current, apply) = (current.clone(), apply.clone());
+            Rc::new(move |look| {
+                let color = current.borrow().color.clone();
+                apply(Some(FolderStyle {
+                    icon: look.store(),
+                    color,
+                }));
+            })
+        };
+        let with_color: Rc<dyn Fn(String)> = {
+            let (current, apply) = (current.clone(), apply.clone());
+            Rc::new(move |color| {
+                let icon = current.borrow().icon.clone();
+                apply(Some(FolderStyle { icon, color }));
+            })
+        };
+
+        for (icon, b) in &icon_buttons {
+            let (icon, with_look) = (*icon, with_look.clone());
+            b.connect_clicked(move |_| with_look(Look::Icon(icon.to_string())));
+        }
+        for (color, b) in &color_buttons {
+            let (color, with_color) = (*color, with_color.clone());
+            b.connect_clicked(move |_| with_color(color.to_string()));
+        }
+        color_button.connect_rgba_notify({
+            let filling = filling.clone();
+            move |b| {
+                if filling.get() {
+                    return;
+                }
+                let c = b.rgba();
+                let part = |v: f32| (v * 255.0).round() as u8;
+                with_color(format!(
+                    "#{:02x}{:02x}{:02x}",
+                    part(c.red()),
+                    part(c.green()),
+                    part(c.blue())
+                ));
+            }
+        });
+        kind.connect_selected_notify({
+            let (with_look, icons, pick_row) = (with_look.clone(), icons.clone(), pick_row.clone());
+            move |row| {
+                if filling.get() {
+                    return;
+                }
+                match row.selected() {
+                    1 => with_look(Look::First),
+                    2 => with_look(Look::Initials),
+                    3 => with_look(Look::Camel),
+                    4 => with_look(Look::Snake),
+                    // There is no picture yet: the row to choose one shows
+                    // up and what is drawn does not change until it is.
+                    5 => {
+                        icons.set_visible(false);
+                        pick_row.set_visible(true);
+                    }
+                    _ => with_look(Look::Icon(FolderStyle::default().icon)),
+                }
+            }
+        });
+        reset.connect_clicked(move |_| apply(None));
+        pick.connect_clicked({
+            let weak = Rc::downgrade(&self.inner);
+            move |b| {
+                let filter = gtk4::FileFilter::new();
+                filter.set_name(Some(&gettext("Images")));
+                filter.add_pixbuf_formats();
+                let filters = gio::ListStore::new::<gtk4::FileFilter>();
+                filters.append(&filter);
+                let chooser = gtk4::FileDialog::builder()
+                    .title(gettext("Choose an Image"))
+                    .filters(&filters)
+                    .build();
+                let window = b.root().and_downcast::<gtk4::Window>();
+                let (weak, root, with_look) = (weak.clone(), root.clone(), with_look.clone());
+                chooser.open(window.as_ref(), gio::Cancellable::NONE, move |chosen| {
+                    let Some(path) = chosen.ok().and_then(|f| f.path()) else {
+                        return;
+                    };
+                    match look::import_image(&root, &path) {
+                        Ok(look) => with_look(look),
+                        Err(e) => {
+                            if let Some(inner) = weak.upgrade() {
+                                Panel { inner }
+                                    .toast(&failed(&gettext("The image could not be used"), &e));
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        show();
+
+        let view = adw::ToolbarView::new();
+        view.add_top_bar(&adw::HeaderBar::new());
+        view.set_content(Some(
+            &gtk4::ScrolledWindow::builder()
+                .hscrollbar_policy(gtk4::PolicyType::Never)
+                .propagate_natural_height(true)
+                .child(&body)
+                .build(),
+        ));
+        let dialog = adw::Dialog::builder()
+            .title(gettext("Customize “{}”").replace("{}", &name))
+            .content_width(420)
+            .child(&view)
+            .build();
+        dialog.present(Some(&self.inner.library.root().map_or_else(
+            || self.inner.head.clone().upcast::<gtk4::Widget>(),
+            |r| r.upcast(),
+        )));
     }
 
     // ------------------------------ watching -----------------------------
 
-    /// Notice what somebody else writes into the vault: the OpenCloud client
-    /// bringing a change from another machine, a file manager, a script. A
+    /// Notice what somebody else writes into the vault: a file manager, a
+    /// script, a program that keeps the folder in step with another machine. A
     /// GIO monitor watches one folder, not a tree, so there is one per
     /// notebook, and they are set again only when the notebooks change.
     fn watch(&self) {

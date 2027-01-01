@@ -218,7 +218,7 @@ fn la_navegacion_del_vault_crea_la_nota_de_hoy_ordena_la_lista_y_pinta_las_carpe
     assert_eq!(
         por_nombre.first().map(String::as_str),
         Some("apple"),
-        "por defecto la lista va por ruta, así que arriba está la nota de la \
+        "por nombre la lista va por ruta, así que arriba está la nota de la \
          raíz que empieza por «a»; tenía {por_nombre:?}"
     );
 

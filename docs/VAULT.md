@@ -46,25 +46,34 @@ paths because the test binaries include that file through `#[path]`.
 - `registry.rs`: the vaults of this user and which one is open, in
   `$XDG_CONFIG_HOME/scribe-vault/vaults.tsv`. Name, folder, icon and
   color per vault.
-- `conflict.rs`: recognises the conflicted copies of the OpenCloud client.
+- `look.rs`: what a notebook or a vault is drawn with. The choices are those
+  of Folio: an icon of the theme, the first letter, initials (words,
+  camelCase, snake_case) or an image, of which a small copy is kept in
+  `<vault>/.scribe-vault/icons`. It goes in the icon column of `folders.tsv`
+  and `vaults.tsv`, where whatever is not an icon name starts with `@`.
+- `conflict.rs`: recognises the "conflicted copy" files of a syncing program.
 - `panel.rs`: the only module that draws. Switcher and "New Note" on top of
   the sidebar, views and notebook tree under the search entry, the library of
-  cards in place of the editor, and the inspector on the right. The layout
-  follows Helion Notes.
+  cards in place of the editor, and the inspector on the right. It also puts
+  the note in a sheet, with the "Back" button, where the note is and the cover
+  of its notebook (`wrap_editor`). The layout follows Helion Notes.
 
-The window places those four widgets, hands the index to `Panel::refresh`
+The window places those widgets, hands the index to `Panel::refresh`
 from `paint_vault`, and answers through `panel::Hooks`.
 
-## OpenCloud
+## Vaults are local folders
 
-The application does not sync. Put the vault in a folder that the OpenCloud
-desktop client syncs and there is nothing else to configure.
+The application does not sync and knows nothing about servers. Whoever wants
+the vault on several machines keeps the folder in one that is already synced.
 
 The panel watches the folders of the vault and reads it again when something
-outside the application changes it. Notes whose name carries the client's
-`(conflicted copy …)` mark are listed under "Conflicts". The client does not
-sync hidden files unless told to, so styles, favorites and trash stay on each
-machine until "Sync hidden files" is on.
+outside the application changes it. Notes whose name carries the
+`(conflicted copy …)` mark are listed under "Conflicts". Styles, favorites and
+trash are in hidden folders, which some syncing programs skip by default.
+
+Emptying the trash sends what is in it to the trash of the system. Where there
+is none (network folders, USB sticks) it offers to delete for good, in a
+question of its own.
 
 ## Pending
 
@@ -72,6 +81,6 @@ machine until "Sync hidden files" is on.
 - Notebooks cannot be renamed, moved or deleted from the interface
   (`rename_notebook` exists in the model).
 - Notes move between notebooks from the inspector only, not by dragging.
-- Cards have no cover image.
+- The cover of a note is the color of its notebook; it cannot be an image.
 - An icon, a metainfo file and packaging for the vault application.
 - Only Spanish has the strings of the vault translated.

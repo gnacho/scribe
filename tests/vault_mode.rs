@@ -51,8 +51,6 @@ mod vault_report;
 mod window;
 
 use gtk4::prelude::*;
-// `title()` de AdwActionRow llega por el trait PreferencesRowExt de libadwaita.
-use libadwaita::prelude::PreferencesRowExt;
 use settings::AppSettings;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -97,15 +95,6 @@ fn make_vault() -> PathBuf {
     root
 }
 
-/// Rows of the first list box that holds `GtkListBoxRow` children, searched
-/// depth first: with the vault on, its section is the first list in the
-/// sidebar.
-fn titles_of_vault_rows(w: &gtk4::Widget) -> Vec<String> {
-    let mut found = Vec::new();
-    collect_action_row_titles(w, &mut found);
-    found
-}
-
 /// El filtro de la barra lateral, por su texto de ayuda: con el vault
 /// encendido dice que filtra las dos listas.
 fn sidebar_filter(w: &gtk4::Widget) -> Option<gtk4::SearchEntry> {
@@ -127,48 +116,24 @@ fn sidebar_filter(w: &gtk4::Widget) -> Option<gtk4::SearchEntry> {
     None
 }
 
-/// La lista del vault: la primera que cuelga de la sección, reconocible
-/// porque sus filas son las notas.
-fn vault_list(w: &gtk4::Widget) -> Option<gtk4::ListBox> {
-    if let Ok(list) = w.clone().downcast::<gtk4::ListBox>() {
-        let mut titles = Vec::new();
-        collect_action_row_titles(&list.clone().upcast(), &mut titles);
-        if titles.iter().any(|t| t == "The index") {
-            return Some(list);
-        }
+/// Los títulos que enseña la biblioteca.
+fn titulos(win: &ScribeWindow) -> Vec<String> {
+    win.vault_rows().into_iter().map(|(t, _)| t).collect()
+}
+
+/// La rejilla de tarjetas: la única que hay en la ventana.
+fn rejilla(w: &gtk4::Widget) -> Option<gtk4::FlowBox> {
+    if let Ok(flow) = w.clone().downcast::<gtk4::FlowBox>() {
+        return Some(flow);
     }
     let mut child = w.first_child();
     while let Some(c) = child {
-        if let Some(found) = vault_list(&c) {
+        if let Some(found) = rejilla(&c) {
             return Some(found);
         }
         child = c.next_sibling();
     }
     None
-}
-
-fn fila_por_titulo(list: &gtk4::ListBox, title: &str) -> Option<gtk4::ListBoxRow> {
-    let mut child = list.first_child();
-    while let Some(c) = child {
-        if let Ok(row) = c.clone().downcast::<libadwaita::ActionRow>() {
-            if row.title() == title {
-                return row.clone().upcast::<gtk4::Widget>().downcast().ok();
-            }
-        }
-        child = c.next_sibling();
-    }
-    None
-}
-
-fn collect_action_row_titles(w: &gtk4::Widget, out: &mut Vec<String>) {
-    if let Ok(row) = w.clone().downcast::<libadwaita::ActionRow>() {
-        out.push(row.title().to_string());
-    }
-    let mut child = w.first_child();
-    while let Some(c) = child {
-        collect_action_row_titles(&c, out);
-        child = c.next_sibling();
-    }
 }
 
 #[test]
@@ -222,10 +187,10 @@ fn el_modo_vault_se_enciende_y_se_apaga_sin_tocar_el_resto() {
         None,
         "con el modo apagado no se lee ninguna carpeta, ni habiendo vault configurado"
     );
-    let rows = titles_of_vault_rows(&win.window.clone().upcast());
+    let rows = titulos(&win);
     assert!(
         !rows.iter().any(|t| t == "The index"),
-        "con el modo apagado el vault no aparece en la barra lateral; había {rows:?}"
+        "con el modo apagado el vault no aparece; había {rows:?}"
     );
 
     // ---- encendido: las tres notas, con el título del frontmatter ----
@@ -238,7 +203,7 @@ fn el_modo_vault_se_enciende_y_se_apaga_sin_tocar_el_resto() {
         Some(3),
         "las tres notas del vault se indexan"
     );
-    let rows = titles_of_vault_rows(&win.window.clone().upcast());
+    let rows = titulos(&win);
     // «The index» sale del frontmatter; las otras dos, del nombre del
     // fichero tal cual, sin retocar mayúsculas.
     for esperado in ["The index", "notes", "plan"] {
@@ -252,10 +217,16 @@ fn el_modo_vault_se_enciende_y_se_apaga_sin_tocar_el_resto() {
     // Se activa la fila, no se hace clic: un clic sintético bajo Xvfb sin
     // gestor de ventanas se queda en «el ratón está encima» y no llega a
     // pulsar nada, ni en esta lista ni en los botones de la cabecera.
-    let lista = vault_list(&win.window.clone().upcast()).expect("la lista del vault existe");
-    let fila = fila_por_titulo(&lista, "plan").expect("la nota «plan» está en la lista");
+    let tarjetas = rejilla(&win.window.clone().upcast()).expect("la biblioteca existe");
+    let cual = titulos(&win)
+        .iter()
+        .position(|t| t == "plan")
+        .expect("la nota «plan» está en la biblioteca");
+    let tarjeta = tarjetas
+        .child_at_index(cual as i32)
+        .expect("y tiene su tarjeta");
     let antes = win.page_count();
-    lista.emit_by_name::<()>("row-activated", &[&fila]);
+    tarjetas.emit_by_name::<()>("child-activated", &[&tarjeta]);
     pump(&ctx, 600);
     assert_eq!(
         win.page_count(),
@@ -276,7 +247,7 @@ fn el_modo_vault_se_enciende_y_se_apaga_sin_tocar_el_resto() {
         sidebar_filter(&win.window.clone().upcast()).expect("el filtro de la barra lateral existe");
     filtro.set_text("plan");
     pump(&ctx, 500);
-    let rows = titles_of_vault_rows(&win.window.clone().upcast());
+    let rows = titulos(&win);
     assert!(
         rows.iter().any(|t| t == "plan"),
         "la nota que casa con el filtro sigue en la lista; había {rows:?}"
@@ -302,7 +273,7 @@ fn el_modo_vault_se_enciende_y_se_apaga_sin_tocar_el_resto() {
         None,
         "al apagar el modo el índice se suelta"
     );
-    let rows = titles_of_vault_rows(&win.window.clone().upcast());
+    let rows = titulos(&win);
     assert!(
         !rows.iter().any(|t| t == "The index"),
         "al apagar el modo la lista del vault desaparece; había {rows:?}"

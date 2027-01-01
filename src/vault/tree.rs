@@ -2,7 +2,7 @@
 //!
 //! A notebook is a folder and nothing else. There is no second place where
 //! the tree is written down: what the file manager shows is what the sidebar
-//! shows, so the folder that OpenCloud syncs is the whole truth and another
+//! shows, so the folder is the whole truth and another
 //! machine needs nothing but the files to see the same notebooks.
 //!
 //! The same goes for the bin and for favourites. The bin is a folder inside
@@ -357,15 +357,59 @@ impl Vault {
         Ok(dest)
     }
 
-    /// Delete for good what is in the bin, and say how many notes went.
-    pub fn empty_trash(&self) -> std::io::Result<usize> {
-        let count = self.trashed().len();
+    /// Every file in the bin, notes or not: what emptying it takes away.
+    pub fn trash_file_count(&self) -> usize {
+        count_files(&self.root.join(TRASH))
+    }
+
+    /// Empty the bin handing each thing in it to `send`, which takes it
+    /// somewhere it can still be recovered from. It stops at the first one
+    /// that cannot be sent, and what is left stays in the bin.
+    ///
+    /// What is handed over is what hangs from `.trash` and not `.trash`
+    /// itself: a hidden folder is not seen in the trash of the desktop.
+    pub fn empty_trash_into(
+        &self,
+        mut send: impl FnMut(&Path) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        let bin = self.root.join(TRASH);
+        if !bin.exists() {
+            return Ok(());
+        }
+        for entry in fs::read_dir(&bin)? {
+            let path = entry?.path();
+            // Folders that were left empty by putting notes back.
+            if path.is_dir() && count_files(&path) == 0 {
+                fs::remove_dir_all(&path)?;
+            } else {
+                send(&path)?;
+            }
+        }
+        fs::remove_dir(&bin)
+    }
+
+    /// Delete for good what is in the bin.
+    pub fn empty_trash(&self) -> std::io::Result<()> {
         let bin = self.root.join(TRASH);
         if bin.exists() {
             fs::remove_dir_all(&bin)?;
         }
-        Ok(count)
+        Ok(())
     }
+}
+
+/// Files under a folder. A link counts as one and is not followed.
+fn count_files(dir: &Path) -> usize {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .map(|e| match e.file_type() {
+            Ok(t) if t.is_dir() => count_files(&e.path()),
+            _ => 1,
+        })
+        .sum()
 }
 
 fn outside() -> std::io::Error {
@@ -587,10 +631,42 @@ mod tests {
         assert_eq!(vuelta, dir.join("a/b/nota 2.md"));
         assert_eq!(fs::read_to_string(&vuelta).unwrap(), "uno");
 
-        assert_eq!(vault.empty_trash().unwrap(), 1);
+        vault.empty_trash().unwrap();
         assert!(vault.trashed().is_empty());
         assert!(!dir.join(".trash").exists());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn vaciar_la_papelera_cuenta_todo_y_si_falla_no_pierde_nada() {
+        let dir = temp_dir("vaciar");
+        write(&dir, ".trash/a/nota.md", "uno");
+        write(&dir, ".trash/a/foto.png", "dos");
+        write(&dir, ".trash/suelta.md", "tres");
+        fs::create_dir_all(dir.join(".trash/hueca/dentro")).unwrap();
+        let vault = Vault::scan(&dir).unwrap();
+        assert_eq!(vault.trash_file_count(), 3, "también lo que no es nota");
+
+        let falla = |_: &Path| Err(std::io::Error::other("sin papelera"));
+        assert!(vault.empty_trash_into(falla).is_err());
+        assert_eq!(vault.trash_file_count(), 3, "sin destino, todo se queda");
+
+        let fuera = temp_dir("vaciar-destino");
+        fs::create_dir_all(&fuera).unwrap();
+        let mut enviados = Vec::new();
+        vault
+            .empty_trash_into(|p| {
+                let name = p.file_name().unwrap().to_owned();
+                enviados.push(name.to_string_lossy().to_string());
+                fs::rename(p, fuera.join(name))
+            })
+            .unwrap();
+        enviados.sort();
+        assert_eq!(enviados, vec!["a", "suelta.md"]);
+        assert!(!dir.join(".trash").exists());
+        assert!(fuera.join("a/foto.png").exists());
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(&fuera);
     }
 
     #[test]

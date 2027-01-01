@@ -52,8 +52,6 @@ mod vault_report;
 mod window;
 
 use gtk4::prelude::*;
-// `title()` de AdwActionRow llega por el trait PreferencesRowExt de libadwaita.
-use libadwaita::prelude::PreferencesRowExt;
 use settings::AppSettings;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -98,15 +96,6 @@ fn make_vault() -> PathBuf {
     root
 }
 
-/// Rows of the first list box that holds `GtkListBoxRow` children, searched
-/// depth first: with the vault on, its section is the first list in the
-/// sidebar.
-fn titles_of_vault_rows(w: &gtk4::Widget) -> Vec<String> {
-    let mut found = Vec::new();
-    collect_action_row_titles(w, &mut found);
-    found
-}
-
 /// El filtro de la barra lateral, por su texto de ayuda: con el vault
 /// encendido dice que filtra las dos listas.
 fn sidebar_filter(w: &gtk4::Widget) -> Option<gtk4::SearchEntry> {
@@ -128,53 +117,9 @@ fn sidebar_filter(w: &gtk4::Widget) -> Option<gtk4::SearchEntry> {
     None
 }
 
-/// La lista del vault: la primera que cuelga de la sección, reconocible
-/// porque sus filas son las notas.
-fn vault_list(w: &gtk4::Widget) -> Option<gtk4::ListBox> {
-    if let Ok(list) = w.clone().downcast::<gtk4::ListBox>() {
-        let mut titles = Vec::new();
-        collect_action_row_titles(&list.clone().upcast(), &mut titles);
-        if titles.iter().any(|t| t == "The index") {
-            return Some(list);
-        }
-    }
-    let mut child = w.first_child();
-    while let Some(c) = child {
-        if let Some(found) = vault_list(&c) {
-            return Some(found);
-        }
-        child = c.next_sibling();
-    }
-    None
-}
-
-fn fila_por_titulo(list: &gtk4::ListBox, title: &str) -> Option<gtk4::ListBoxRow> {
-    let mut child = list.first_child();
-    while let Some(c) = child {
-        if let Ok(row) = c.clone().downcast::<libadwaita::ActionRow>() {
-            if row.title() == title {
-                return row.clone().upcast::<gtk4::Widget>().downcast().ok();
-            }
-        }
-        child = c.next_sibling();
-    }
-    None
-}
-
-fn collect_action_row_titles(w: &gtk4::Widget, out: &mut Vec<String>) {
-    if let Ok(row) = w.clone().downcast::<libadwaita::ActionRow>() {
-        out.push(row.title().to_string());
-    }
-    let mut child = w.first_child();
-    while let Some(c) = child {
-        collect_action_row_titles(&c, out);
-        child = c.next_sibling();
-    }
-}
-
 #[test]
 #[ignore = "requiere display: dbus-run-session -- xvfb-run -a cargo test --test vault_panel -- --ignored --test-threads=1"]
-fn el_arbol_de_cuadernos_decide_lo_que_ensenan_la_biblioteca_y_la_lista() {
+fn el_arbol_de_cuadernos_decide_lo_que_ensena_la_biblioteca() {
     use vault::panel::Scope;
 
     std::env::set_var("GSETTINGS_BACKEND", "memory");
@@ -229,7 +174,7 @@ fn el_arbol_de_cuadernos_decide_lo_que_ensenan_la_biblioteca_y_la_lista() {
         panel.card_titles()
     );
 
-    // ---- elegir un cuaderno recorta la biblioteca y la lista ----
+    // ---- elegir un cuaderno recorta la biblioteca ----
     panel.set_scope(Scope::Notebook("Work".to_string()));
     pump(&ctx, 200);
     assert!(
@@ -243,12 +188,6 @@ fn el_arbol_de_cuadernos_decide_lo_que_ensenan_la_biblioteca_y_la_lista() {
         vec!["agenda", "alpha"],
         "las del cuaderno y las de dentro"
     );
-    let filas = titles_of_vault_rows(&win.window.clone().upcast());
-    assert!(
-        filas.iter().any(|t| t == "alpha") && !filas.iter().any(|t| t == "The index"),
-        "la lista de la barra lateral habla de las mismas notas; había {filas:?}"
-    );
-
     panel.set_scope(Scope::Notebook("Work/Projects".to_string()));
     pump(&ctx, 200);
     assert_eq!(panel.card_titles(), vec!["alpha"]);
@@ -260,6 +199,17 @@ fn el_arbol_de_cuadernos_decide_lo_que_ensenan_la_biblioteca_y_la_lista() {
     filtro.set_text("agen");
     pump(&ctx, 500);
     assert_eq!(panel.card_titles(), vec!["agenda"]);
+    // Lo que casa está en la biblioteca: buscar desde una nota la enseña.
+    win.open_path(&root.join("notes.md"));
+    pump(&ctx, 600);
+    assert!(!win.library_shown());
+    filtro.set_text("alph");
+    pump(&ctx, 500);
+    assert!(
+        win.library_shown(),
+        "buscar lleva a donde salen los resultados"
+    );
+    assert_eq!(panel.card_titles(), vec!["alpha"]);
     filtro.set_text("");
     pump(&ctx, 500);
 

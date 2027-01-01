@@ -16,6 +16,8 @@
 // this file instead of inside `vault/`.
 #[path = "vault/conflict.rs"]
 pub mod conflict;
+#[path = "vault/look.rs"]
+pub mod look;
 #[path = "vault/panel.rs"]
 pub mod panel;
 #[path = "vault/registry.rs"]
@@ -177,12 +179,18 @@ fn valid_color(c: &str) -> bool {
 /// An icon name is only accepted with letters, digits and dashes, which is
 /// what every name in the icon theme looks like. An unknown one still has to
 /// degrade on its own, which GTK does by drawing nothing.
-fn valid_icon(name: &str) -> bool {
+fn valid_icon_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 64
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+}
+
+/// Whether this is something a notebook can be drawn with: an icon name or
+/// one of the looks of `look.rs`.
+fn valid_icon(stored: &str) -> bool {
+    look::Look::parse(stored).is_some()
 }
 
 /// Per folder styles, stored inside the vault so they travel with it.
@@ -273,6 +281,11 @@ impl FolderStyles {
 
     pub fn set(&mut self, folder: &str, style: FolderStyle) {
         self.entries.insert(folder.to_string(), style);
+    }
+
+    /// Go back to the style of the notebook above, or to the plain one.
+    pub fn unset(&mut self, folder: &str) {
+        self.entries.remove(folder);
     }
 
     pub fn is_empty(&self) -> bool {
