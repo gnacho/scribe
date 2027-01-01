@@ -253,6 +253,9 @@ fn ofrecer_recuperacion(win: &Rc<ScribeWindow>) {
         return;
     }
     let dir = recovery::dir_recuperacion();
+    // Los snapshots que dejaron versiones anteriores se escribieron con el
+    // umask y pueden ser legibles por otras cuentas del equipo (#330).
+    recovery::proteger_snapshots_existentes(&dir);
     let snapshots = recovery::listar_snapshots(&dir);
     if snapshots.is_empty() {
         return;
