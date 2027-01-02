@@ -5,6 +5,26 @@ All notable changes to Scribe will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2027-01-02
+
+A release for the AppImage, which did not start on up to date systems. Nothing
+changes in the other packages.
+
+### Fixed
+
+- **The AppImage starts on up to date systems** (#340, #341): it brought
+  its own `libexpat`, older than the one the system's fontconfig needs, and
+  Scribe closed at once with `undefined symbol: XML_GetCurrentLineNumber64`.
+  It now uses the one in the system.
+- **The AppImage draws its own icons** (#340, #341): the SVG loader was missing
+  from the bundle, so the buttons for a new tab and for typewriter mode showed
+  a generic or a missing icon.
+
+### Changed
+
+- The AppImage is now started on Arch Linux before it is published, so a
+  release cannot go out with one that does not open.
+
 ## [0.4.2] - 2027-01-01
 
 Scribe now speaks twelve languages, and the snapshots it keeps of unsaved
