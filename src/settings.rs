@@ -452,11 +452,52 @@ macro_rules! prop {
     };
 }
 
+/// Application ID of Scribe, the editor.
+pub const ID_SCRIBE: &str = "io.github.gnacho.Scribe";
+/// Application ID of Scribe Vault, the same editor with the vault around it.
+pub const ID_VAULT: &str = "io.github.gnacho.ScribeVault";
+
+/// Which of the two applications this process is.
+///
+/// Both are built from the same sources and differ in one thing, the
+/// application ID that `main` registers. Asking the running application keeps
+/// the answer in one place, and needs no module that every test binary would
+/// have to include.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Edicion {
+    /// The editor, with no vault anywhere (#305).
+    Scribe,
+    /// The vault application.
+    Vault,
+    /// No application, or one with another ID: the tests. The vault follows
+    /// its stored key, as it did while it was a mode of Scribe.
+    Suelta,
+}
+
+pub fn edicion() -> Edicion {
+    use gio::prelude::*;
+    match gio::Application::default().and_then(|app| app.application_id()) {
+        Some(id) if id == ID_SCRIBE => Edicion::Scribe,
+        Some(id) if id == ID_VAULT => Edicion::Vault,
+        _ => Edicion::Suelta,
+    }
+}
+
+/// The GSettings schema of this application. Each one keeps its own
+/// preferences: they are two applications, and opening one should not move
+/// the window of the other.
+pub fn esquema_id() -> &'static str {
+    match edicion() {
+        Edicion::Vault => ID_VAULT,
+        _ => ID_SCRIBE,
+    }
+}
+
 impl AppSettings {
     pub fn new() -> Self {
         let settings = gio::SettingsSchemaSource::default()
-            .and_then(|source| source.lookup("io.github.gnacho.Scribe", true))
-            .map(|_| gio::Settings::new("io.github.gnacho.Scribe"));
+            .and_then(|source| source.lookup(esquema_id(), true))
+            .map(|_| gio::Settings::new(esquema_id()));
         if settings.is_none() {
             eprintln!(
                 "scribe: no se encontró el esquema GSettings 'io.github.gnacho.Scribe'. \
@@ -488,6 +529,27 @@ impl AppSettings {
         false
     );
     prop!(show_sidebar, set_show_sidebar, "show-sidebar", bool, false);
+    // Modo vault (#271). Apagado de serie: mientras lo esté, la ventana no
+    // lee ninguna carpeta y se comporta como antes de que el modo existiera.
+    prop!(
+        vault_mode_guardado,
+        set_vault_mode,
+        "vault-mode",
+        bool,
+        false
+    );
+
+    /// Whether the vault is on. Scribe never has one (#305) and Scribe Vault
+    /// always does, so the stored key only decides where there is no
+    /// application to ask, which is the test suite.
+    pub fn vault_mode(&self) -> bool {
+        match edicion() {
+            Edicion::Scribe => false,
+            Edicion::Vault => true,
+            Edicion::Suelta => self.vault_mode_guardado(),
+        }
+    }
+    prop!(vault_uri, set_vault_uri, "vault-uri", String, "");
     prop!(show_preview, set_show_preview, "show-preview", bool, false);
     prop!(font_size, set_font_size, "font-size", i32, 16);
     prop!(line_spacing, set_line_spacing, "line-spacing", f64, 1.7);
@@ -671,6 +733,56 @@ impl AppSettings {
         });
     }
 
+    /// Orden de la lista de notas del vault: por nombre o por última
+    /// edición, que es como empieza: la nota que buscas suele ser la última
+    /// que tocaste. Un valor desconocido se lee como «por nombre» (#282).
+    pub fn vault_sort_recent(&self) -> bool {
+        self.get(true, |s| s.string("vault-sort") == "recent")
+    }
+
+    pub fn set_vault_sort_recent(&self, recent: bool) {
+        let nick = if recent { "recent" } else { "name" };
+        self.set(|s| {
+            if let Err(e) = s.set_string("vault-sort", nick) {
+                log_set_error("vault-sort", e);
+            }
+        });
+    }
+
+    /// Secciones de la barra lateral que el usuario ha plegado, por id. Una
+    /// lista y no una clave por sección: las secciones crecen con el vault, y
+    /// un id que ya no exista aquí simplemente se ignora (#280).
+    pub fn sidebar_collapsed(&self) -> Vec<String> {
+        self.get(Vec::new(), |s| {
+            s.strv("sidebar-collapsed")
+                .iter()
+                .map(|g| g.to_string())
+                .collect()
+        })
+    }
+
+    pub fn set_section_collapsed(&self, id: &str, collapsed: bool) {
+        let mut list = self.sidebar_collapsed();
+        if collapsed {
+            if list.iter().any(|s| s == id) {
+                return;
+            }
+            list.push(id.to_string());
+        } else {
+            let antes = list.len();
+            list.retain(|s| s != id);
+            if list.len() == antes {
+                return;
+            }
+        }
+        self.set(|s| {
+            let refs: Vec<&str> = list.iter().map(|s| s.as_str()).collect();
+            if let Err(e) = s.set_strv("sidebar-collapsed", refs) {
+                log_set_error("sidebar-collapsed", e);
+            }
+        });
+    }
+
     pub fn clear_recent_files(&self) {
         self.set(|s| {
             if let Err(e) = s.set_strv("recent-files", Vec::<&str>::new()) {
@@ -805,4 +917,29 @@ impl AppSettings {
 
     // Índice al principio del PDF con los títulos y su número de página real.
     prop!(export_toc, set_export_toc, "export-toc", bool, false);
+}
+
+#[cfg(test)]
+mod esquema_de_vault {
+    /// Scribe Vault keeps its preferences in a schema of its own, which is
+    /// Scribe's under another ID and another path. It is a second file, and a
+    /// key added to one and not to the other is not an error anywhere: it is
+    /// an abort the first time the application reads it. `scripts/vault-schema.sh`
+    /// writes the copy; this says when it has to be run.
+    #[test]
+    fn el_esquema_de_vault_es_el_de_scribe_con_otro_id() {
+        let scribe = include_str!("../data/io.github.gnacho.Scribe.gschema.xml");
+        let vault = include_str!("../data/io.github.gnacho.ScribeVault.gschema.xml");
+        let esperado = scribe
+            .replace("io.github.gnacho.Scribe", "io.github.gnacho.ScribeVault")
+            .replace(
+                "/io/github/gnacho/Scribe/",
+                "/io/github/gnacho/ScribeVault/",
+            );
+        assert!(
+            vault == esperado,
+            "data/io.github.gnacho.ScribeVault.gschema.xml no sale del de Scribe: \
+             ejecuta scripts/vault-schema.sh"
+        );
+    }
 }

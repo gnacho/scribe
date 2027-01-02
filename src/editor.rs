@@ -17,6 +17,7 @@ use crate::markdown_render::{
 };
 use crate::markdown_view::{MarkdownView, OrnamentPalette, BLOCK_PADDING};
 use crate::settings::{gtk_hides_invisible_safely, FontFamily, MarkupVisibility};
+use crate::vault;
 use std::path::Path;
 
 type ChangedCallback = Rc<RefCell<Option<Box<dyn Fn(&str)>>>>;
@@ -25,6 +26,10 @@ type ChangedCallback = Rc<RefCell<Option<Box<dyn Fn(&str)>>>>;
 type ToastCallback = Rc<RefCell<Option<Box<dyn Fn(&str)>>>>;
 
 const MIN_MARGIN: i32 = 24;
+/// Over the text. With a vault the band of the note is there already, and the
+/// text goes close to it.
+const TOP_MARGIN: i32 = 52;
+const TOP_MARGIN_IN_VAULT: i32 = 8;
 /// Lado máximo (en píxeles) de una imagen pegada o soltada; si lo supera se
 /// reescala manteniendo la proporción antes de guardarla.
 const MAX_LADO_IMAGEN: u32 = 2560;
@@ -158,6 +163,7 @@ struct DecoracionCtx {
     base_dir: Rc<RefCell<Option<gio::File>>>,
     unclosed_fences: Rc<RefCell<Vec<UnclosedFence>>>,
     ortografia: Rc<Ortografia>,
+    vault_links: Rc<RefCell<Option<VaultLinks>>>,
     /// Arranque sin salto: el primer ancho valido arma `por_revelar` y la
     /// siguiente pasada de decoracion revela la vista ya compuesta.
     revelada: Rc<Cell<bool>>,
@@ -200,6 +206,20 @@ impl FolderOffer {
         self.set(&self.refused, false);
         self.dismissed.set(false);
     }
+}
+
+/// Puente con el vault, del que el editor no sabe nada: la ventana deja aquí
+/// cómo se averigua si un `[[enlace]]` lleva a alguna nota y qué hacer al
+/// seguirlo. Con el modo vault apagado no hay puente (`None`) y los
+/// wikilinks son texto corriente, sin pintar y sin responder al Ctrl+clic
+/// (#278).
+pub struct VaultLinks {
+    /// ¿Hay una nota detrás de este destino?
+    pub resolves: Rc<dyn Fn(&str) -> bool>,
+    /// Abrir la nota del enlace, creándola si todavía no existe.
+    pub follow: Rc<dyn Fn(&str)>,
+    /// Ask for the text and the address of the link the cursor is in.
+    pub edit: Rc<dyn Fn()>,
 }
 
 pub struct Editor {
@@ -342,6 +362,22 @@ fn build_tags() -> gtk4::TextTagTable {
         .name("link")
         .underline(pango::Underline::Single)
         .build());
+    // Wikilinks del modo vault (#278): el que resuelve se pinta como un
+    // enlace; el que no, igual pero en rojo. El subrayado del roto es recto y
+    // no ondulado a propósito: el ondulado rojo ya significa «falta de
+    // ortografía» en el editor y en el resto del escritorio, y un enlace al
+    // que todavía no le has escrito la nota no es una errata. Sin vault no se
+    // aplica ninguno de los dos.
+    add(gtk4::TextTag::builder()
+        .name("wikilink")
+        .underline(pango::Underline::Single)
+        .build());
+    add(gtk4::TextTag::builder()
+        .name("wikilink_broken")
+        .underline(pango::Underline::Single)
+        .underline_rgba(&rgba(0xe01b24, 1.0))
+        .foreground_rgba(&rgba(0xe01b24, 1.0))
+        .build());
     add(gtk4::TextTag::builder()
         .name("footnote")
         .scale(0.8)
@@ -410,7 +446,7 @@ fn build_tags() -> gtk4::TextTagTable {
 fn apply_scheme(buffer: &gtksourceview5::Buffer, dark: bool) {
     let manager = gtksourceview5::StyleSchemeManager::default();
 
-    let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
+    let ajustes = gio::Settings::new(crate::tema::esquema_id());
 
     // Un tema de texto elegido a mano manda sobre todo lo demás (#297): trae
     // su fondo y su color de texto, y de ahí sale un esquema propio. Antes el
@@ -504,6 +540,9 @@ fn apply_theme(tags: &gtk4::TextTagTable, view: &MarkdownView, dark: bool) {
     set("fence", Some(&tema.atenuado));
     set("quote", Some(&tema.cita));
     set("link", Some(&tema.acento));
+    // El roto lleva su rojo fijo desde `build_tags` y no se toca aquí: es el
+    // mismo rojo de error en claro y en oscuro.
+    set("wikilink", Some(&tema.acento));
     set("footnote", Some(&tema.acento));
     set("listmarker", Some(&tema.acento));
     set("html", Some(&tema.atenuado));
@@ -659,6 +698,88 @@ fn actualizar_cursor(view: &MarkdownView, x: f64, y: f64) {
         "text"
     };
     view.set_cursor_from_name(Some(nombre));
+}
+
+/// Destino del `[[wikilink]]` que hay bajo un punto del widget, si el modo
+/// vault está encendido. Las posiciones de `parse_wikilinks` ya vienen en
+/// caracteres, igual que las del buffer, así que se comparan tal cual; y el
+/// parser ignora el código, así que un `[[enlace]]` dentro de una valla no
+/// responde (#278).
+fn wikilink_at(
+    view: &MarkdownView,
+    buffer: &gtksourceview5::Buffer,
+    vault_links: &Rc<RefCell<Option<VaultLinks>>>,
+    x: f64,
+    y: f64,
+) -> Option<String> {
+    if vault_links.borrow().is_none() {
+        return None;
+    }
+    let offset = view.offset_at_position(x, y)?;
+    let text = buffer
+        .text(&buffer.start_iter(), &buffer.end_iter(), true)
+        .to_string();
+    vault::parse_wikilinks(&text)
+        .into_iter()
+        .find(|link| offset >= link.start && offset < link.end)
+        .map(|link| link.target)
+}
+
+/// The link there is at this range, or the place for one.
+fn link_in(buffer: &gtksourceview5::Buffer, range: (i32, i32)) -> vault::weblink::WebLink {
+    let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), true);
+    // The same limit as for painting them.
+    let links = if text.len() > MAX_LIVE_BYTES {
+        Vec::new()
+    } else {
+        analyze(&text).links
+    };
+    let links = links.into_iter().map(|l| (l.start..l.end, l.dest));
+    vault::weblink::here(&text, range, links)
+}
+
+fn selected_range(buffer: &gtksourceview5::Buffer) -> (i32, i32) {
+    let at = buffer.cursor_position();
+    buffer
+        .selection_bounds()
+        .map_or((at, at), |(a, b)| (a.offset(), b.offset()))
+}
+
+/// What can be done with the link under the pointer, in the context menu. The
+/// cursor goes to it, which is where the actions look for it.
+fn offer_link(
+    view: &MarkdownView,
+    buffer: &gtksourceview5::Buffer,
+    menu: &gio::Menu,
+    (x, y): (f64, f64),
+) {
+    let Some(at) = view.offset_at_position(x, y).map(|at| at as i32) else {
+        return;
+    };
+    let (from, to) = selected_range(buffer);
+    // A selection is what the menu is about, and it is not to be lost.
+    let link = if from <= at && at < to {
+        link_in(buffer, (from, to))
+    } else {
+        let link = link_in(buffer, (at, at));
+        if link.exists {
+            buffer.place_cursor(&buffer.iter_at_offset(at));
+        }
+        link
+    };
+    if !link.exists {
+        return;
+    }
+    let items = gio::Menu::new();
+    items.append(Some(&gettext("Edit Link…")), Some("link.edit"));
+    if link.to_note || crate::markdown_render::is_openable_link(&link.address) {
+        items.append(Some(&gettext("Open Link")), Some("link.open"));
+    }
+    if !link.to_note {
+        items.append(Some(&gettext("Copy Address")), Some("link.copy"));
+    }
+    items.append(Some(&gettext("Remove Link")), Some("link.remove"));
+    menu.append_section(None, &items);
 }
 
 fn abrir_en_navegador(widget: &impl IsA<gtk4::Widget>, url: &str) {
@@ -1380,6 +1501,27 @@ fn decorate(
         })
         .collect();
     view.set_ornaments(ornaments, links, line_count);
+
+    // Wikilinks: un tag si el destino existe y otro si no. Los rangos de
+    // `parse_wikilinks` ya vienen en caracteres, que es como indexa el
+    // widget, y el parser ya se salta el código en línea y los bloques
+    // vallados, así que un `[[enlace]]` dentro de un bloque no se pinta ni
+    // responde al clic. Con el vault apagado no se entra aquí siquiera.
+    if let Some(enlaces) = ctx.vault_links.borrow().as_ref() {
+        for link in vault::parse_wikilinks(&text) {
+            let (Ok(from), Ok(to)) = (i32::try_from(link.start), i32::try_from(link.end)) else {
+                continue;
+            };
+            let name = if (enlaces.resolves)(&link.target) {
+                "wikilink"
+            } else {
+                "wikilink_broken"
+            };
+            let start_iter = buffer.iter_at_offset(from);
+            let end_iter = buffer.iter_at_offset(to);
+            buffer.apply_tag_by_name(name, &start_iter, &end_iter);
+        }
+    }
 
     if config.focus_mode {
         apply_focus_shade(buffer, cursor_line);
@@ -2240,7 +2382,7 @@ impl Editor {
         view.set_tab_width(4);
         view.set_insert_spaces_instead_of_tabs(true);
         view.set_smart_backspace(true);
-        view.set_top_margin(52);
+        view.set_top_margin(TOP_MARGIN);
         view.set_bottom_margin(280);
         view.set_left_margin(MIN_MARGIN);
         view.set_right_margin(MIN_MARGIN);
@@ -2310,6 +2452,7 @@ impl Editor {
         let unclosed_fences = Rc::new(RefCell::new(Vec::new()));
         let on_toast = Rc::new(RefCell::new(None));
         let folder_offer = Rc::new(FolderOffer::default());
+        let vault_links: Rc<RefCell<Option<VaultLinks>>> = Rc::new(RefCell::new(None));
         let decoracion_ctx = DecoracionCtx {
             view: view.downgrade(),
             buffer: buffer.downgrade(),
@@ -2318,6 +2461,7 @@ impl Editor {
             base_dir: base_dir.clone(),
             unclosed_fences: unclosed_fences.clone(),
             ortografia,
+            vault_links: vault_links.clone(),
             revelada,
             por_revelar: por_revelar.clone(),
             folder_offer: folder_offer.clone(),
@@ -2405,6 +2549,43 @@ impl Editor {
         }
         grupo_imagen.add_action(&alinear);
         view.insert_action_group("imagen", Some(&grupo_imagen));
+
+        // The link the cursor is in (see `offer_link`).
+        let of_link = gio::SimpleActionGroup::new();
+        for name in ["edit", "open", "copy", "remove"] {
+            let action = gio::SimpleAction::new(name, None);
+            let (view, buffer) = (view.downgrade(), buffer.downgrade());
+            let vault_links = decoracion_ctx.vault_links.clone();
+            action.connect_activate(move |_, _| {
+                let (Some(view), Some(buffer)) = (view.upgrade(), buffer.upgrade()) else {
+                    return;
+                };
+                let link = link_in(&buffer, selected_range(&buffer));
+                if !link.exists {
+                    return;
+                }
+                // Out of the borrow: following a link may open the vault again.
+                let hooks = vault_links
+                    .borrow()
+                    .as_ref()
+                    .map(|v| (v.edit.clone(), v.follow.clone()));
+                match (name, hooks) {
+                    ("edit", Some((edit, _))) => edit(),
+                    ("open", Some((_, follow))) if link.to_note => {
+                        let note = link.address.split('#').next().unwrap_or("");
+                        follow(note.trim());
+                    }
+                    ("open", _) => abrir_en_navegador(&view, &link.address),
+                    ("copy", _) => view.clipboard().set_text(&link.address),
+                    ("remove", _) => {
+                        vault::format::apply(&buffer, &link.put(&link.text, ""));
+                    }
+                    _ => {}
+                }
+            });
+            of_link.add_action(&action);
+        }
+        view.insert_action_group("link", Some(&of_link));
 
         let editor = Self {
             widget,
@@ -2627,6 +2808,8 @@ impl Editor {
         click.set_propagation_phase(gtk4::PropagationPhase::Capture);
         let click_view = self.view.clone();
         let click_view_released = click_view.clone();
+        let click_buffer = self.buffer.clone();
+        let click_vault = self.decoracion_ctx.vault_links.clone();
         click.connect_pressed(move |gesture, _, x, y| {
             actualizar_cursor(&click_view, x, y);
             // El clic sobre la casilla de una tarea la alterna, sin mover el
@@ -2641,6 +2824,19 @@ impl Editor {
             let ctrl = gesture
                 .current_event_state()
                 .contains(gdk4::ModifierType::CONTROL_MASK);
+            // Los wikilinks se miran antes que los enlaces de Markdown: un
+            // `[[enlace]]` no es un enlace para pulldown-cmark, así que no hay
+            // solape posible, y seguirlo abre una nota en vez de salir al
+            // navegador.
+            if ctrl {
+                if let Some(target) = wikilink_at(&click_view, &click_buffer, &click_vault, x, y) {
+                    gesture.set_state(gtk4::EventSequenceState::Claimed);
+                    if let Some(enlaces) = click_vault.borrow().as_ref() {
+                        (enlaces.follow)(&target);
+                    }
+                    return;
+                }
+            }
             match click_view.dest_under_pointer(x, y, ctrl) {
                 Some(url) => {
                     gesture.set_state(gtk4::EventSequenceState::Claimed);
@@ -2671,6 +2867,7 @@ impl Editor {
         let menu_buffer = self.buffer.clone();
         let menu_ortografia = self.decoracion_ctx.ortografia.clone();
         let menu_modelo = self.menu_ortografia.clone();
+        let menu_vault = self.decoracion_ctx.vault_links.clone();
         menu_click.connect_pressed(move |_gesture, _n, x, y| {
             menu_modelo.remove_all();
             let (bx, by) = menu_view_click.window_to_buffer_coords(
@@ -2731,6 +2928,9 @@ impl Editor {
                 }
                 menu_modelo.append_section(Some(&gettext("Alignment")), &alineaciones);
                 return;
+            }
+            if menu_vault.borrow().is_some() {
+                offer_link(&menu_view_click, &menu_buffer, &menu_modelo, (x, y));
             }
             let Some((iter, _)) = menu_view_click.iter_at_position(bx, by) else {
                 return;
@@ -3110,6 +3310,89 @@ impl Editor {
 
     pub fn refresh(&self) {
         schedule_decoration(&self.decoracion_ctx, Duration::ZERO);
+    }
+
+    /// Conecta este editor con el vault, o lo desconecta con `None`. Mientras
+    /// está desconectado (modo vault apagado) un `[[enlace]]` es texto y nada
+    /// más: ni se pinta, ni el Ctrl+clic hace nada especial. Repinta, porque
+    /// el cambio se ve en el documento que ya está abierto (#278).
+    pub fn set_vault_links(&self, links: Option<VaultLinks>) {
+        self.view.set_top_margin(if links.is_some() {
+            TOP_MARGIN_IN_VAULT
+        } else {
+            TOP_MARGIN
+        });
+        *self.decoracion_ctx.vault_links.borrow_mut() = links;
+        self.refresh();
+    }
+
+    /// ¿Está este editor conectado al vault?
+    pub fn has_vault_links(&self) -> bool {
+        self.decoracion_ctx.vault_links.borrow().is_some()
+    }
+
+    /// Destino del `[[wikilink]]` donde está el cursor, si lo hay y si el
+    /// vault está conectado. Es el equivalente de teclado del Ctrl+clic: con
+    /// el ratón se apunta y con el cursor se está dentro.
+    pub fn wikilink_at_cursor(&self) -> Option<String> {
+        if self.decoracion_ctx.vault_links.borrow().is_none() {
+            return None;
+        }
+        let cursor = self
+            .buffer
+            .iter_at_mark(&self.buffer.get_insert())
+            .offset()
+            .max(0) as usize;
+        let text = self.text();
+        vault::parse_wikilinks(&text)
+            .into_iter()
+            .find(|link| cursor >= link.start && cursor <= link.end)
+            .map(|link| link.target)
+    }
+
+    /// The link the cursor is in, or what is selected to make one of it.
+    pub fn link_here(&self) -> vault::weblink::WebLink {
+        link_in(&self.buffer, selected_range(&self.buffer))
+    }
+
+    /// Abre la nota de un `[[wikilink]]`, creándola si todavía no existe. Sin
+    /// vault conectado no hace nada.
+    pub fn follow_vault_link(&self, target: &str) {
+        let follow = self
+            .decoracion_ctx
+            .vault_links
+            .borrow()
+            .as_ref()
+            .map(|enlaces| enlaces.follow.clone());
+        if let Some(follow) = follow {
+            follow(target);
+        }
+    }
+
+    /// Put a picture at the cursor, the way a dropped one is put: linked where
+    /// it is if it is next to the note, copied to `images/` if it is not.
+    pub fn insert_image_file(&self, file: &gio::File) {
+        let Some(carpeta) = self.base_dir.borrow().clone() else {
+            emit_toast(
+                &self.on_toast,
+                &gettext("Save the document before dropping images"),
+            );
+            return;
+        };
+        let at = self.buffer.iter_at_offset(self.buffer.cursor_position());
+        soltar_ficheros(
+            Cadena {
+                buffer: self.buffer.clone(),
+                view: self.view.clone(),
+                base_dir: self.base_dir.clone(),
+                on_toast: self.on_toast.clone(),
+                folder_offer: self.folder_offer.clone(),
+                carpeta,
+                objetivo: Some(self.buffer.create_mark(None, &at, false)),
+            },
+            vec![file.clone()],
+            0,
+        );
     }
 
     /// Directorio del documento, contra el que se resuelven las rutas

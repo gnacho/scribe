@@ -26,12 +26,21 @@ mod preview;
 mod recovery;
 mod settings;
 mod tema;
+mod vault;
+mod vault_report;
 mod window;
 
 use settings::AppSettings;
 use window::ScribeWindow;
 
-const APP_ID: &str = "io.github.gnacho.Scribe";
+/// Scribe or Scribe Vault, by the name cargo gave this binary: the two are the
+/// same program under two application IDs (see `main_vault.rs`). Everything
+/// that differs between them hangs from this ID through `settings::edicion`.
+const APP_ID: &str = if matches!(env!("CARGO_BIN_NAME").as_bytes(), b"scribe-vault") {
+    settings::ID_VAULT
+} else {
+    settings::ID_SCRIBE
+};
 const GETTEXT_DOMAIN: &str = "scribe";
 
 /// Iconos de la app empaquetados como recurso (issue #111); se registran al

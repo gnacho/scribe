@@ -25,6 +25,8 @@ fn main() {
     println!("cargo:rerun-if-changed=data/icons/icons.gresource.xml");
     for icon in [
         "hicolor/scalable/apps/io.github.gnacho.Scribe.svg",
+        "hicolor/scalable/apps/io.github.gnacho.ScribeVault.svg",
+        "hicolor/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg",
         "hicolor/scalable/actions/io.github.gnacho.Scribe-preview-on-symbolic.svg",
         "hicolor/scalable/actions/io.github.gnacho.Scribe-preview-off-symbolic.svg",
     ] {

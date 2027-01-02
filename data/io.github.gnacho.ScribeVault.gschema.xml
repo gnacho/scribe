@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="io.github.gnacho.ScribeVault.MarkupVisibility">
+    <value nick="hidden" value="0"/>
+    <value nick="focus" value="1"/>
+    <value nick="dim" value="2"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.ColorScheme">
+    <value nick="system" value="0"/>
+    <value nick="light" value="1"/>
+    <value nick="dark" value="2"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.FontFamily">
+    <value nick="sans" value="0"/>
+    <value nick="serif" value="1"/>
+    <value nick="mono" value="2"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.ExportColorScheme">
+    <value nick="system" value="0"/>
+    <value nick="light" value="1"/>
+    <value nick="dark" value="2"/>
+    <value nick="mono" value="3"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.ExportMonoFont">
+    <value nick="adwaita-mono" value="0"/>
+    <value nick="source-code-pro" value="1"/>
+    <value nick="fira-mono" value="2"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.ExportPageSize">
+    <value nick="a4" value="0"/>
+    <value nick="letter" value="1"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.ExportOrientation">
+    <value nick="portrait" value="0"/>
+    <value nick="landscape" value="1"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.ExportTemplate">
+    <value nick="custom" value="0"/>
+    <value nick="article" value="1"/>
+    <value nick="manuscript" value="2"/>
+    <value nick="letter" value="3"/>
+    <value nick="compact" value="4"/>
+  </enum>
+  <enum id="io.github.gnacho.ScribeVault.ExportTheme">
+    <value nick="none" value="0"/>
+    <value nick="sepia" value="1"/>
+    <value nick="high-contrast" value="2"/>
+    <value nick="technical" value="3"/>
+    <value nick="academic" value="4"/>
+  </enum>
+
+  <schema id="io.github.gnacho.ScribeVault" path="/io/github/gnacho/ScribeVault/">
+    <key name="window-width" type="i">
+      <default>1100</default>
+      <summary>Window width</summary>
+    </key>
+    <key name="window-height" type="i">
+      <default>800</default>
+      <summary>Window height</summary>
+    </key>
+    <key name="window-maximized" type="b">
+      <default>false</default>
+      <summary>Window is maximized</summary>
+    </key>
+
+    <key name="show-sidebar" type="b">
+      <default>false</default>
+      <summary>Show sidebar</summary>
+    </key>
+    <key name="show-preview" type="b">
+      <default>false</default>
+      <summary>Show split preview</summary>
+    </key>
+
+    <key name="theme" type="s">
+      <default>'auto'</default>
+      <summary>Semantic theme of the text view (auto, light, dark, sepia)</summary>
+    </key>
+    <key name="source-scheme" type="s">
+      <default>''</default>
+      <summary>GtkSourceView style scheme for the document text (empty means automatic)</summary>
+    </key>
+    <key name="color-scheme" enum="io.github.gnacho.ScribeVault.ColorScheme">
+      <default>'system'</default>
+      <summary>Color scheme</summary>
+    </key>
+    <key name="font-family" enum="io.github.gnacho.ScribeVault.FontFamily">
+      <default>'sans'</default>
+      <summary>Editor font family</summary>
+    </key>
+    <key name="font-size" type="i">
+      <default>16</default>
+      <range min="9" max="40"/>
+      <summary>Editor font size</summary>
+    </key>
+    <key name="line-spacing" type="d">
+      <default>1.7</default>
+      <range min="1.0" max="3.0"/>
+      <summary>Line spacing</summary>
+    </key>
+    <key name="column-width" type="i">
+      <default>720</default>
+      <range min="480" max="1400"/>
+      <summary>Maximum text column width in pixels</summary>
+    </key>
+
+    <key name="markup-visibility" enum="io.github.gnacho.ScribeVault.MarkupVisibility">
+      <default>'focus'</default>
+      <summary>When to show Markdown syntax markers</summary>
+    </key>
+    <key name="spellcheck" type="b">
+      <default>true</default>
+      <summary>Underline misspelt words</summary>
+    </key>
+    <key name="focus-mode" type="b">
+      <default>false</default>
+      <summary>Dim everything except the current paragraph</summary>
+    </key>
+    <key name="typewriter-mode" type="b">
+      <default>false</default>
+      <summary>Keep the cursor line vertically centred</summary>
+    </key>
+    <key name="continue-lists" type="b">
+      <default>true</default>
+      <summary>Continue lists when pressing Enter</summary>
+    </key>
+    <key name="tab-width" type="i">
+      <default>4</default>
+      <range min="2" max="8"/>
+      <summary>Tab width</summary>
+    </key>
+
+    <key name="autosave" type="b">
+      <default>true</default>
+      <summary>Autosave</summary>
+    </key>
+    <key name="autosave-interval" type="i">
+      <default>30</default>
+      <range min="5" max="600"/>
+      <summary>Autosave interval in seconds</summary>
+    </key>
+
+    <key name="recent-files" type="as">
+      <default>[]</default>
+      <summary>Recent files</summary>
+    </key>
+    <!-- Inside a sandbox a document can arrive without its folder (#316). These
+         are the folders the user allowed, as the document portal serves them. -->
+    <key name="document-folders" type="as">
+      <default>[]</default>
+      <summary>Folders the user allowed, so the images next to a document can be shown</summary>
+    </key>
+
+    <!-- Which sidebar sections the user has folded away, by id
+         ("vault", "backlinks", "recents", "contents"). A list rather than
+         one key per section: the sections grow with the vault, and an
+         unknown id here is simply ignored (#280). -->
+    <key name="sidebar-collapsed" type="as">
+      <default>[]</default>
+      <summary>Folded sidebar sections</summary>
+    </key>
+
+    <!-- With the split view open, scrolling one side moves the other (#270).
+         On by default: it is what the split view is for. Someone reading one
+         part while writing in another turns it off. -->
+    <key name="sync-scroll" type="b">
+      <default>true</default>
+      <summary>Follow the editor in the rendered panel, and the other way round</summary>
+    </key>
+
+    <!-- How the note list is ordered: "name" or "recent". Anything else
+         reads as "name", so a value written by a future version does not
+         leave the list in a state this one cannot explain (#282). -->
+    <key name="vault-sort" type="s">
+      <default>'recent'</default>
+      <summary>Order of the note list</summary>
+    </key>
+
+    <!-- Vault mode (#271). Off by default: with it off the editor behaves
+         exactly as it did before the mode existed, and no folder is read. -->
+    <key name="vault-mode" type="b">
+      <default>false</default>
+      <summary>Show the vault in the sidebar</summary>
+    </key>
+    <!-- A URI, like recent-files since #250, and empty when no vault has
+         been chosen. The index walks the folder with std::fs, so a vault
+         only works where GIO can give a local path for it. -->
+    <key name="vault-uri" type="s">
+      <default>''</default>
+      <summary>Folder opened as a vault</summary>
+    </key>
+
+    <key name="export-color-scheme" enum="io.github.gnacho.ScribeVault.ExportColorScheme">
+      <default>'light'</default>
+      <summary>PDF export color scheme</summary>
+    </key>
+    <key name="export-font-family" enum="io.github.gnacho.ScribeVault.FontFamily">
+      <default>'sans'</default>
+      <summary>PDF export body font family</summary>
+    </key>
+    <key name="export-font-size" type="i">
+      <default>11</default>
+      <range min="8" max="24"/>
+      <summary>PDF export body font size in points</summary>
+    </key>
+    <key name="export-mono-font" enum="io.github.gnacho.ScribeVault.ExportMonoFont">
+      <default>'adwaita-mono'</default>
+      <summary>PDF export monospace font</summary>
+    </key>
+    <key name="export-page-size" enum="io.github.gnacho.ScribeVault.ExportPageSize">
+      <default>'a4'</default>
+      <summary>PDF export page size</summary>
+    </key>
+    <key name="export-orientation" enum="io.github.gnacho.ScribeVault.ExportOrientation">
+      <default>'portrait'</default>
+      <summary>PDF export page orientation</summary>
+    </key>
+    <key name="export-template" enum="io.github.gnacho.ScribeVault.ExportTemplate">
+      <default>'custom'</default>
+      <summary>PDF export page template</summary>
+    </key>
+    <key name="export-theme" enum="io.github.gnacho.ScribeVault.ExportTheme">
+      <default>'none'</default>
+      <summary>PDF export stylesheet theme applied on top of the page template</summary>
+    </key>
+    <key name="export-css-path" type="s">
+      <default>''</default>
+      <summary>Path of the user stylesheet applied on top of the page template</summary>
+    </key>
+    <key name="export-toc" type="b">
+      <default>false</default>
+      <summary>Start the PDF with a table of contents with the page numbers of each heading</summary>
+    </key>
+  </schema>
+</schemalist>

@@ -643,7 +643,7 @@ fn aplicar_tema(tags: &gtk4::TextTagTable, dark: bool) {
     // El fondo y el texto base los pinta el CSS, no los tags. En modo `auto`
     // no se impone nada (igual que `apply_scheme` del editor en #297/#298):
     // manda el tema GTK, y así editor y preview no discrepan por el otro lado.
-    let ajustes = gio::Settings::new("io.github.gnacho.Scribe");
+    let ajustes = gio::Settings::new(crate::tema::esquema_id());
     let css = if ajustes.string("theme") != "auto" {
         format!(
             "textview.scribe-preview {{ background-color: {}; color: {}; }}",

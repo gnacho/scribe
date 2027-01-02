@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<!-- Filled shapes and no strokes: GTK recolors a symbolic icon by filling
+     its paths, which turns an outline into a blot. -->
+<g fill="#241F31">
+  <path d="M8.25 15 H4 A2 2 0 0 1 2 13 V3 A2 2 0 0 1 4 1 H10.5 A2 2 0 0 1 12.5 3 V6.5 A0.75 0.75 0 0 1 11 6.5 V3 A0.5 0.5 0 0 0 10.5 2.5 H4 A0.5 0.5 0 0 0 3.5 3 V13 A0.5 0.5 0 0 0 4 13.5 H8.25 A0.75 0.75 0 0 1 8.25 15 Z"/>
+  <path d="M4.75 2 H6.25 V14 H4.75 Z"/>
+  <path d="M7.75 4 H9.25 A0.75 0.75 0 0 1 9.25 5.5 H7.75 A0.75 0.75 0 0 1 7.75 4 Z"/>
+  <path d="M14.13 7.87 L15.13 8.87 A0.75 0.75 0 0 1 15.13 9.93 L10.93 14.13 A0.75 0.75 0 0 1 10.61 14.32 L9.21 14.72 A0.75 0.75 0 0 1 8.28 13.79 L8.68 12.39 A0.75 0.75 0 0 1 8.87 12.07 L13.07 7.87 A0.75 0.75 0 0 1 14.13 7.87 Z"/>
+</g>
+</svg>

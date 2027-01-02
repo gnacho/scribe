@@ -6,6 +6,19 @@ authors = ["gnacho"]
 description = "A native GNOME Markdown editor"
 rust-version = "1.85"
 license = "AGPL-3.0-or-later"
+default-run = "scribe"
+
+# Two applications out of one source tree. Scribe is the editor and nothing
+# else (#305); Scribe Vault is the same editor with the vault around it. Both
+# run the same `main.rs` (`main_vault.rs` only includes it), which tells them
+# apart by the name cargo gives the binary.
+[[bin]]
+name = "scribe"
+path = "src/main.rs"
+
+[[bin]]
+name = "scribe-vault"
+path = "src/main_vault.rs"
 
 [dependencies]
 gtk4 = { version = "0.9", features = ["v4_14"] }
