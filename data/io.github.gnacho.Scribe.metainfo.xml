@@ -53,6 +53,12 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.4.3" date="2027-01-02">
+      <description>
+        <p>The AppImage now starts on up to date systems and draws all its icons. Nothing changes in the other packages.</p>
+        <p xml:lang="es">La AppImage ya arranca en sistemas al dia y muestra todos sus iconos. En los demas paquetes no cambia nada.</p>
+      </description>
+    </release>
     <release version="0.4.2" date="2027-01-01">
       <description>
         <p>The interface is now in twelve languages: English, Spanish, German, French, Italian, Brazilian Portuguese, Russian, Simplified Chinese, Japanese, Dutch, Polish, Czech and Swedish. Scribe follows the system language.</p>
