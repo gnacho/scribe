@@ -108,18 +108,24 @@ pub struct Document {
     /// The line the cursor is in, from 1, and how many there are.
     pub line: i32,
     pub lines: i32,
+    /// It has changes that are not in the file yet.
+    pub unsaved: bool,
 }
 
 impl Document {
     fn facts(&self) -> String {
         let counts = super::tree::count(&self.text);
-        let mut facts = vec![
+        let mut facts = Vec::new();
+        if self.unsaved {
+            facts.push(format!("\u{25cf} {}", gettext("Unsaved")));
+        }
+        facts.extend([
             gettext("Line {line} of {lines}")
                 .replace("{line}", &self.line.to_string())
                 .replace("{lines}", &self.lines.to_string()),
             words_text(counts.words),
             gettext("{} characters").replace("{}", &self.text.chars().count().to_string()),
-        ];
+        ]);
         let tasks = counts.todo + counts.done;
         if tasks > 0 {
             facts.push(
@@ -1193,6 +1199,24 @@ impl Panel {
     pub fn back(&self) -> &gtk4::Button {
         &self.inner.back
     }
+    /// The title of the window says the name and the folder of the document.
+    /// With a note in its sheet the band and the status bar say it already.
+    pub fn watch_title(&self, title: &adw::WindowTitle) {
+        self.inner
+            .cover
+            .bind_property("visible", title, "visible")
+            .sync_create()
+            .invert_boolean()
+            .build();
+        // It changes when the document is saved, and nothing else tells.
+        let weak = Rc::downgrade(&self.inner);
+        title.connect_title_notify(move |_| {
+            if let Some(inner) = weak.upgrade() {
+                Panel { inner }.look_at_cursor();
+            }
+        });
+    }
+
     /// Put the editor in its sheet. The boxes are there for everybody, and
     /// look like nothing until there is a vault: see `show_sheet`.
     pub fn wrap_editor(&self, editor: &impl IsA<gtk4::Widget>) -> gtk4::Box {

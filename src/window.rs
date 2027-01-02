@@ -1354,6 +1354,7 @@ impl ScribeWindow {
 
         let title_widget = adw::WindowTitle::new(&gettext("Untitled"), "");
         header.set_title_widget(Some(&title_widget));
+        panel.watch_title(&title_widget);
 
         // Botón «nueva pestaña» (issue #28): icono plano que crea un
         // documento en blanco. Va a la IZQUIERDA, junto al de Abrir, como
@@ -2671,13 +2672,15 @@ impl ScribeWindow {
             document: {
                 let active_document = active_document.clone();
                 Rc::new(move || {
-                    let editor = &active_document()?.editor;
+                    let doc = active_document()?;
+                    let editor = &doc.editor;
                     let buffer = editor.buffer();
                     let at = buffer.iter_at_offset(buffer.cursor_position());
                     Some(vault::panel::Document {
                         text: editor.text(),
                         line: at.line() + 1,
                         lines: buffer.line_count(),
+                        unsaved: doc.is_modified.get(),
                     })
                 })
             },

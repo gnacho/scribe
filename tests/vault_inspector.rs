@@ -215,6 +215,13 @@ fn the_buttons_of_the_inspector_change_the_open_note() {
     .is_some());
     assert!(says("Line 2 of 4"));
     assert!(says("1 of 2 tasks done"));
+    // The title of the window does not repeat it, and what it told apart from
+    // that, that there is something to save, is here.
+    assert!(says("Unsaved"));
+    assert!(
+        find::<libadwaita::WindowTitle>(&all, &|t| t.is_mapped() && t.title().contains("one"))
+            .is_none()
+    );
     buffer.set_text("one two\n");
 
     // ---- insert ----
