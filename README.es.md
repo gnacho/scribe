@@ -239,8 +239,7 @@ cambios que llegan de fuera se recogen solos, y los ficheros "conflicted copy"
 que dejan esos programas salen en una lista aparte para que los resuelvas.
 
 **Lo que falta**: los cuadernos se renombran, mueven y borran desde el gestor de
-archivos, una nota cambia de cuaderno desde el panel y no arrastrándola, y las
-partes propias de Scribe Vault están de momento en inglés y español.
+archivos, y una nota cambia de cuaderno desde el panel y no arrastrándola.
 
 Descarga el `.deb`, el `.rpm` o el AppImage que se llama `scribe-vault` en las
 [versiones publicadas](https://github.com/gnacho/scribe/releases), o compílalo

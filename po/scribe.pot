@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 01:11+0100\n"
+"POT-Creation-Date: 2027-01-02 08:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,19 +18,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/main.rs:293
+#: src/main.rs:295
 msgid "Recover unsaved documents?"
 msgstr ""
 
-#: src/main.rs:296
+#: src/main.rs:298
 msgid "_Recover All"
 msgstr ""
 
-#: src/main.rs:297
+#: src/main.rs:299
 msgid "_Discard All"
 msgstr ""
 
-#: src/main.rs:298
+#: src/main.rs:300
 msgid "Decide Later"
 msgstr ""
 
@@ -50,7 +50,7 @@ msgstr ""
 msgid "Sort Notes by Last Edited"
 msgstr ""
 
-#: src/window.rs:252 src/window.rs:843 src/window.rs:4167
+#: src/window.rs:252 src/window.rs:847 src/window.rs:4171
 #: src/vault/weblink.rs:251
 msgid "_Save"
 msgstr ""
@@ -107,17 +107,17 @@ msgstr ""
 msgid "_About Scribe"
 msgstr ""
 
-#: src/window.rs:527 src/window.rs:1730
+#: src/window.rs:527 src/window.rs:1734
 msgid "File deleted on disk; save to recreate it"
 msgstr ""
 
-#: src/window.rs:529 src/window.rs:1722
+#: src/window.rs:529 src/window.rs:1726
 #, rust-format
 msgid "Could not reload: {e}"
 msgstr ""
 
-#: src/window.rs:646 src/window.rs:701 src/window.rs:1355 src/window.rs:2061
-#: src/window.rs:2917 src/vault/panel.rs:2385
+#: src/window.rs:646 src/window.rs:701 src/window.rs:1359 src/window.rs:2065
+#: src/window.rs:2921 src/vault/panel.rs:2398
 msgid "Untitled"
 msgstr ""
 
@@ -129,231 +129,231 @@ msgstr ""
 msgid "Unsaved draft"
 msgstr ""
 
-#: src/window.rs:836 src/window.rs:4160
+#: src/window.rs:840 src/window.rs:4164
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr ""
 
-#: src/window.rs:838 src/window.rs:4162
+#: src/window.rs:842 src/window.rs:4166
 msgid "If you close without saving, you will lose what you have written."
 msgstr ""
 
-#: src/window.rs:841 src/window.rs:1791 src/window.rs:4165
-#: src/vault/weblink.rs:243 src/vault/panel.rs:2510 src/vault/panel.rs:2547
+#: src/window.rs:845 src/window.rs:1795 src/window.rs:4169
+#: src/vault/weblink.rs:243 src/vault/panel.rs:2523 src/vault/panel.rs:2560
 msgid "_Cancel"
 msgstr ""
 
-#: src/window.rs:842 src/window.rs:4166
+#: src/window.rs:846 src/window.rs:4170
 msgid "_Discard"
 msgstr ""
 
-#: src/window.rs:879 src/window.rs:922 src/window.rs:4207 src/window.rs:4248
+#: src/window.rs:883 src/window.rs:926 src/window.rs:4211 src/window.rs:4252
 msgid "The document changed while saving: save again to write the latest text"
 msgstr ""
 
-#: src/window.rs:893 src/window.rs:937 src/window.rs:4221 src/window.rs:4259
+#: src/window.rs:897 src/window.rs:941 src/window.rs:4225 src/window.rs:4263
 #, rust-format
 msgid "Could not save: {e}"
 msgstr ""
 
-#: src/window.rs:995 src/vault/inspector.rs:327
+#: src/window.rs:999 src/vault/inspector.rs:327
 msgid "Documents"
 msgstr ""
 
-#: src/window.rs:1028 src/window.rs:2339
+#: src/window.rs:1032 src/window.rs:2343
 msgid "Filter recents…"
 msgstr ""
 
-#: src/window.rs:1080
+#: src/window.rs:1084
 msgid "Backlinks"
 msgstr ""
 
-#: src/window.rs:1101
+#: src/window.rs:1105
 msgid "Recents"
 msgstr ""
 
-#: src/window.rs:1107
+#: src/window.rs:1111
 msgid "On This Page"
 msgstr ""
 
-#: src/window.rs:1109
+#: src/window.rs:1113
 msgid "Contents"
 msgstr ""
 
-#: src/window.rs:1183
+#: src/window.rs:1187
 msgid "Search"
 msgstr ""
 
-#: src/window.rs:1190
+#: src/window.rs:1194
 msgid "Match Case"
 msgstr ""
 
-#: src/window.rs:1194
+#: src/window.rs:1198
 msgid "Regular Expression"
 msgstr ""
 
-#: src/window.rs:1201 src/shortcuts.ui:114
+#: src/window.rs:1205 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr ""
 
-#: src/window.rs:1206 src/shortcuts.ui:108
+#: src/window.rs:1210 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr ""
 
-#: src/window.rs:1213
+#: src/window.rs:1217
 msgid "Search & Replace"
 msgstr ""
 
-#: src/window.rs:1227 src/shortcuts.ui:102
+#: src/window.rs:1231 src/shortcuts.ui:102
 msgid "Replace"
 msgstr ""
 
-#: src/window.rs:1231
+#: src/window.rs:1235
 msgid "_Replace"
 msgstr ""
 
-#: src/window.rs:1235
+#: src/window.rs:1239
 msgid "Replace _All"
 msgstr ""
 
-#: src/window.rs:1270
+#: src/window.rs:1274
 msgid "Scribe needs access to this document’s folder to show its images."
 msgstr ""
 
-#: src/window.rs:1278
+#: src/window.rs:1282
 msgid "_Show Images…"
 msgstr ""
 
-#: src/window.rs:1285
+#: src/window.rs:1289
 msgid "Close"
 msgstr ""
 
-#: src/window.rs:1331 src/window.rs:1870
+#: src/window.rs:1335 src/window.rs:1874
 msgid "No recent documents"
 msgstr ""
 
-#: src/window.rs:1346
+#: src/window.rs:1350
 msgid "_Open"
 msgstr ""
 
-#: src/window.rs:1348
+#: src/window.rs:1352
 msgid "Open a document (Ctrl+O)"
 msgstr ""
 
-#: src/window.rs:1364
+#: src/window.rs:1368
 msgid "New Tab (Ctrl+N)"
 msgstr ""
 
-#: src/window.rs:1374
+#: src/window.rs:1378
 msgid "Return to the Open Document"
 msgstr ""
 
-#: src/window.rs:1380
+#: src/window.rs:1384
 msgid "Note Details"
 msgstr ""
 
-#: src/window.rs:1404
+#: src/window.rs:1408
 msgid "Main menu"
 msgstr ""
 
-#: src/window.rs:1412
+#: src/window.rs:1416
 msgid "Find in the document (Ctrl+F)"
 msgstr ""
 
-#: src/window.rs:1426
+#: src/window.rs:1430
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr ""
 
-#: src/window.rs:1567
+#: src/window.rs:1571
 #, rust-format
 msgid "{0} of {1}"
 msgstr ""
 
-#: src/window.rs:1641
+#: src/window.rs:1645
 msgid "That is not this document’s folder."
 msgstr ""
 
-#: src/window.rs:1762
+#: src/window.rs:1766
 msgid "This document is not linked to a file"
 msgstr ""
 
-#: src/window.rs:1786
+#: src/window.rs:1790
 #, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr ""
 
-#: src/window.rs:1788
+#: src/window.rs:1792
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr ""
 
-#: src/window.rs:1792
+#: src/window.rs:1796
 msgid "_Reload"
 msgstr ""
 
-#: src/window.rs:1851
+#: src/window.rs:1855
 msgid "Not found"
 msgstr ""
 
-#: src/window.rs:1872
+#: src/window.rs:1876
 msgid "No results"
 msgstr ""
 
-#: src/window.rs:2286
+#: src/window.rs:2290
 #, rust-format
 msgid "Could not open: {e}"
 msgstr ""
 
-#: src/window.rs:2346
+#: src/window.rs:2350
 msgid "Search your notes"
 msgstr ""
 
-#: src/window.rs:2432 src/window.rs:3184 src/vault/panel.rs:2314
-#: src/vault/panel.rs:2393
+#: src/window.rs:2436 src/window.rs:3188 src/vault/panel.rs:2327
+#: src/vault/panel.rs:2406
 msgid "The note could not be created"
 msgstr ""
 
-#: src/window.rs:2534
+#: src/window.rs:2538
 msgid "No notes link here"
 msgstr ""
 
-#: src/window.rs:2701 src/vault/panel.rs:2884
+#: src/window.rs:2705 src/vault/panel.rs:2897
 msgid "Images"
 msgstr ""
 
-#: src/window.rs:2705
+#: src/window.rs:2709
 msgid "Insert an Image"
 msgstr ""
 
-#: src/window.rs:3192
+#: src/window.rs:3196
 msgid "Open a folder as a vault first"
 msgstr ""
 
-#: src/window.rs:3331
+#: src/window.rs:3335
 msgid "Code fences closed"
 msgstr ""
 
-#: src/window.rs:3333
+#: src/window.rs:3337
 msgid "No unclosed fences"
 msgstr ""
 
-#: src/window.rs:3506
+#: src/window.rs:3510
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr ""
 
-#: src/window.rs:3559
+#: src/window.rs:3563
 msgid "That file is already open in another tab"
 msgstr ""
 
-#: src/window.rs:3756
+#: src/window.rs:3760
 msgid "A vault has to be a folder on this computer"
 msgstr ""
 
-#: src/window.rs:3845
+#: src/window.rs:3849
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr ""
 
-#: src/window.rs:4394
+#: src/window.rs:4398
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr ""
@@ -1012,7 +1012,7 @@ msgstr ""
 msgid "Numbers"
 msgstr ""
 
-#: src/vault/inspector.rs:300 src/vault/panel.rs:1697 src/vault/panel.rs:1863
+#: src/vault/inspector.rs:300 src/vault/panel.rs:1710 src/vault/panel.rs:1876
 msgid "Tasks"
 msgstr ""
 
@@ -1028,7 +1028,7 @@ msgstr ""
 msgid "Divider"
 msgstr ""
 
-#: src/vault/inspector.rs:332 src/vault/panel.rs:566
+#: src/vault/inspector.rs:332 src/vault/panel.rs:567
 msgid "New Note"
 msgstr ""
 
@@ -1061,7 +1061,7 @@ msgstr ""
 msgid "Task"
 msgstr ""
 
-#: src/vault/inspector.rs:365 src/vault/panel.rs:679
+#: src/vault/inspector.rs:365 src/vault/panel.rs:680
 msgid "List"
 msgstr ""
 
@@ -1198,7 +1198,7 @@ msgstr ""
 msgid "Line {line} of {lines}"
 msgstr ""
 
-#: src/vault/panel.rs:127 src/vault/panel.rs:2150
+#: src/vault/panel.rs:127 src/vault/panel.rs:2163
 #, rust-format
 msgid "{} characters"
 msgstr ""
@@ -1208,385 +1208,385 @@ msgstr ""
 msgid "{done} of {tasks} tasks done"
 msgstr ""
 
-#: src/vault/panel.rs:420
+#: src/vault/panel.rs:421
 msgid "1 word"
 msgstr ""
 
-#: src/vault/panel.rs:421
+#: src/vault/panel.rs:422
 #, rust-format
 msgid "{} words"
 msgstr ""
 
-#: src/vault/panel.rs:427
+#: src/vault/panel.rs:428
 msgid "1 note"
 msgstr ""
 
-#: src/vault/panel.rs:428
+#: src/vault/panel.rs:429
 #, rust-format
 msgid "{} notes"
 msgstr ""
 
-#: src/vault/panel.rs:538
+#: src/vault/panel.rs:539
 msgid "No Vault"
 msgstr ""
 
-#: src/vault/panel.rs:551 src/vault/panel.rs:1724
+#: src/vault/panel.rs:552 src/vault/panel.rs:1737
 msgid "Add a Folder as Vault…"
 msgstr ""
 
-#: src/vault/panel.rs:560
+#: src/vault/panel.rs:561
 msgid "Switch Vault"
 msgstr ""
 
-#: src/vault/panel.rs:594
+#: src/vault/panel.rs:595
 msgid "No notebooks yet"
 msgstr ""
 
-#: src/vault/panel.rs:602
+#: src/vault/panel.rs:603
 msgid "New Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:608
+#: src/vault/panel.rs:609
 msgid "Notebook name"
 msgstr ""
 
-#: src/vault/panel.rs:621 src/vault/panel.rs:1693 src/vault/panel.rs:1862
+#: src/vault/panel.rs:622 src/vault/panel.rs:1706 src/vault/panel.rs:1875
 msgid "Notebooks"
 msgstr ""
 
-#: src/vault/panel.rs:655
+#: src/vault/panel.rs:656
 msgid "Empty Trash"
 msgstr ""
 
-#: src/vault/panel.rs:662
+#: src/vault/panel.rs:663
 msgid "Customize the Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:668
+#: src/vault/panel.rs:669
 msgid "Sort by Last Edited"
 msgstr ""
 
-#: src/vault/panel.rs:674
+#: src/vault/panel.rs:675
 msgid "Cards"
 msgstr ""
 
-#: src/vault/panel.rs:744
+#: src/vault/panel.rs:745
 msgid "Back"
 msgstr ""
 
-#: src/vault/panel.rs:747
+#: src/vault/panel.rs:748
 msgid "Back to the Library"
 msgstr ""
 
-#: src/vault/panel.rs:789
+#: src/vault/panel.rs:790
 msgid "Favorite"
 msgstr ""
 
-#: src/vault/panel.rs:797
+#: src/vault/panel.rs:798
 msgid "Duplicate Note"
 msgstr ""
 
-#: src/vault/panel.rs:798
+#: src/vault/panel.rs:799
 msgid "Move to Trash"
 msgstr ""
 
-#: src/vault/panel.rs:823
+#: src/vault/panel.rs:824
 msgid "Notebook"
 msgstr ""
 
-#: src/vault/panel.rs:825
+#: src/vault/panel.rs:826
 msgid "Statistics"
 msgstr ""
 
-#: src/vault/panel.rs:827
+#: src/vault/panel.rs:828
 msgid "Actions"
 msgstr ""
 
-#: src/vault/panel.rs:836
+#: src/vault/panel.rs:837
 msgid "Open a note of the vault to see its details"
 msgstr ""
 
-#: src/vault/panel.rs:1077
+#: src/vault/panel.rs:1079
 #, rust-format
 msgid "Inside {}"
 msgstr ""
 
-#: src/vault/panel.rs:1078
+#: src/vault/panel.rs:1080
 msgid "At the top of the vault"
 msgstr ""
 
-#: src/vault/panel.rs:1575
+#: src/vault/panel.rs:1588
 msgid "Choose a Vault"
 msgstr ""
 
-#: src/vault/panel.rs:1598
+#: src/vault/panel.rs:1611
 msgid "Customize the Vault"
 msgstr ""
 
-#: src/vault/panel.rs:1620
+#: src/vault/panel.rs:1633
 msgid "Take off this list (the folder stays)"
 msgstr ""
 
-#: src/vault/panel.rs:1663 src/vault/panel.rs:1858
+#: src/vault/panel.rs:1676 src/vault/panel.rs:1871
 msgid "All Notes"
 msgstr ""
 
-#: src/vault/panel.rs:1669 src/vault/panel.rs:1859
+#: src/vault/panel.rs:1682 src/vault/panel.rs:1872
 msgid "Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1679 src/vault/panel.rs:1860
+#: src/vault/panel.rs:1692 src/vault/panel.rs:1873
 msgid "Conflicts"
 msgstr ""
 
-#: src/vault/panel.rs:1690 src/vault/panel.rs:1861
+#: src/vault/panel.rs:1703 src/vault/panel.rs:1874
 msgid "Trash"
 msgstr ""
 
-#: src/vault/panel.rs:1723
+#: src/vault/panel.rs:1736
 msgid "New Vault"
 msgstr ""
 
-#: src/vault/panel.rs:1819
+#: src/vault/panel.rs:1832
 msgid "Notes"
 msgstr ""
 
-#: src/vault/panel.rs:1821
+#: src/vault/panel.rs:1834
 msgid "Index"
 msgstr ""
 
-#: src/vault/panel.rs:1900
+#: src/vault/panel.rs:1913
 msgid "1 notebook"
 msgstr ""
 
-#: src/vault/panel.rs:1901
+#: src/vault/panel.rs:1914
 #, rust-format
 msgid "{} notebooks"
 msgstr ""
 
-#: src/vault/panel.rs:1908
+#: src/vault/panel.rs:1921
 msgid "No Vault Open"
 msgstr ""
 
-#: src/vault/panel.rs:1910
+#: src/vault/panel.rs:1923
 msgid ""
 "A vault is a folder of Markdown notes. Add one from the switcher on the left."
 msgstr ""
 
-#: src/vault/panel.rs:1916
+#: src/vault/panel.rs:1929
 msgid "No Results"
 msgstr ""
 
-#: src/vault/panel.rs:1917
+#: src/vault/panel.rs:1930
 msgid "No note here matches the search."
 msgstr ""
 
-#: src/vault/panel.rs:1923
+#: src/vault/panel.rs:1936
 msgid "The Trash Is Empty"
 msgstr ""
 
-#: src/vault/panel.rs:1928
+#: src/vault/panel.rs:1941
 msgid "No Favorites Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1929
+#: src/vault/panel.rs:1942
 msgid "Mark a note with the star on its card."
 msgstr ""
 
-#: src/vault/panel.rs:1933
+#: src/vault/panel.rs:1946
 msgid "No Notebooks Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1934
+#: src/vault/panel.rs:1947
 msgid "A notebook is a folder inside the vault."
 msgstr ""
 
-#: src/vault/panel.rs:1938
+#: src/vault/panel.rs:1951
 msgid "No Tasks Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1939
+#: src/vault/panel.rs:1952
 msgid "The notes with a checkbox in them are shown here."
 msgstr ""
 
-#: src/vault/panel.rs:1943
+#: src/vault/panel.rs:1956
 msgid "No Notes Here Yet"
 msgstr ""
 
-#: src/vault/panel.rs:1944
+#: src/vault/panel.rs:1957
 msgid "“New Note” starts one in this notebook."
 msgstr ""
 
-#: src/vault/panel.rs:1991
+#: src/vault/panel.rs:2004
 msgid "Remove from Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:1993
+#: src/vault/panel.rs:2006
 msgid "Add to Favorites"
 msgstr ""
 
-#: src/vault/panel.rs:2021 src/vault/panel.rs:2151
+#: src/vault/panel.rs:2034 src/vault/panel.rs:2164
 #, rust-format
 msgid "{} to do"
 msgstr ""
 
-#: src/vault/panel.rs:2022 src/vault/panel.rs:2152
+#: src/vault/panel.rs:2035 src/vault/panel.rs:2165
 #, rust-format
 msgid "{} done"
 msgstr ""
 
-#: src/vault/panel.rs:2060
+#: src/vault/panel.rs:2073
 msgid "Put Back"
 msgstr ""
 
-#: src/vault/panel.rs:2074
+#: src/vault/panel.rs:2087
 msgid "The note could not be put back"
 msgstr ""
 
-#: src/vault/panel.rs:2153
+#: src/vault/panel.rs:2166
 #, rust-format
 msgid "Last change: {}"
 msgstr ""
 
-#: src/vault/panel.rs:2168
+#: src/vault/panel.rs:2181
 msgid "Top of the vault"
 msgstr ""
 
-#: src/vault/panel.rs:2194
+#: src/vault/panel.rs:2207
 #, rust-format
 msgid "Look of “{}”"
 msgstr ""
 
-#: src/vault/panel.rs:2206
+#: src/vault/panel.rs:2219
 msgid "Customize…"
 msgstr ""
 
-#: src/vault/panel.rs:2362
+#: src/vault/panel.rs:2375
 #, rust-format
 msgid "{} (copy)"
 msgstr ""
 
-#: src/vault/panel.rs:2373
+#: src/vault/panel.rs:2386
 msgid "The note could not be copied"
 msgstr ""
 
-#: src/vault/panel.rs:2407
+#: src/vault/panel.rs:2420
 msgid "The notebook could not be created"
 msgstr ""
 
-#: src/vault/panel.rs:2438
+#: src/vault/panel.rs:2451
 msgid "The favorite could not be saved"
 msgstr ""
 
-#: src/vault/panel.rs:2472 src/vault/panel.rs:2491
+#: src/vault/panel.rs:2485 src/vault/panel.rs:2504
 msgid "The note could not be moved"
 msgstr ""
 
-#: src/vault/panel.rs:2482
+#: src/vault/panel.rs:2495
 msgid "Save the note before moving it to the trash"
 msgstr ""
 
-#: src/vault/panel.rs:2487
+#: src/vault/panel.rs:2500
 msgid "Moved to the trash"
 msgstr ""
 
-#: src/vault/panel.rs:2504
+#: src/vault/panel.rs:2517
 msgid "Empty the Trash?"
 msgstr ""
 
-#: src/vault/panel.rs:2506
+#: src/vault/panel.rs:2519
 #, rust-format
 msgid "Files that will go to the trash of the system: {}."
 msgstr ""
 
-#: src/vault/panel.rs:2511
+#: src/vault/panel.rs:2524
 msgid "_Empty Trash"
 msgstr ""
 
-#: src/vault/panel.rs:2540
+#: src/vault/panel.rs:2553
 msgid "Delete for Good?"
 msgstr ""
 
-#: src/vault/panel.rs:2543
+#: src/vault/panel.rs:2556
 #, rust-format
 msgid ""
 "Files that could not go to the trash of the system: {}. Deleting them cannot "
 "be undone."
 msgstr ""
 
-#: src/vault/panel.rs:2548
+#: src/vault/panel.rs:2561
 msgid "_Delete for Good"
 msgstr ""
 
-#: src/vault/panel.rs:2560
+#: src/vault/panel.rs:2573
 msgid "The trash could not be emptied"
 msgstr ""
 
-#: src/vault/panel.rs:2604
+#: src/vault/panel.rs:2617
 msgid "The look could not be saved"
 msgstr ""
 
-#: src/vault/panel.rs:2641
+#: src/vault/panel.rs:2654
 msgid "Icon"
 msgstr ""
 
-#: src/vault/panel.rs:2642
+#: src/vault/panel.rs:2655
 msgid "First Letter"
 msgstr ""
 
-#: src/vault/panel.rs:2643
+#: src/vault/panel.rs:2656
 msgid "Initials"
 msgstr ""
 
-#: src/vault/panel.rs:2644
+#: src/vault/panel.rs:2657
 msgid "Initials (camelCase)"
 msgstr ""
 
-#: src/vault/panel.rs:2645
+#: src/vault/panel.rs:2658
 msgid "Initials (snake_case)"
 msgstr ""
 
-#: src/vault/panel.rs:2646
+#: src/vault/panel.rs:2659
 msgid "Your Own Image"
 msgstr ""
 
-#: src/vault/panel.rs:2650
+#: src/vault/panel.rs:2663
 msgid "Shown As"
 msgstr ""
 
-#: src/vault/panel.rs:2654
+#: src/vault/panel.rs:2667
 msgid "Choose…"
 msgstr ""
 
-#: src/vault/panel.rs:2658
+#: src/vault/panel.rs:2671
 msgid "Image"
 msgstr ""
 
-#: src/vault/panel.rs:2659
+#: src/vault/panel.rs:2672
 msgid "A small copy is kept in the vault"
 msgstr ""
 
-#: src/vault/panel.rs:2667
+#: src/vault/panel.rs:2680
 msgid "Another Color"
 msgstr ""
 
-#: src/vault/panel.rs:2686
+#: src/vault/panel.rs:2699
 msgid "Back to the Default"
 msgstr ""
 
-#: src/vault/panel.rs:2716
+#: src/vault/panel.rs:2729
 msgid "More Icons…"
 msgstr ""
 
-#: src/vault/panel.rs:2889
+#: src/vault/panel.rs:2902
 msgid "Choose an Image"
 msgstr ""
 
-#: src/vault/panel.rs:2903
+#: src/vault/panel.rs:2916
 msgid "The image could not be used"
 msgstr ""
 
-#: src/vault/panel.rs:2922
+#: src/vault/panel.rs:2935
 #, rust-format
 msgid "Customize “{}”"
 msgstr ""

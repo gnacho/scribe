@@ -228,8 +228,7 @@ arrive from outside are picked up, and the "conflicted copy" files those
 programs leave are listed apart so that you can sort them out.
 
 **What is missing**: notebooks are renamed, moved and deleted from the file
-manager, a note changes notebook from the panel and not by dragging it, and the
-parts that belong only to Scribe Vault are in English and Spanish for now.
+manager, and a note changes notebook from the panel and not by dragging it.
 
 Download the `.deb`, `.rpm` or AppImage called `scribe-vault` from the
 [releases](https://github.com/gnacho/scribe/releases), or build it with

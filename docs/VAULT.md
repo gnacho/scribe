@@ -112,4 +112,3 @@ question of its own.
 - Notes move between notebooks from the inspector only, not by dragging.
 - The cover of a note is the color of its notebook; it cannot be an image.
 - It is not on Flathub, where it would be an application of its own.
-- Only Spanish has the strings of the vault translated.
