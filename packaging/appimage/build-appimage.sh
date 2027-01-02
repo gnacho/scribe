@@ -59,6 +59,9 @@ keep_host() {
 	# fontconfig parses /etc/fonts from the host; bundling it mixes an older
 	# parser with newer host config and floods the console with warnings.
 	libfontconfig*) return 0 ;;
+	# The fontconfig of the host looks for its symbols in the expat that is
+	# already loaded, so an older one in here stops the application from starting.
+	libexpat*) return 0 ;;
 	esac
 	return 1
 }
@@ -87,8 +90,8 @@ query_loaders() {
 	return 1
 }
 
-# App icon and the two symbolic icons are SVG, so the SVG loader is needed at
-# runtime; every other loader in the host (PNG/JPEG are built into gdk-pixbuf)
+# The icons of Scribe are SVG, so the SVG loader is needed at runtime (Debian
+# and Ubuntu ship it apart, in librsvg2-common); every other loader in the host (PNG/JPEG are built into gdk-pixbuf)
 # is bundled as well to keep images working.
 LOADERS_SRC="$(find /usr/lib -maxdepth 4 -type d -name loaders -path '*gdk-pixbuf*' | head -1)"
 copy_deps "$APPDIR/usr/bin/scribe"
@@ -99,6 +102,10 @@ if [ -n "$LOADERS_SRC" ]; then
 		cp -L "$loader" "$APPDIR/usr/lib/gdk-pixbuf-2.0/loaders/"
 		copy_deps "$APPDIR/usr/lib/gdk-pixbuf-2.0/loaders/$(basename "$loader")"
 	done
+	ls "$APPDIR/usr/lib/gdk-pixbuf-2.0/loaders/" | grep -q svg || {
+		echo "no SVG loader for gdk-pixbuf: install librsvg2-common" >&2
+		exit 1
+	}
 	QUERY_LOADERS="$(query_loaders)" || {
 		echo "gdk-pixbuf-query-loaders not found" >&2
 		exit 1
