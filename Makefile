@@ -80,7 +80,10 @@ check-gui-slow:
 		sh scripts/check-gui.sh
 
 # Traducciones: compila todos los catálogos de po/LINGUAS al directorio de
-# locale relativo al binario (<bin>/../share/locale).
+# locale relativo al binario (<bin>/../share/locale). Cada aplicación tiene su
+# dominio, con el mismo contenido (#338).
+DOMAIN := scribe
+install-vault: DOMAIN := scribe-vault
 locales:
 	@command -v msgfmt >/dev/null 2>&1 || { \
 		echo "msgfmt no está instalado (paquete gettext)" >&2; exit 1; \
@@ -88,7 +91,7 @@ locales:
 	@while read -r lang; do \
 		[ -n "$$lang" ] || continue; \
 		mkdir -p "$(LOCALEDIR)/$$lang/LC_MESSAGES"; \
-		msgfmt --check "po/$$lang.po" -o "$(LOCALEDIR)/$$lang/LC_MESSAGES/scribe.mo"; \
+		msgfmt --check "po/$$lang.po" -o "$(LOCALEDIR)/$$lang/LC_MESSAGES/$(DOMAIN).mo"; \
 	done < po/LINGUAS
 
 install: build locales
@@ -127,8 +130,8 @@ install: build locales
 
 # Scribe Vault: el mismo árbol, otro binario y otro ID (ver Cargo.toml). Se
 # instala aparte a propósito: quien solo quiere el editor no recibe una
-# segunda aplicación en el menú. Comparte los iconos de acción y las
-# traducciones con Scribe, así que los instala también.
+# segunda aplicación en el menú. No comparte ningún fichero con Scribe: los
+# iconos de acción van dentro del binario.
 VAULT_BIN := $(TARGET_DIR)/release/scribe-vault
 install-vault: build locales
 	install -Dm755 "$(VAULT_BIN)" "$(BINDIR)/scribe-vault"
@@ -137,13 +140,12 @@ install-vault: build locales
 	install -Dm644 data/io.github.gnacho.ScribeVault.desktop "$(APPDIR)/io.github.gnacho.ScribeVault.desktop"
 	install -Dm644 data/icons/hicolor/scalable/apps/io.github.gnacho.ScribeVault.svg "$(ICONDIR)/scalable/apps/io.github.gnacho.ScribeVault.svg"
 	install -Dm644 data/icons/hicolor/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg "$(ICONDIR)/symbolic/apps/io.github.gnacho.ScribeVault-symbolic.svg"
-	for icon in data/icons/hicolor/scalable/actions/*.svg; do \
-		install -Dm644 "$$icon" "$(ICONDIR)/scalable/actions/$$(basename "$$icon")"; \
-	done
+	install -Dm644 data/io.github.gnacho.ScribeVault.metainfo.xml "$(DATADIR)/metainfo/io.github.gnacho.ScribeVault.metainfo.xml"
 	rm -f "$(ICONDIR)/icon-theme.cache"
 
 # AppImage para uso fuera de la distro de compilación. Necesita appimagetool
 # en el PATH o en APPIMAGETOOL (ver packaging/appimage/build-appimage.sh).
 appimage: build
 	VERSION="$$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"; \
-	packaging/appimage/build-appimage.sh "$(BIN)" "$$VERSION"
+	packaging/appimage/build-appimage.sh "$(BIN)" "$$VERSION"; \
+	packaging/appimage/build-appimage.sh "$(VAULT_BIN)" "$$VERSION"

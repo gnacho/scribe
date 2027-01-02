@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a Scribe AppImage.
+# Builds the AppImage of Scribe or of Scribe Vault, by the name of the binary.
 #
 # Usage: packaging/appimage/build-appimage.sh <binary> <version>
 #
@@ -17,10 +17,17 @@ set -euo pipefail
 BIN="${1:?usage: build-appimage.sh <binary> <version>}"
 VERSION="${2:?usage: build-appimage.sh <binary> <version>}"
 
+NAME="$(basename "$BIN")"
+case "$NAME" in
+scribe) ID=io.github.gnacho.Scribe FILE=Scribe ;;
+scribe-vault) ID=io.github.gnacho.ScribeVault FILE=Scribe-Vault ;;
+*) echo "unknown application: $NAME" >&2; exit 1 ;;
+esac
+
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BUILD="$ROOT/target/appimage"
 APPDIR="$BUILD/AppDir"
-OUT="$BUILD/Scribe-$VERSION-x86_64.AppImage"
+OUT="$BUILD/$FILE-$VERSION-x86_64.AppImage"
 
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib" \
@@ -29,23 +36,23 @@ mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib" \
 	"$APPDIR/usr/share/icons/hicolor/scalable/apps" \
 	"$APPDIR/usr/share/icons/hicolor/scalable/actions"
 
-install -Dm755 "$BIN" "$APPDIR/usr/bin/scribe"
-install -Dm644 "$ROOT/data/io.github.gnacho.Scribe.desktop" "$APPDIR/usr/share/applications/"
-install -Dm644 "$ROOT/data/io.github.gnacho.Scribe.metainfo.xml" "$APPDIR/usr/share/metainfo/"
-install -Dm644 "$ROOT/data/io.github.gnacho.Scribe.gschema.xml" "$APPDIR/usr/share/glib-2.0/schemas/"
-install -Dm644 "$ROOT/data/icons/hicolor/scalable/apps/io.github.gnacho.Scribe.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/"
+install -Dm755 "$BIN" "$APPDIR/usr/bin/$NAME"
+install -Dm644 "$ROOT/data/$ID.desktop" "$APPDIR/usr/share/applications/"
+install -Dm644 "$ROOT/data/$ID.metainfo.xml" "$APPDIR/usr/share/metainfo/"
+install -Dm644 "$ROOT/data/$ID.gschema.xml" "$APPDIR/usr/share/glib-2.0/schemas/"
+install -Dm644 "$ROOT/data/icons/hicolor/scalable/apps/$ID.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/"
 install -Dm644 "$ROOT/data/icons/hicolor/scalable/actions/"*.svg "$APPDIR/usr/share/icons/hicolor/scalable/actions/"
-install -Dm644 "$ROOT/LICENSE" "$APPDIR/usr/share/licenses/scribe/LICENSE"
+install -Dm644 "$ROOT/LICENSE" "$APPDIR/usr/share/licenses/$NAME/LICENSE"
 while read -r lang; do
 	[ -n "$lang" ] || continue
 	mkdir -p "$APPDIR/usr/share/locale/$lang/LC_MESSAGES"
-	msgfmt --check "$ROOT/po/$lang.po" -o "$APPDIR/usr/share/locale/$lang/LC_MESSAGES/scribe.mo"
+	msgfmt --check "$ROOT/po/$lang.po" -o "$APPDIR/usr/share/locale/$lang/LC_MESSAGES/$NAME.mo"
 done < "$ROOT/po/LINGUAS"
 
 # appimagetool wants the desktop entry and the icon at the AppDir root as well.
-install -Dm644 "$ROOT/data/io.github.gnacho.Scribe.desktop" "$APPDIR/io.github.gnacho.Scribe.desktop"
-install -Dm644 "$ROOT/data/icons/hicolor/scalable/apps/io.github.gnacho.Scribe.svg" "$APPDIR/io.github.gnacho.Scribe.svg"
-ln -sf io.github.gnacho.Scribe.svg "$APPDIR/.DirIcon"
+install -Dm644 "$ROOT/data/$ID.desktop" "$APPDIR/$ID.desktop"
+install -Dm644 "$ROOT/data/icons/hicolor/scalable/apps/$ID.svg" "$APPDIR/$ID.svg"
+ln -sf "$ID.svg" "$APPDIR/.DirIcon"
 
 glib-compile-schemas --strict "$APPDIR/usr/share/glib-2.0/schemas"
 
@@ -91,7 +98,7 @@ query_loaders() {
 # runtime; every other loader in the host (PNG/JPEG are built into gdk-pixbuf)
 # is bundled as well to keep images working.
 LOADERS_SRC="$(find /usr/lib -maxdepth 4 -type d -name loaders -path '*gdk-pixbuf*' | head -1)"
-copy_deps "$APPDIR/usr/bin/scribe"
+copy_deps "$APPDIR/usr/bin/$NAME"
 mkdir -p "$APPDIR/usr/lib/gdk-pixbuf-2.0/loaders"
 if [ -n "$LOADERS_SRC" ]; then
 	for loader in "$LOADERS_SRC"/*.so; do
@@ -127,13 +134,14 @@ export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas"
 export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export ENCHANT_MODULE_PATH="$HERE/usr/lib/enchant-2"
 if [ -f "$HERE/usr/lib/gdk-pixbuf-2.0/loaders/loaders.cache.in" ]; then
-	CACHE="${TMPDIR:-/tmp}/scribe-loaders-$(id -u).cache"
+	CACHE="${TMPDIR:-/tmp}/@NAME@-loaders-$(id -u).cache"
 	sed "s|@APPDIR@|$HERE|g" \
 		"$HERE/usr/lib/gdk-pixbuf-2.0/loaders/loaders.cache.in" > "$CACHE"
 	export GDK_PIXBUF_MODULE_FILE="$CACHE"
 fi
-exec "$HERE/usr/bin/scribe" "$@"
+exec "$HERE/usr/bin/@NAME@" "$@"
 EOF
+sed -i "s|@NAME@|$NAME|g" "$APPDIR/AppRun"
 chmod +x "$APPDIR/AppRun"
 
 if [ -z "${APPIMAGETOOL:-}" ]; then

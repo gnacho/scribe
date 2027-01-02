@@ -349,6 +349,7 @@ struct Inner {
     notes_paths: RefCell<Vec<PathBuf>>,
     /// The library is on screen, and not a note.
     browsing: Cell<bool>,
+    title: RefCell<Option<adw::WindowTitle>>,
     move_rels: RefCell<Vec<String>>,
     snapshot: RefCell<Snapshot>,
     active_note: RefCell<Option<PathBuf>>,
@@ -955,6 +956,7 @@ impl Panel {
                 flow_paths: RefCell::new(Vec::new()),
                 notes_paths: RefCell::new(Vec::new()),
                 browsing: Cell::new(false),
+                title: RefCell::new(None),
                 move_rels: RefCell::new(Vec::new()),
                 snapshot: RefCell::new(Snapshot::default()),
                 active_note: RefCell::new(None),
@@ -1200,14 +1202,17 @@ impl Panel {
         &self.inner.back
     }
     /// The title of the window says the name and the folder of the document.
-    /// With a note in its sheet the band and the status bar say it already.
+    /// With a note in its sheet the band and the status bar say it already,
+    /// and in the library there is no document to name.
     pub fn watch_title(&self, title: &adw::WindowTitle) {
-        self.inner
-            .cover
-            .bind_property("visible", title, "visible")
-            .sync_create()
-            .invert_boolean()
-            .build();
+        *self.inner.title.borrow_mut() = Some(title.clone());
+        let weak = Rc::downgrade(&self.inner);
+        self.inner.cover.connect_visible_notify(move |_| {
+            if let Some(inner) = weak.upgrade() {
+                Panel { inner }.show_title();
+            }
+        });
+        self.show_title();
         // It changes when the document is saved, and nothing else tells.
         let weak = Rc::downgrade(&self.inner);
         title.connect_title_notify(move |_| {
@@ -1215,6 +1220,13 @@ impl Panel {
                 Panel { inner }.look_at_cursor();
             }
         });
+    }
+
+    fn show_title(&self) {
+        let inner = &self.inner;
+        if let Some(title) = inner.title.borrow().as_ref() {
+            title.set_visible(!inner.cover.get_visible() && !inner.browsing.get());
+        }
     }
 
     /// Put the editor in its sheet. The boxes are there for everybody, and
@@ -1233,6 +1245,7 @@ impl Panel {
     /// The window went from the note to the library or back.
     pub fn set_browsing(&self, on: bool) {
         self.inner.browsing.set(on);
+        self.show_title();
         // The status bar is on the page with the sheet, and comes and goes
         // with it: it says whether there is a vault.
         let inside = self.inner.status_bar.get_visible();

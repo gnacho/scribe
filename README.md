@@ -19,7 +19,7 @@
   </picture>
 </p>
 
-Scribe is a native GNOME Markdown editor that renders your document as you type — no preview switch, one surface. Built with Rust, GTK 4 and libadwaita.
+Scribe is a native GNOME Markdown editor that renders your document as you type: no preview switch, one surface. Built with Rust, GTK 4 and libadwaita.
 It renders Markdown live on the editing buffer so headings look like headings
 and bold text looks bold, without switching to a separate preview or a browser
 engine.
@@ -33,6 +33,17 @@ Available on Flathub:
 ```sh
 flatpak install flathub io.github.gnacho.Scribe
 ```
+
+This repository builds two applications on the same editor:
+
+| | Scribe | [Scribe Vault](#scribe-vault) |
+| --- | --- | --- |
+| For | Opening and writing a Markdown file, wherever it is | Keeping many notes together, in notebooks |
+| Window | Tabs, recent files, outline | Library of notes, links between them, tasks, formatting panel |
+| Install | Flathub, `.deb`, `.rpm`, AppImage, AUR | `.deb`, `.rpm`, AppImage |
+
+They install side by side, each with its own preferences, and you can have only
+the one you need.
 
 ## Why does this exist?
 
@@ -174,6 +185,55 @@ actually use to draft notes and docs.
 - **Translated UI** (gettext): English plus Spanish, German, French, Italian,
   Brazilian Portuguese, Russian, Simplified Chinese, Japanese, Dutch, Polish,
   Czech and Swedish. New translations go in `po/` (see `po/update-pot.sh`).
+
+## Scribe Vault
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/vault-library-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/vault-library-en-light.png">
+    <img alt="Scribe Vault showing the library: cards of notes with the color of their notebook" src="assets/vault-library-en-light.png" width="800">
+  </picture>
+</p>
+
+A vault is a folder of yours. Notebooks are the folders inside it and notes are
+plain `.md` files, so any other editor can open them, Scribe included. Your
+notes stay where they are if you stop using the application. What is not text
+(the color of a notebook, the favorites, the trash) goes in hidden folders next
+to them.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/vault-note-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/vault-note-en-light.png">
+    <img alt="A note open in Scribe Vault, with its table, the list of backlinks and the formatting panel" src="assets/vault-note-en-light.png" width="800">
+  </picture>
+</p>
+
+It writes with the editor described above, and adds:
+
+- **Library**: the notes of a notebook, or all of them, as cards or as a list.
+- **Notebooks** with a color and an icon of their own, favorites and a trash.
+- **Links between notes**: type `[[` and the names are offered. Each note lists
+  the ones that link to it.
+- **Tasks**: the notes that have any, with how many are done.
+- **Search** by name and inside the text.
+- **Formatting panel** with headings, lists, tables and links, for those who do
+  not write Markdown by hand.
+- **Several vaults**, with a switcher at the top of the sidebar.
+
+**It does not sync.** To have the notes on several computers, keep the folder
+in one that is already synced (OpenCloud, Nextcloud, Syncthing). Changes that
+arrive from outside are picked up, and the "conflicted copy" files those
+programs leave are listed apart so that you can sort them out.
+
+**What is missing**: notebooks are renamed, moved and deleted from the file
+manager, a note changes notebook from the panel and not by dragging it, and the
+parts that belong only to Scribe Vault are in English and Spanish for now.
+
+Download the `.deb`, `.rpm` or AppImage called `scribe-vault` from the
+[releases](https://github.com/gnacho/scribe/releases), or build it with
+`make install-vault`. It is not on Flathub.
 
 ## How the rendering works
 
@@ -362,6 +422,8 @@ Install to `~/.local` (no root) with:
 ```sh
 make install
 ```
+
+For Scribe Vault, `make install-vault`. Neither installs the other.
 
 This builds the release binary and installs the binary to `~/.local/bin`, the
 GSettings schema to `~/.local/share/glib-2.0/schemas` (recompiled with
