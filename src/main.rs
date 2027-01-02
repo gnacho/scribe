@@ -41,7 +41,9 @@ const APP_ID: &str = if matches!(env!("CARGO_BIN_NAME").as_bytes(), b"scribe-vau
 } else {
     settings::ID_SCRIBE
 };
-const GETTEXT_DOMAIN: &str = "scribe";
+/// Each application installs its own catalogs, with the same content, so that
+/// their packages share no file (#338).
+const GETTEXT_DOMAIN: &str = env!("CARGO_BIN_NAME");
 
 /// Iconos de la app empaquetados como recurso (issue #111); se registran al
 /// arrancar para que los simbolicos propios se resuelvan aunque el binario

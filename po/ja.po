@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: scribe\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 01:11+0100\n"
+"POT-Creation-Date: 2027-01-02 08:17+0100\n"
 "PO-Revision-Date: 2026-12-31 12:00+0100\n"
 "Last-Translator: Scribe contributors\n"
 "Language-Team: none\n"
@@ -17,39 +17,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: src/main.rs:293
+#: src/main.rs:295
 msgid "Recover unsaved documents?"
 msgstr "未保存のドキュメントを復元しますか？"
 
-#: src/main.rs:296
+#: src/main.rs:298
 msgid "_Recover All"
 msgstr "すべて復元(_R)"
 
-#: src/main.rs:297
+#: src/main.rs:299
 msgid "_Discard All"
 msgstr "すべて破棄(_D)"
 
-#: src/main.rs:298
+#: src/main.rs:300
 msgid "Decide Later"
 msgstr "後で決める"
 
 #: src/window.rs:169 src/shortcuts.ui:184
 msgid "Today's Note"
-msgstr ""
+msgstr "今日のノート"
 
 #: src/window.rs:171 src/shortcuts.ui:190
 msgid "New Note in Inbox"
-msgstr ""
+msgstr "Inbox に新しいノート"
 
 #: src/window.rs:173
 msgid "Links That Lead Nowhere…"
-msgstr ""
+msgstr "リンク先のないリンク…"
 
 #: src/window.rs:177
 msgid "Sort Notes by Last Edited"
-msgstr ""
+msgstr "最終編集日時で並べ替え"
 
-#: src/window.rs:252 src/window.rs:843 src/window.rs:4167
+#: src/window.rs:252 src/window.rs:847 src/window.rs:4171
 #: src/vault/weblink.rs:251
 msgid "_Save"
 msgstr "保存(_S)"
@@ -68,11 +68,11 @@ msgstr "印刷プレビュー(_V)…"
 
 #: src/window.rs:262
 msgid "Add a Folder as _Vault…"
-msgstr ""
+msgstr "フォルダーを保管庫として追加(_V)…"
 
 #: src/window.rs:266
 msgid "Open Folder as _Vault…"
-msgstr ""
+msgstr "フォルダーを保管庫として開く(_V)…"
 
 #: src/window.rs:284 src/shortcuts.ui:160
 msgid "Sidebar"
@@ -80,7 +80,7 @@ msgstr "サイドバー"
 
 #: src/window.rs:288 src/shortcuts.ui:166
 msgid "Vault"
-msgstr ""
+msgstr "保管庫"
 
 #: src/window.rs:292 src/shortcuts.ui:178
 msgid "Reading Mode"
@@ -99,25 +99,24 @@ msgid "_Keyboard Shortcuts"
 msgstr "キーボードショートカット(_K)"
 
 #: src/window.rs:304
-#, fuzzy
 msgid "_About Scribe Vault"
-msgstr "_Scribe について"
+msgstr "Scribe Vault について(_A)"
 
 #: src/window.rs:305
 msgid "_About Scribe"
 msgstr "_Scribe について"
 
-#: src/window.rs:527 src/window.rs:1730
+#: src/window.rs:527 src/window.rs:1734
 msgid "File deleted on disk; save to recreate it"
 msgstr "ファイルはディスク上で削除されました。保存すると再作成されます"
 
-#: src/window.rs:529 src/window.rs:1722
+#: src/window.rs:529 src/window.rs:1726
 #, rust-format
 msgid "Could not reload: {e}"
 msgstr "再読み込みできませんでした: {e}"
 
-#: src/window.rs:646 src/window.rs:701 src/window.rs:1355 src/window.rs:2061
-#: src/window.rs:2917 src/vault/panel.rs:2385
+#: src/window.rs:646 src/window.rs:701 src/window.rs:1359 src/window.rs:2065
+#: src/window.rs:2921 src/vault/panel.rs:2398
 msgid "Untitled"
 msgstr "無題"
 
@@ -129,265 +128,258 @@ msgstr "下書き"
 msgid "Unsaved draft"
 msgstr "未保存の下書き"
 
-#: src/window.rs:836 src/window.rs:4160
+#: src/window.rs:840 src/window.rs:4164
 #, rust-format
 msgid "Save changes to “{name}”?"
 msgstr "「{name}」への変更を保存しますか？"
 
-#: src/window.rs:838 src/window.rs:4162
+#: src/window.rs:842 src/window.rs:4166
 msgid "If you close without saving, you will lose what you have written."
 msgstr "保存せずに閉じると、書き込んだ内容は失われます。"
 
-#: src/window.rs:841 src/window.rs:1791 src/window.rs:4165
-#: src/vault/weblink.rs:243 src/vault/panel.rs:2510 src/vault/panel.rs:2547
+#: src/window.rs:845 src/window.rs:1795 src/window.rs:4169
+#: src/vault/weblink.rs:243 src/vault/panel.rs:2523 src/vault/panel.rs:2560
 msgid "_Cancel"
 msgstr "キャンセル(_C)"
 
-#: src/window.rs:842 src/window.rs:4166
+#: src/window.rs:846 src/window.rs:4170
 msgid "_Discard"
 msgstr "破棄(_D)"
 
-#: src/window.rs:879 src/window.rs:922 src/window.rs:4207 src/window.rs:4248
+#: src/window.rs:883 src/window.rs:926 src/window.rs:4211 src/window.rs:4252
 msgid "The document changed while saving: save again to write the latest text"
 msgstr ""
 "保存中にドキュメントが変更されました。最新のテキストを書き込むにはもう一度保"
 "存してください"
 
-#: src/window.rs:893 src/window.rs:937 src/window.rs:4221 src/window.rs:4259
+#: src/window.rs:897 src/window.rs:941 src/window.rs:4225 src/window.rs:4263
 #, rust-format
 msgid "Could not save: {e}"
 msgstr "保存できませんでした: {e}"
 
-#: src/window.rs:995 src/vault/inspector.rs:327
+#: src/window.rs:999 src/vault/inspector.rs:327
 msgid "Documents"
 msgstr "ドキュメント"
 
-#: src/window.rs:1028 src/window.rs:2339
+#: src/window.rs:1032 src/window.rs:2343
 msgid "Filter recents…"
 msgstr "最近の項目を絞り込む…"
 
-#: src/window.rs:1080
+#: src/window.rs:1084
 msgid "Backlinks"
-msgstr ""
+msgstr "バックリンク"
 
-#: src/window.rs:1101
+#: src/window.rs:1105
 msgid "Recents"
 msgstr "最近"
 
-#: src/window.rs:1107
+#: src/window.rs:1111
 msgid "On This Page"
-msgstr ""
+msgstr "このページの内容"
 
-#: src/window.rs:1109
+#: src/window.rs:1113
 msgid "Contents"
 msgstr "目次"
 
-#: src/window.rs:1183
+#: src/window.rs:1187
 msgid "Search"
 msgstr "検索"
 
-#: src/window.rs:1190
+#: src/window.rs:1194
 msgid "Match Case"
 msgstr "大文字と小文字を区別"
 
-#: src/window.rs:1194
+#: src/window.rs:1198
 msgid "Regular Expression"
 msgstr "正規表現"
 
-#: src/window.rs:1201 src/shortcuts.ui:114
+#: src/window.rs:1205 src/shortcuts.ui:114
 msgid "Find Previous"
 msgstr "前を検索"
 
-#: src/window.rs:1206 src/shortcuts.ui:108
+#: src/window.rs:1210 src/shortcuts.ui:108
 msgid "Find Next"
 msgstr "次を検索"
 
-#: src/window.rs:1213
+#: src/window.rs:1217
 msgid "Search & Replace"
 msgstr "検索と置換"
 
-#: src/window.rs:1227 src/shortcuts.ui:102
+#: src/window.rs:1231 src/shortcuts.ui:102
 msgid "Replace"
 msgstr "置換"
 
-#: src/window.rs:1231
+#: src/window.rs:1235
 msgid "_Replace"
 msgstr "置換(_R)"
 
-#: src/window.rs:1235
+#: src/window.rs:1239
 msgid "Replace _All"
 msgstr "すべて置換(_A)"
 
-#: src/window.rs:1270
+#: src/window.rs:1274
 msgid "Scribe needs access to this document’s folder to show its images."
 msgstr ""
 "画像を表示するには、Scribe がこのドキュメントのフォルダーにアクセスする必要が"
 "あります。"
 
-#: src/window.rs:1278
+#: src/window.rs:1282
 msgid "_Show Images…"
 msgstr "画像を表示(_S)…"
 
-#: src/window.rs:1285
+#: src/window.rs:1289
 msgid "Close"
 msgstr "閉じる"
 
-#: src/window.rs:1331 src/window.rs:1870
+#: src/window.rs:1335 src/window.rs:1874
 msgid "No recent documents"
 msgstr "最近のドキュメントはありません"
 
-#: src/window.rs:1346
+#: src/window.rs:1350
 msgid "_Open"
 msgstr "開く(_O)"
 
-#: src/window.rs:1348
+#: src/window.rs:1352
 msgid "Open a document (Ctrl+O)"
 msgstr "ドキュメントを開く (Ctrl+O)"
 
-#: src/window.rs:1364
+#: src/window.rs:1368
 msgid "New Tab (Ctrl+N)"
 msgstr "新しいタブ (Ctrl+N)"
 
-#: src/window.rs:1374
-#, fuzzy
-#| msgid "Open Document"
+#: src/window.rs:1378
 msgid "Return to the Open Document"
-msgstr "ドキュメントを開く"
+msgstr "開いているドキュメントに戻る"
 
-#: src/window.rs:1380
+#: src/window.rs:1384
 msgid "Note Details"
-msgstr ""
+msgstr "ノートの詳細"
 
-#: src/window.rs:1404
+#: src/window.rs:1408
 msgid "Main menu"
 msgstr "メインメニュー"
 
-#: src/window.rs:1412
+#: src/window.rs:1416
 msgid "Find in the document (Ctrl+F)"
 msgstr "ドキュメント内を検索 (Ctrl+F)"
 
-#: src/window.rs:1426
+#: src/window.rs:1430
 msgid "Typewriter Mode (Ctrl+Shift+T)"
 msgstr "タイプライターモード (Ctrl+Shift+T)"
 
-#: src/window.rs:1567
+#: src/window.rs:1571
 #, rust-format
 msgid "{0} of {1}"
 msgstr "{1} 件中 {0} 件目"
 
-#: src/window.rs:1641
+#: src/window.rs:1645
 msgid "That is not this document’s folder."
 msgstr "これはこのドキュメントのフォルダーではありません。"
 
-#: src/window.rs:1762
+#: src/window.rs:1766
 msgid "This document is not linked to a file"
 msgstr "このドキュメントはファイルに関連付けられていません"
 
-#: src/window.rs:1786
+#: src/window.rs:1790
 #, rust-format
 msgid "Reload “{name}” and discard changes?"
 msgstr "「{name}」を再読み込みして変更を破棄しますか？"
 
-#: src/window.rs:1788
+#: src/window.rs:1792
 msgid "The file changed on disk. Reloading discards your unsaved edits."
 msgstr ""
 "ファイルがディスク上で変更されました。再読み込みすると未保存の編集内容は破棄"
 "されます。"
 
-#: src/window.rs:1792
+#: src/window.rs:1796
 msgid "_Reload"
 msgstr "再読み込み(_R)"
 
-#: src/window.rs:1851
+#: src/window.rs:1855
 msgid "Not found"
 msgstr "見つかりません"
 
-#: src/window.rs:1872
+#: src/window.rs:1876
 msgid "No results"
 msgstr "結果がありません"
 
-#: src/window.rs:2286
+#: src/window.rs:2290
 #, rust-format
 msgid "Could not open: {e}"
 msgstr "開けませんでした: {e}"
 
-#: src/window.rs:2346
+#: src/window.rs:2350
 msgid "Search your notes"
-msgstr ""
+msgstr "ノートを検索"
 
-#: src/window.rs:2432 src/window.rs:3184 src/vault/panel.rs:2314
-#: src/vault/panel.rs:2393
+#: src/window.rs:2436 src/window.rs:3188 src/vault/panel.rs:2327
+#: src/vault/panel.rs:2406
 msgid "The note could not be created"
-msgstr ""
+msgstr "ノートを作成できませんでした"
 
-#: src/window.rs:2534
+#: src/window.rs:2538
 msgid "No notes link here"
-msgstr ""
+msgstr "ここにリンクしているノートはありません"
 
-#: src/window.rs:2701 src/vault/panel.rs:2884
-#, fuzzy
-#| msgid "Image size"
+#: src/window.rs:2705 src/vault/panel.rs:2897
 msgid "Images"
-msgstr "画像サイズ"
+msgstr "画像"
 
-#: src/window.rs:2705
-#, fuzzy
+#: src/window.rs:2709
 msgid "Insert an Image"
-msgstr "スタイルシートを選択"
+msgstr "画像を挿入"
 
-#: src/window.rs:3192
+#: src/window.rs:3196
 msgid "Open a folder as a vault first"
-msgstr ""
+msgstr "先にフォルダーを保管庫として開いてください"
 
-#: src/window.rs:3331
+#: src/window.rs:3335
 msgid "Code fences closed"
 msgstr "コードフェンスを閉じました"
 
-#: src/window.rs:3333
+#: src/window.rs:3337
 msgid "No unclosed fences"
 msgstr "閉じられていないフェンスはありません"
 
-#: src/window.rs:3506
+#: src/window.rs:3510
 msgid "The open file is read-only. Choose where to save a copy."
 msgstr ""
 "開いているファイルは読み取り専用です。コピーを保存する場所を選択してくださ"
 "い。"
 
-#: src/window.rs:3559
+#: src/window.rs:3563
 msgid "That file is already open in another tab"
 msgstr "そのファイルは別のタブで既に開いています"
 
-#: src/window.rs:3756
+#: src/window.rs:3760
 msgid "A vault has to be a folder on this computer"
-msgstr ""
+msgstr "保管庫はこのコンピューター上のフォルダーである必要があります"
 
-#: src/window.rs:3845
+#: src/window.rs:3849
 #, rust-format
 msgid "{n} occurrences replaced"
 msgstr "{n} 件置換しました"
 
-#: src/window.rs:4394
+#: src/window.rs:4398
 #, rust-format
 msgid "Could not autosave: {e}"
 msgstr "自動保存できませんでした: {e}"
 
 #: src/editor.rs:774 src/vault/inspector.rs:590
 msgid "Edit Link…"
-msgstr ""
+msgstr "リンクを編集…"
 
 #: src/editor.rs:776
-#, fuzzy
-#| msgid "Open"
 msgid "Open Link"
-msgstr "開く"
+msgstr "リンクを開く"
 
 #: src/editor.rs:779
 msgid "Copy Address"
-msgstr ""
+msgstr "アドレスをコピー"
 
 #: src/editor.rs:781
 msgid "Remove Link"
-msgstr ""
+msgstr "リンクを削除"
 
 #: src/editor.rs:1477
 #, rust-format
@@ -860,11 +852,11 @@ msgstr "アクセスを許可(_A)"
 
 #: src/file_manager.rs:154
 msgid "Open Folder as Vault"
-msgstr ""
+msgstr "フォルダーを保管庫として開く"
 
 #: src/file_manager.rs:155
 msgid "Open as Vault"
-msgstr ""
+msgstr "保管庫として開く"
 
 #: src/file_manager.rs:189
 msgid "Save Document"
@@ -876,207 +868,191 @@ msgstr "このファイルは有効な UTF-8 テキストではありません"
 
 #: src/vault_report.rs:55
 msgid "Links That Lead Nowhere"
-msgstr ""
+msgstr "リンク先のないリンク"
 
 #: src/vault_report.rs:76
 msgid "Every link leads somewhere"
-msgstr ""
+msgstr "すべてのリンクにリンク先があります"
 
 #: src/vault_report.rs:78
 msgid "No wikilink in the vault points at a missing note."
-msgstr ""
+msgstr "保管庫内に、存在しないノートを指すウィキリンクはありません。"
 
 #: src/vault_report.rs:96
 msgid "Creating a missing note mends every link that points at it."
-msgstr ""
+msgstr "存在しないノートを作成すると、そのノートを指すすべてのリンクが修復されます。"
 
 #: src/vault_report.rs:108
 #, rust-format
 msgid "Linked from {n} place"
 msgid_plural "Linked from {n} places"
-msgstr[0] ""
+msgstr[0] "{n} か所からリンクされています"
 
 #: src/vault_report.rs:120
 msgid "Create"
-msgstr ""
+msgstr "作成"
 
 #: src/vault_report.rs:122
 msgid "Create the missing note"
-msgstr ""
+msgstr "存在しないノートを作成"
 
 #: src/vault_report.rs:180
 #, rust-format
 msgid "{n} missing note"
 msgid_plural "{n} missing notes"
-msgstr[0] ""
+msgstr[0] "存在しないノート {n} 件"
 
 #: src/vault_report.rs:184
 #, rust-format
 msgid "{n} broken link"
 msgid_plural "{n} broken links"
-msgstr[0] ""
+msgstr[0] "切れたリンク {n} 件"
 
 #: src/vault_report.rs:199
-#, fuzzy, rust-format
+#, rust-format
 msgid "Line {n}"
-msgstr "行間"
+msgstr "{n} 行目"
 
 #: src/vault/icons.rs:161
 msgid "Home"
-msgstr ""
+msgstr "ホーム"
 
 #: src/vault/icons.rs:167
 msgid "DIY"
-msgstr ""
+msgstr "DIY"
 
 #: src/vault/icons.rs:172
 msgid "Finance"
-msgstr ""
+msgstr "お金"
 
 #: src/vault/icons.rs:178
 msgid "Apps"
-msgstr ""
+msgstr "アプリ"
 
 #: src/vault/icons.rs:183
 msgid "Work"
-msgstr ""
+msgstr "仕事"
 
 #: src/vault/icons.rs:188
 msgid "Study"
-msgstr ""
+msgstr "勉強"
 
 #: src/vault/icons.rs:193
 msgid "Health"
-msgstr ""
+msgstr "健康"
 
 #: src/vault/icons.rs:198
 msgid "Food"
-msgstr ""
+msgstr "食べ物"
 
 #: src/vault/icons.rs:202
 msgid "Travel"
-msgstr ""
+msgstr "旅行"
 
 #: src/vault/icons.rs:207
 msgid "Nature"
-msgstr ""
+msgstr "自然"
 
 #: src/vault/icons.rs:212
 msgid "Leisure"
-msgstr ""
+msgstr "余暇"
 
 #: src/vault/icons.rs:217
 msgid "Signs"
-msgstr ""
+msgstr "記号"
 
 #: src/vault/icons.rs:326
-#, fuzzy
-#| msgid "Not found"
 msgid "No Icons Found"
-msgstr "見つかりません"
+msgstr "アイコンが見つかりません"
 
 #: src/vault/icons.rs:340
-#, fuzzy
-#| msgid "Search"
 msgid "Search icons"
-msgstr "検索"
+msgstr "アイコンを検索"
 
 #: src/vault/icons.rs:350
 msgid "All"
-msgstr ""
+msgstr "すべて"
 
 #: src/vault/icons.rs:418
-#, fuzzy
 msgid "Choose an Icon"
-msgstr "スタイルシートを選択"
+msgstr "アイコンを選択"
 
 #: src/vault/inspector.rs:189
 msgid "Inside This Note"
-msgstr ""
+msgstr "このノート内"
 
 #: src/vault/inspector.rs:191
-#, fuzzy
-#| msgid "Table of contents"
 msgid "Name of the note"
-msgstr "目次"
+msgstr "ノートの名前"
 
 #: src/vault/inspector.rs:248
-#, fuzzy
 msgid "New Linked Note…"
-msgstr "新しいドキュメント"
+msgstr "リンク付きの新しいノート…"
 
 #: src/vault/inspector.rs:269
 msgid "Link to a Note"
-msgstr ""
+msgstr "ノートへのリンク"
 
 #: src/vault/inspector.rs:278
 msgid "Blocks"
-msgstr ""
+msgstr "ブロック"
 
 #: src/vault/inspector.rs:282
 msgid "Table"
-msgstr ""
+msgstr "表"
 
 #: src/vault/inspector.rs:283
-#, fuzzy
-#| msgid "Column width"
 msgid "Column"
-msgstr "列幅"
+msgstr "列"
 
 #: src/vault/inspector.rs:287
 msgid "Code Block"
-msgstr ""
+msgstr "コードブロック"
 
 #: src/vault/inspector.rs:290
-#, fuzzy
-#| msgid "Image size"
 msgid "Image…"
-msgstr "画像サイズ"
+msgstr "画像…"
 
 #: src/vault/inspector.rs:295
 msgid "Lists"
-msgstr ""
+msgstr "リスト"
 
 #: src/vault/inspector.rs:298
 msgid "Bullets"
-msgstr ""
+msgstr "箇条書き"
 
 #: src/vault/inspector.rs:299
 msgid "Numbers"
-msgstr ""
+msgstr "番号"
 
-#: src/vault/inspector.rs:300 src/vault/panel.rs:1697 src/vault/panel.rs:1863
+#: src/vault/inspector.rs:300 src/vault/panel.rs:1710 src/vault/panel.rs:1876
 msgid "Tasks"
-msgstr ""
+msgstr "タスク"
 
 #: src/vault/inspector.rs:305
 msgid "At the Cursor"
-msgstr ""
+msgstr "カーソル位置"
 
 #: src/vault/inspector.rs:314
 msgid "Today's Date"
-msgstr ""
+msgstr "今日の日付"
 
 #: src/vault/inspector.rs:320
 msgid "Divider"
-msgstr ""
+msgstr "区切り線"
 
-#: src/vault/inspector.rs:332 src/vault/panel.rs:566
-#, fuzzy
+#: src/vault/inspector.rs:332 src/vault/panel.rs:567
 msgid "New Note"
-msgstr "新しいドキュメント"
+msgstr "新しいノート"
 
 #: src/vault/inspector.rs:341
-#, fuzzy
-#| msgid "Reading Mode"
 msgid "Headings"
-msgstr "閲覧モード"
+msgstr "見出し"
 
 #: src/vault/inspector.rs:348
-#, fuzzy, rust-format
-#| msgid "Reading Mode"
+#, rust-format
 msgid "Heading {}"
-msgstr "閲覧モード"
+msgstr "見出し {}"
 
 #: src/vault/inspector.rs:356 src/shortcuts.ui:125
 msgid "Bold"
@@ -1088,7 +1064,7 @@ msgstr "斜体"
 
 #: src/vault/inspector.rs:358
 msgid "Strikethrough"
-msgstr ""
+msgstr "取り消し線"
 
 #: src/vault/inspector.rs:359 src/shortcuts.ui:137
 msgid "Code"
@@ -1096,572 +1072,537 @@ msgstr "コード"
 
 #: src/vault/inspector.rs:365 src/vault/inspector.rs:367
 msgid "Task"
-msgstr ""
+msgstr "タスク"
 
-#: src/vault/inspector.rs:365 src/vault/panel.rs:679
+#: src/vault/inspector.rs:365 src/vault/panel.rs:680
 msgid "List"
-msgstr ""
+msgstr "リスト"
 
 #: src/vault/inspector.rs:368
 msgid "Bulleted List"
-msgstr ""
+msgstr "箇条書きリスト"
 
 #: src/vault/inspector.rs:369
 msgid "Numbered List"
-msgstr ""
+msgstr "番号付きリスト"
 
 #: src/vault/inspector.rs:380
 msgid "Paragraph"
-msgstr ""
+msgstr "段落"
 
 #: src/vault/inspector.rs:382
 msgid "Body"
-msgstr ""
+msgstr "本文"
 
 #: src/vault/inspector.rs:382
 msgid "Quote"
-msgstr ""
+msgstr "引用"
 
 #: src/vault/inspector.rs:387
 msgid "Plain Text"
-msgstr ""
+msgstr "標準テキスト"
 
 #: src/vault/inspector.rs:396
 msgid "Move the List Item Out"
-msgstr ""
+msgstr "リスト項目のインデントを減らす"
 
 #: src/vault/inspector.rs:403
 msgid "Move the List Item In"
-msgstr ""
+msgstr "リスト項目のインデントを増やす"
 
 #: src/vault/inspector.rs:426
-#, fuzzy
-#| msgid "Font size"
 msgid "Font"
-msgstr "フォントサイズ"
+msgstr "フォント"
 
 #: src/vault/inspector.rs:433
-#, fuzzy
-#| msgid "Text theme"
 msgid "Text Size"
-msgstr "テキストテーマ"
+msgstr "文字サイズ"
 
 #: src/vault/inspector.rs:444
 msgid "Smaller Text"
-msgstr ""
+msgstr "文字を小さく"
 
 #: src/vault/inspector.rs:446
-#, fuzzy
-#| msgid "Large"
 msgid "Larger Text"
-msgstr "大"
+msgstr "文字を大きく"
 
 #: src/vault/inspector.rs:464
-#, fuzzy
-#| msgid "Line spacing"
 msgid "Line Spacing"
 msgstr "行間"
 
 #: src/vault/inspector.rs:466
-#, fuzzy
-#| msgid "Light"
 msgid "Tight"
-msgstr "ライト"
+msgstr "狭い"
 
 #: src/vault/inspector.rs:466 src/vault/inspector.rs:473
-#, fuzzy
-#| msgid "Format"
 msgid "Normal"
-msgstr "書式"
+msgstr "標準"
 
 #: src/vault/inspector.rs:466
 msgid "Loose"
-msgstr ""
+msgstr "広い"
 
 #: src/vault/inspector.rs:471
-#, fuzzy
-#| msgid "Page size"
 msgid "Page Width"
-msgstr "ページサイズ"
+msgstr "ページ幅"
 
 #: src/vault/inspector.rs:473
 msgid "Narrow"
-msgstr ""
+msgstr "狭い"
 
 #: src/vault/inspector.rs:473
 msgid "Wide"
-msgstr ""
+msgstr "広い"
 
 #: src/vault/inspector.rs:481
 msgid "Font, size, spacing and width apply to every note."
-msgstr ""
+msgstr "フォント、サイズ、行間、幅はすべてのノートに適用されます。"
 
 #: src/vault/inspector.rs:538
 msgid "Insert"
-msgstr ""
+msgstr "挿入"
 
 #: src/vault/inspector.rs:541 src/shortcuts.ui:122
 msgid "Format"
 msgstr "書式"
 
 #: src/vault/inspector.rs:542
-#, fuzzy
-#| msgid "Stylesheet"
 msgid "Style"
-msgstr "スタイルシート"
+msgstr "スタイル"
 
 #: src/vault/inspector.rs:543
 msgid "Info"
-msgstr ""
+msgstr "情報"
 
 #: src/vault/inspector.rs:592
 msgid "Link"
-msgstr ""
+msgstr "リンク"
 
 #: src/vault/weblink.rs:221
-#, fuzzy
 msgid "Note"
-msgstr "新しいドキュメント"
+msgstr "ノート"
 
 #: src/vault/weblink.rs:223
 msgid "Address"
-msgstr ""
+msgstr "アドレス"
 
 #: src/vault/weblink.rs:237
 msgid "Edit Link"
-msgstr ""
+msgstr "リンクを編集"
 
 #: src/vault/weblink.rs:239
 msgid "Add Link"
-msgstr ""
+msgstr "リンクを追加"
 
 #: src/vault/weblink.rs:245
 msgid "_Remove Link"
-msgstr ""
+msgstr "リンクを削除(_R)"
 
 #: src/vault/weblink.rs:253
 msgid "_Add"
-msgstr ""
+msgstr "追加(_A)"
 
 #: src/vault/panel.rs:120
-#, fuzzy
-#| msgid "Unsaved draft"
 msgid "Unsaved"
-msgstr "未保存の下書き"
+msgstr "未保存"
 
 #: src/vault/panel.rs:123
 #, rust-format
 msgid "Line {line} of {lines}"
-msgstr ""
+msgstr "{line} / {lines} 行"
 
-#: src/vault/panel.rs:127 src/vault/panel.rs:2150
+#: src/vault/panel.rs:127 src/vault/panel.rs:2163
 #, rust-format
 msgid "{} characters"
-msgstr ""
+msgstr "{} 文字"
 
 #: src/vault/panel.rs:132
 #, rust-format
 msgid "{done} of {tasks} tasks done"
-msgstr ""
-
-#: src/vault/panel.rs:420
-msgid "1 word"
-msgstr ""
+msgstr "タスク {done} / {tasks} 件完了"
 
 #: src/vault/panel.rs:421
+msgid "1 word"
+msgstr "1 語"
+
+#: src/vault/panel.rs:422
 #, rust-format
 msgid "{} words"
-msgstr ""
-
-#: src/vault/panel.rs:427
-msgid "1 note"
-msgstr ""
+msgstr "{} 語"
 
 #: src/vault/panel.rs:428
+msgid "1 note"
+msgstr "ノート 1 件"
+
+#: src/vault/panel.rs:429
 #, rust-format
 msgid "{} notes"
-msgstr ""
+msgstr "ノート {} 件"
 
-#: src/vault/panel.rs:538
+#: src/vault/panel.rs:539
 msgid "No Vault"
-msgstr ""
+msgstr "保管庫なし"
 
-#: src/vault/panel.rs:551 src/vault/panel.rs:1724
+#: src/vault/panel.rs:552 src/vault/panel.rs:1737
 msgid "Add a Folder as Vault…"
-msgstr ""
+msgstr "フォルダーを保管庫として追加…"
 
-#: src/vault/panel.rs:560
-#, fuzzy
+#: src/vault/panel.rs:561
 msgid "Switch Vault"
-msgstr "タブを切り替え"
+msgstr "保管庫を切り替える"
 
-#: src/vault/panel.rs:594
+#: src/vault/panel.rs:595
 msgid "No notebooks yet"
-msgstr ""
+msgstr "ノートブックはまだありません"
 
-#: src/vault/panel.rs:602
+#: src/vault/panel.rs:603
 msgid "New Notebook"
-msgstr ""
+msgstr "新しいノートブック"
 
-#: src/vault/panel.rs:608
+#: src/vault/panel.rs:609
 msgid "Notebook name"
-msgstr ""
+msgstr "ノートブックの名前"
 
-#: src/vault/panel.rs:621 src/vault/panel.rs:1693 src/vault/panel.rs:1862
+#: src/vault/panel.rs:622 src/vault/panel.rs:1706 src/vault/panel.rs:1875
 msgid "Notebooks"
-msgstr ""
+msgstr "ノートブック"
 
-#: src/vault/panel.rs:655
+#: src/vault/panel.rs:656
 msgid "Empty Trash"
-msgstr ""
+msgstr "ゴミ箱を空にする"
 
-#: src/vault/panel.rs:662
+#: src/vault/panel.rs:663
 msgid "Customize the Notebook"
-msgstr ""
+msgstr "ノートブックをカスタマイズ"
 
-#: src/vault/panel.rs:668
+#: src/vault/panel.rs:669
 msgid "Sort by Last Edited"
-msgstr ""
+msgstr "最終編集日時で並べ替え"
 
-#: src/vault/panel.rs:674
+#: src/vault/panel.rs:675
 msgid "Cards"
-msgstr ""
+msgstr "カード"
 
-#: src/vault/panel.rs:744
+#: src/vault/panel.rs:745
 msgid "Back"
-msgstr ""
+msgstr "戻る"
 
-#: src/vault/panel.rs:747
+#: src/vault/panel.rs:748
 msgid "Back to the Library"
-msgstr ""
+msgstr "ライブラリに戻る"
 
-#: src/vault/panel.rs:789
+#: src/vault/panel.rs:790
 msgid "Favorite"
-msgstr ""
-
-#: src/vault/panel.rs:797
-msgid "Duplicate Note"
-msgstr ""
+msgstr "お気に入り"
 
 #: src/vault/panel.rs:798
+msgid "Duplicate Note"
+msgstr "ノートを複製"
+
+#: src/vault/panel.rs:799
 msgid "Move to Trash"
-msgstr ""
+msgstr "ゴミ箱に移動"
 
-#: src/vault/panel.rs:823
+#: src/vault/panel.rs:824
 msgid "Notebook"
-msgstr ""
+msgstr "ノートブック"
 
-#: src/vault/panel.rs:825
+#: src/vault/panel.rs:826
 msgid "Statistics"
-msgstr ""
+msgstr "統計"
 
-#: src/vault/panel.rs:827
+#: src/vault/panel.rs:828
 msgid "Actions"
-msgstr ""
+msgstr "操作"
 
-#: src/vault/panel.rs:836
+#: src/vault/panel.rs:837
 msgid "Open a note of the vault to see its details"
-msgstr ""
+msgstr "保管庫のノートを開くと詳細が表示されます"
 
-#: src/vault/panel.rs:1077
+#: src/vault/panel.rs:1079
 #, rust-format
 msgid "Inside {}"
-msgstr ""
+msgstr "{} 内"
 
-#: src/vault/panel.rs:1078
+#: src/vault/panel.rs:1080
 msgid "At the top of the vault"
-msgstr ""
+msgstr "保管庫の最上位"
 
-#: src/vault/panel.rs:1575
-#, fuzzy
+#: src/vault/panel.rs:1588
 msgid "Choose a Vault"
-msgstr "スタイルシートを選択"
+msgstr "保管庫を選択"
 
-#: src/vault/panel.rs:1598
-#, fuzzy
+#: src/vault/panel.rs:1611
 msgid "Customize the Vault"
-msgstr "スタイルシートを選択"
+msgstr "保管庫をカスタマイズ"
 
-#: src/vault/panel.rs:1620
+#: src/vault/panel.rs:1633
 msgid "Take off this list (the folder stays)"
-msgstr ""
+msgstr "この一覧から外す (フォルダーは残ります)"
 
-#: src/vault/panel.rs:1663 src/vault/panel.rs:1858
+#: src/vault/panel.rs:1676 src/vault/panel.rs:1871
 msgid "All Notes"
-msgstr ""
+msgstr "すべてのノート"
 
-#: src/vault/panel.rs:1669 src/vault/panel.rs:1859
+#: src/vault/panel.rs:1682 src/vault/panel.rs:1872
 msgid "Favorites"
-msgstr ""
+msgstr "お気に入り"
 
-#: src/vault/panel.rs:1679 src/vault/panel.rs:1860
+#: src/vault/panel.rs:1692 src/vault/panel.rs:1873
 msgid "Conflicts"
-msgstr ""
+msgstr "競合"
 
-#: src/vault/panel.rs:1690 src/vault/panel.rs:1861
+#: src/vault/panel.rs:1703 src/vault/panel.rs:1874
 msgid "Trash"
-msgstr ""
+msgstr "ゴミ箱"
 
-#: src/vault/panel.rs:1723
-#, fuzzy
+#: src/vault/panel.rs:1736
 msgid "New Vault"
-msgstr "タブを切り替え"
+msgstr "新しい保管庫"
 
-#: src/vault/panel.rs:1819
-#, fuzzy
+#: src/vault/panel.rs:1832
 msgid "Notes"
-msgstr "新しいドキュメント"
+msgstr "ノート"
 
-#: src/vault/panel.rs:1821
+#: src/vault/panel.rs:1834
 msgid "Index"
-msgstr ""
+msgstr "索引"
 
-#: src/vault/panel.rs:1900
+#: src/vault/panel.rs:1913
 msgid "1 notebook"
-msgstr ""
+msgstr "ノートブック 1 冊"
 
-#: src/vault/panel.rs:1901
+#: src/vault/panel.rs:1914
 #, rust-format
 msgid "{} notebooks"
-msgstr ""
+msgstr "ノートブック {} 冊"
 
-#: src/vault/panel.rs:1908
+#: src/vault/panel.rs:1921
 msgid "No Vault Open"
-msgstr ""
-
-#: src/vault/panel.rs:1910
-msgid ""
-"A vault is a folder of Markdown notes. Add one from the switcher on the left."
-msgstr ""
-
-#: src/vault/panel.rs:1916
-#, fuzzy
-msgid "No Results"
-msgstr "結果がありません"
-
-#: src/vault/panel.rs:1917
-msgid "No note here matches the search."
-msgstr ""
+msgstr "保管庫が開かれていません"
 
 #: src/vault/panel.rs:1923
-msgid "The Trash Is Empty"
-msgstr ""
-
-#: src/vault/panel.rs:1928
-msgid "No Favorites Yet"
-msgstr ""
+msgid ""
+"A vault is a folder of Markdown notes. Add one from the switcher on the left."
+msgstr "保管庫は Markdown ノートのフォルダーです。左の切り替えメニューから追加してください。"
 
 #: src/vault/panel.rs:1929
+msgid "No Results"
+msgstr "結果なし"
+
+#: src/vault/panel.rs:1930
+msgid "No note here matches the search."
+msgstr "検索に一致するノートはここにありません。"
+
+#: src/vault/panel.rs:1936
+msgid "The Trash Is Empty"
+msgstr "ゴミ箱は空です"
+
+#: src/vault/panel.rs:1941
+msgid "No Favorites Yet"
+msgstr "お気に入りはまだありません"
+
+#: src/vault/panel.rs:1942
 msgid "Mark a note with the star on its card."
-msgstr ""
+msgstr "カードの星でノートに印を付けてください。"
 
-#: src/vault/panel.rs:1933
+#: src/vault/panel.rs:1946
 msgid "No Notebooks Yet"
-msgstr ""
+msgstr "ノートブックはまだありません"
 
-#: src/vault/panel.rs:1934
+#: src/vault/panel.rs:1947
 msgid "A notebook is a folder inside the vault."
-msgstr ""
+msgstr "ノートブックは保管庫内のフォルダーです。"
 
-#: src/vault/panel.rs:1938
+#: src/vault/panel.rs:1951
 msgid "No Tasks Yet"
-msgstr ""
+msgstr "タスクはまだありません"
 
-#: src/vault/panel.rs:1939
+#: src/vault/panel.rs:1952
 msgid "The notes with a checkbox in them are shown here."
-msgstr ""
+msgstr "チェックボックスを含むノートがここに表示されます。"
 
-#: src/vault/panel.rs:1943
+#: src/vault/panel.rs:1956
 msgid "No Notes Here Yet"
-msgstr ""
+msgstr "ここにはまだノートがありません"
 
-#: src/vault/panel.rs:1944
+#: src/vault/panel.rs:1957
 msgid "“New Note” starts one in this notebook."
-msgstr ""
+msgstr "「新しいノート」でこのノートブックにノートを作成できます。"
 
-#: src/vault/panel.rs:1991
+#: src/vault/panel.rs:2004
 msgid "Remove from Favorites"
-msgstr ""
+msgstr "お気に入りから削除"
 
-#: src/vault/panel.rs:1993
+#: src/vault/panel.rs:2006
 msgid "Add to Favorites"
-msgstr ""
+msgstr "お気に入りに追加"
 
-#: src/vault/panel.rs:2021 src/vault/panel.rs:2151
+#: src/vault/panel.rs:2034 src/vault/panel.rs:2164
 #, rust-format
 msgid "{} to do"
-msgstr ""
+msgstr "未完了: {}"
 
-#: src/vault/panel.rs:2022 src/vault/panel.rs:2152
+#: src/vault/panel.rs:2035 src/vault/panel.rs:2165
 #, rust-format
 msgid "{} done"
-msgstr ""
+msgstr "完了: {}"
 
-#: src/vault/panel.rs:2060
+#: src/vault/panel.rs:2073
 msgid "Put Back"
-msgstr ""
+msgstr "元に戻す"
 
-#: src/vault/panel.rs:2074
+#: src/vault/panel.rs:2087
 msgid "The note could not be put back"
-msgstr ""
+msgstr "ノートを元に戻せませんでした"
 
-#: src/vault/panel.rs:2153
+#: src/vault/panel.rs:2166
 #, rust-format
 msgid "Last change: {}"
-msgstr ""
+msgstr "最終更新: {}"
 
-#: src/vault/panel.rs:2168
+#: src/vault/panel.rs:2181
 msgid "Top of the vault"
-msgstr ""
+msgstr "保管庫の最上位"
 
-#: src/vault/panel.rs:2194
+#: src/vault/panel.rs:2207
 #, rust-format
 msgid "Look of “{}”"
-msgstr ""
+msgstr "「{}」の外観"
 
-#: src/vault/panel.rs:2206
-#, fuzzy
-#| msgid "Custom"
+#: src/vault/panel.rs:2219
 msgid "Customize…"
-msgstr "カスタム"
+msgstr "カスタマイズ…"
 
-#: src/vault/panel.rs:2362
+#: src/vault/panel.rs:2375
 #, rust-format
 msgid "{} (copy)"
-msgstr ""
+msgstr "{} (コピー)"
 
-#: src/vault/panel.rs:2373
+#: src/vault/panel.rs:2386
 msgid "The note could not be copied"
-msgstr ""
+msgstr "ノートをコピーできませんでした"
 
-#: src/vault/panel.rs:2407
+#: src/vault/panel.rs:2420
 msgid "The notebook could not be created"
-msgstr ""
+msgstr "ノートブックを作成できませんでした"
 
-#: src/vault/panel.rs:2438
+#: src/vault/panel.rs:2451
 msgid "The favorite could not be saved"
-msgstr ""
+msgstr "お気に入りを保存できませんでした"
 
-#: src/vault/panel.rs:2472 src/vault/panel.rs:2491
+#: src/vault/panel.rs:2485 src/vault/panel.rs:2504
 msgid "The note could not be moved"
-msgstr ""
+msgstr "ノートを移動できませんでした"
 
-#: src/vault/panel.rs:2482
-#, fuzzy
+#: src/vault/panel.rs:2495
 msgid "Save the note before moving it to the trash"
-msgstr "画像をドロップする前にドキュメントを保存してください"
+msgstr "ゴミ箱に移動する前にノートを保存してください"
 
-#: src/vault/panel.rs:2487
+#: src/vault/panel.rs:2500
 msgid "Moved to the trash"
-msgstr ""
+msgstr "ゴミ箱に移動しました"
 
-#: src/vault/panel.rs:2504
+#: src/vault/panel.rs:2517
 msgid "Empty the Trash?"
-msgstr ""
+msgstr "ゴミ箱を空にしますか？"
 
-#: src/vault/panel.rs:2506
+#: src/vault/panel.rs:2519
 #, rust-format
 msgid "Files that will go to the trash of the system: {}."
-msgstr ""
+msgstr "システムのゴミ箱に移動するファイル: {} 件。"
 
-#: src/vault/panel.rs:2511
+#: src/vault/panel.rs:2524
 msgid "_Empty Trash"
-msgstr ""
+msgstr "ゴミ箱を空にする(_E)"
 
-#: src/vault/panel.rs:2540
+#: src/vault/panel.rs:2553
 msgid "Delete for Good?"
-msgstr ""
+msgstr "完全に削除しますか？"
 
-#: src/vault/panel.rs:2543
+#: src/vault/panel.rs:2556
 #, rust-format
 msgid ""
 "Files that could not go to the trash of the system: {}. Deleting them cannot "
 "be undone."
-msgstr ""
+msgstr "システムのゴミ箱に移動できなかったファイル: {} 件。削除すると元に戻せません。"
 
-#: src/vault/panel.rs:2548
+#: src/vault/panel.rs:2561
 msgid "_Delete for Good"
-msgstr ""
+msgstr "完全に削除(_D)"
 
-#: src/vault/panel.rs:2560
+#: src/vault/panel.rs:2573
 msgid "The trash could not be emptied"
-msgstr ""
+msgstr "ゴミ箱を空にできませんでした"
 
-#: src/vault/panel.rs:2604
+#: src/vault/panel.rs:2617
 msgid "The look could not be saved"
-msgstr ""
-
-#: src/vault/panel.rs:2641
-msgid "Icon"
-msgstr ""
-
-#: src/vault/panel.rs:2642
-#, fuzzy
-#| msgid "Letter"
-msgid "First Letter"
-msgstr "レター"
-
-#: src/vault/panel.rs:2643
-msgid "Initials"
-msgstr ""
-
-#: src/vault/panel.rs:2644
-msgid "Initials (camelCase)"
-msgstr ""
-
-#: src/vault/panel.rs:2645
-msgid "Initials (snake_case)"
-msgstr ""
-
-#: src/vault/panel.rs:2646
-msgid "Your Own Image"
-msgstr ""
-
-#: src/vault/panel.rs:2650
-#, fuzzy
-#| msgid "Show on focus"
-msgid "Shown As"
-msgstr "フォーカス時に表示"
+msgstr "外観を保存できませんでした"
 
 #: src/vault/panel.rs:2654
-msgid "Choose…"
-msgstr ""
+msgid "Icon"
+msgstr "アイコン"
+
+#: src/vault/panel.rs:2655
+msgid "First Letter"
+msgstr "最初の文字"
+
+#: src/vault/panel.rs:2656
+msgid "Initials"
+msgstr "イニシャル"
+
+#: src/vault/panel.rs:2657
+msgid "Initials (camelCase)"
+msgstr "イニシャル (camelCase)"
 
 #: src/vault/panel.rs:2658
-#, fuzzy
-#| msgid "Image size"
-msgid "Image"
-msgstr "画像サイズ"
+msgid "Initials (snake_case)"
+msgstr "イニシャル (snake_case)"
 
 #: src/vault/panel.rs:2659
-msgid "A small copy is kept in the vault"
-msgstr ""
+msgid "Your Own Image"
+msgstr "自分の画像"
+
+#: src/vault/panel.rs:2663
+msgid "Shown As"
+msgstr "表示形式"
 
 #: src/vault/panel.rs:2667
+msgid "Choose…"
+msgstr "選択…"
+
+#: src/vault/panel.rs:2671
+msgid "Image"
+msgstr "画像"
+
+#: src/vault/panel.rs:2672
+msgid "A small copy is kept in the vault"
+msgstr "小さなコピーが保管庫に保存されます"
+
+#: src/vault/panel.rs:2680
 msgid "Another Color"
-msgstr ""
+msgstr "別の色"
 
-#: src/vault/panel.rs:2686
+#: src/vault/panel.rs:2699
 msgid "Back to the Default"
-msgstr ""
+msgstr "既定の外観に戻す"
 
-#: src/vault/panel.rs:2716
+#: src/vault/panel.rs:2729
 msgid "More Icons…"
-msgstr ""
+msgstr "その他のアイコン…"
 
-#: src/vault/panel.rs:2889
-#, fuzzy
+#: src/vault/panel.rs:2902
 msgid "Choose an Image"
-msgstr "スタイルシートを選択"
+msgstr "画像を選択"
 
-#: src/vault/panel.rs:2903
+#: src/vault/panel.rs:2916
 msgid "The image could not be used"
-msgstr ""
+msgstr "画像を使用できませんでした"
 
-#: src/vault/panel.rs:2922
+#: src/vault/panel.rs:2935
 #, rust-format
 msgid "Customize “{}”"
-msgstr ""
+msgstr "「{}」をカスタマイズ"
 
 #: src/shortcuts.ui:11
 msgid "File"
@@ -1741,7 +1682,7 @@ msgstr "表示"
 
 #: src/shortcuts.ui:172
 msgid "Follow Link"
-msgstr ""
+msgstr "リンク先へ移動"
 
 #: src/shortcuts.ui:196
 msgid "Split View"

@@ -23,12 +23,19 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::settings::{edicion, Edicion};
+
 /// Marca mágica de la primera línea de cada snapshot: identifica el formato y
 /// permite descartar ficheros corruptos o ajenos al listar.
 const MAGIA: &str = "scribe-recovery-v1";
 
 /// Subdirectorio (relativo al state dir de XDG) donde viven los snapshots.
 const SUBDIR: &str = "scribe/recuperacion";
+
+/// El de Scribe Vault. Cada aplicación ofrece al arrancar los snapshots que
+/// encuentra, y no sabe cuáles son de un proceso vivo: con un directorio
+/// común, abrir una ofrecía descartar lo que la otra tenía sin guardar.
+const SUBDIR_VAULT: &str = "scribe-vault/recuperacion";
 
 /// Contador monotónico de ids de documento dentro de esta ejecución.
 static SIGUIENTE_ID: AtomicU64 = AtomicU64::new(1);
@@ -50,12 +57,15 @@ pub struct Snapshot {
 }
 
 /// Construye la ruta de los snapshots a partir del state dir base (pura, para
-/// tests): `<base>/scribe/recuperacion`.
-fn dir_desde_base(base: &Path) -> PathBuf {
-    base.join(SUBDIR)
+/// tests): `<base>/scribe/recuperacion`, o el de Scribe Vault.
+fn dir_desde_base(base: &Path, edicion: Edicion) -> PathBuf {
+    base.join(match edicion {
+        Edicion::Vault => SUBDIR_VAULT,
+        _ => SUBDIR,
+    })
 }
 
-/// Directorio de estado de Scribe donde se guardan los snapshots.
+/// Directorio de estado de la aplicación donde se guardan los snapshots.
 /// Respeta `XDG_STATE_HOME`; si no está definida (o está vacía), usa
 /// `~/.local/state`, el fallback de la especificación XDG Base Directory.
 pub fn dir_recuperacion() -> PathBuf {
@@ -63,7 +73,7 @@ pub fn dir_recuperacion() -> PathBuf {
         .map(PathBuf::from)
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| glib::home_dir().join(".local/state"));
-    dir_desde_base(&base)
+    dir_desde_base(&base, edicion())
 }
 
 /// Id único y estable para un documento durante esta ejecución. Se usa en el
@@ -444,8 +454,13 @@ mod tests {
     #[test]
     fn dir_recuperacion_cuelga_del_state_dir() {
         assert_eq!(
-            dir_desde_base(Path::new("/estado")),
+            dir_desde_base(Path::new("/estado"), Edicion::Scribe),
             PathBuf::from("/estado/scribe/recuperacion")
+        );
+        // Aparte: una aplicación no ofrece descartar lo de la otra.
+        assert_eq!(
+            dir_desde_base(Path::new("/estado"), Edicion::Vault),
+            PathBuf::from("/estado/scribe-vault/recuperacion")
         );
     }
 

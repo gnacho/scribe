@@ -757,7 +757,11 @@ fn refresh_doc_tab(
     if is_active {
         title_widget.set_title(&format!("{dot}{name}"));
         title_widget.set_subtitle(&subtitle);
-        window.set_title(Some(&format!("{dot}{name} - Scribe")));
+        let app = match crate::settings::edicion() {
+            Edicion::Vault => "Scribe Vault",
+            _ => "Scribe",
+        };
+        window.set_title(Some(&format!("{dot}{name} - {app}")));
     }
 }
 

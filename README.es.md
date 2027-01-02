@@ -35,6 +35,17 @@ Disponible en Flathub:
 flatpak install flathub io.github.gnacho.Scribe
 ```
 
+De este repositorio salen dos aplicaciones con el mismo editor:
+
+| | Scribe | [Scribe Vault](#scribe-vault) |
+| --- | --- | --- |
+| Para | Abrir y escribir un fichero Markdown, esté donde esté | Tener muchas notas juntas, en cuadernos |
+| Ventana | Pestañas, recientes, esquema | Biblioteca de notas, enlaces entre ellas, tareas, panel de formato |
+| Instalación | Flathub, `.deb`, `.rpm`, AppImage, AUR | `.deb`, `.rpm`, AppImage |
+
+Se instalan a la vez sin pisarse, cada una con sus preferencias, y puedes
+quedarte solo con la que necesites.
+
 ## Por qué existe esto
 
 Quería un editor Markdown que se sintiera parte de GNOME, no un porte de una
@@ -185,6 +196,54 @@ con GTK4 y ha terminado siendo algo que uso de verdad para borradores y notas.
 - **Interfaz traducida** (gettext): inglés y español, alemán, francés, italiano,
   portugués de Brasil, ruso, chino simplificado, japonés, neerlandés, polaco,
   checo y sueco. Nuevas traducciones en `po/` (ver `po/update-pot.sh`).
+
+## Scribe Vault
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/vault-library-es-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/vault-library-es-light.png">
+    <img alt="Scribe Vault con la biblioteca: tarjetas de notas con el color de su cuaderno" src="assets/vault-library-es-light.png" width="800">
+  </picture>
+</p>
+
+Una bóveda es una carpeta tuya. Los cuadernos son las carpetas que tiene dentro
+y las notas son ficheros `.md` normales, así que los abre cualquier otro editor,
+Scribe incluido. Si dejas de usar la aplicación, tus notas siguen donde estaban.
+Lo que no es texto (el color de un cuaderno, las favoritas, la papelera) va en
+carpetas ocultas junto a ellas.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/vault-note-es-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/vault-note-es-light.png">
+    <img alt="Una nota abierta en Scribe Vault, con su tabla, los enlaces entrantes y el panel de formato" src="assets/vault-note-es-light.png" width="800">
+  </picture>
+</p>
+
+Se escribe con el editor descrito arriba, y añade:
+
+- **Biblioteca**: las notas de un cuaderno, o todas, en tarjetas o en lista.
+- **Cuadernos** con su color y su icono, favoritas y papelera.
+- **Enlaces entre notas**: escribe `[[` y te ofrece los nombres. Cada nota
+  enseña cuáles enlazan con ella.
+- **Tareas**: las notas que tienen alguna, con cuántas hay hechas.
+- **Búsqueda** por nombre y dentro del texto.
+- **Panel de formato** con encabezados, listas, tablas y enlaces, para quien no
+  escribe Markdown a mano.
+- **Varias bóvedas**, con un selector arriba del lateral.
+
+**No sincroniza.** Para tener las notas en varios equipos, guarda la carpeta
+dentro de una que ya se sincronice (OpenCloud, Nextcloud, Syncthing). Los
+cambios que llegan de fuera se recogen solos, y los ficheros "conflicted copy"
+que dejan esos programas salen en una lista aparte para que los resuelvas.
+
+**Lo que falta**: los cuadernos se renombran, mueven y borran desde el gestor de
+archivos, y una nota cambia de cuaderno desde el panel y no arrastrándola.
+
+Descarga el `.deb`, el `.rpm` o el AppImage que se llama `scribe-vault` en las
+[versiones publicadas](https://github.com/gnacho/scribe/releases), o compílalo
+con `make install-vault`. No está en Flathub.
 
 ## Cómo funciona el render
 
@@ -367,6 +426,8 @@ Instala en `~/.local` (sin root) con:
 ```sh
 make install
 ```
+
+Para Scribe Vault, `make install-vault`. Ninguna instala la otra.
 
 Esto compila el binario en modo release e instala el binario en `~/.local/bin`,
 el esquema GSettings en `~/.local/share/glib-2.0/schemas` (recompilado con

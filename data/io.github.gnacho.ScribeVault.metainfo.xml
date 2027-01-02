@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.gnacho.ScribeVault</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>Scribe Vault</name>
+  <summary>Notebooks of Markdown notes, in folders you own</summary>
+  <summary xml:lang="es">Cuadernos de notas en Markdown, en carpetas que son tuyas</summary>
+  <description>
+    <p>Scribe Vault keeps your notes as plain Markdown files in a folder of your own. Notebooks are folders and notes are files, so any other program can read them. The text is rendered as you type, with the editor of Scribe.</p>
+    <p xml:lang="es">Scribe Vault guarda tus notas como ficheros Markdown normales en una carpeta tuya. Los cuadernos son carpetas y las notas son ficheros, así que cualquier otro programa puede leerlos. El texto se ve con formato mientras escribes, con el editor de Scribe.</p>
+    <p>Features:</p>
+    <p xml:lang="es">Funciones:</p>
+    <ul>
+      <li>Notebooks with their own color and icon, favorites and a trash</li>
+      <li xml:lang="es">Cuadernos con su color y su icono, favoritas y papelera</li>
+      <li>Links between notes, offered while you type, and the list of notes that link to the one on screen</li>
+      <li xml:lang="es">Enlaces entre notas, que se ofrecen al escribir, y la lista de notas que enlazan con la que está en pantalla</li>
+      <li>The notes with tasks, apart</li>
+      <li xml:lang="es">Las notas con tareas, aparte</li>
+      <li>Search by name and inside the text</li>
+      <li xml:lang="es">Búsqueda por nombre y dentro del texto</li>
+      <li>A panel with the formatting, for those who do not write Markdown by hand</li>
+      <li xml:lang="es">Un panel con el formato, para quien no escribe Markdown a mano</li>
+    </ul>
+    <p>It does not sync and has no account. To have the notes on several computers, keep the folder in one that is already synced.</p>
+    <p xml:lang="es">No sincroniza ni tiene cuenta. Para tener las notas en varios equipos, guarda la carpeta dentro de una que ya se sincronice.</p>
+  </description>
+  <launchable type="desktop-id">io.github.gnacho.ScribeVault.desktop</launchable>
+  <url type="homepage">https://github.com/gnacho/scribe</url>
+  <url type="bugtracker">https://github.com/gnacho/scribe/issues</url>
+  <url type="vcs-browser">https://github.com/gnacho/scribe</url>
+  <developer id="io.github.gnacho">
+    <name>gnacho</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+</component>

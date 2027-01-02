@@ -50,7 +50,9 @@ jobs:
         run: cargo install cargo-deb --locked
 
       - name: build .deb
-        run: cargo deb
+        run: |
+          cargo deb
+          cargo deb --variant vault --no-build
 
       - uses: actions/upload-artifact@v4
         with:
@@ -95,7 +97,9 @@ jobs:
         run: cargo install cargo-generate-rpm --locked
 
       - name: build .rpm
-        run: cargo generate-rpm
+        run: |
+          cargo generate-rpm
+          cargo generate-rpm --variant vault
 
       - uses: actions/upload-artifact@v4
         with:
@@ -143,6 +147,7 @@ jobs:
         run: |
           VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
           packaging/appimage/build-appimage.sh "target/release/scribe" "$VERSION"
+          packaging/appimage/build-appimage.sh "target/release/scribe-vault" "$VERSION"
 
       - uses: actions/upload-artifact@v4
         with:
