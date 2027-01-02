@@ -59,6 +59,9 @@ keep_host() {
 	# fontconfig parses /etc/fonts from the host; bundling it mixes an older
 	# parser with newer host config and floods the console with warnings.
 	libfontconfig*) return 0 ;;
+	# The fontconfig of the host looks for its symbols in the expat that is
+	# already loaded, so an older one in here stops the application from starting.
+	libexpat*) return 0 ;;
 	esac
 	return 1
 }
